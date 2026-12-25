@@ -3,7 +3,7 @@
 //! Why a display cannot be drawn.
 
 use sim_glass::GlassError;
-use sim5000_avionics::scales::ScalesError;
+use sim5000_avionics::scales::{Mark, Scale, ScalesError};
 
 /// Why a display cannot be drawn.
 #[derive(Debug, Clone, Copy, PartialEq, thiserror::Error)]
@@ -15,4 +15,12 @@ pub enum DisplayError {
     /// The table of the scales cannot be read.
     #[error(transparent)]
     Scales(#[from] ScalesError),
+    /// The table of the scales has no line of this kind, or one without the end that is drawn by.
+    #[error("the table of the scales does not say all of {mark:?} for {scale:?}")]
+    NoMarks {
+        /// The scale.
+        scale: Scale,
+        /// The kind of mark.
+        mark: Mark,
+    },
 }

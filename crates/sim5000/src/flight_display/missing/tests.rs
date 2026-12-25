@@ -378,3 +378,72 @@ fn a_crossed_out_tape_has_no_edge_of_its_own() {
     let left = seen(&Flight::UNKNOWN);
     assert_eq!(left.iter().find(of_a_tape), None);
 }
+
+#[test]
+fn a_value_with_more_figures_than_the_pointer_is_shown_as_missing() {
+    let airspeed = |airspeed: f64| {
+        let flight = Flight {
+            airspeed_kt: is(airspeed),
+            ..whole()
+        };
+        crossed(&seen(&flight), AIRSPEED, RED, RED_GROUND)
+    };
+    assert_eq!([999.0, 1_000.0, 1_250.0].map(airspeed), [false, true, true]);
+    let altitude = |altitude: f64| {
+        let flight = Flight {
+            altitude_ft: is(altitude),
+            ..whole()
+        };
+        crossed(&seen(&flight), ALTITUDE, RED, RED_GROUND)
+    };
+    assert_eq!([99_980.0, 100_000.0].map(altitude), [false, true]);
+    assert_eq!([-99_980.0, -100_000.0].map(altitude), [false, true]);
+    let rate = |rate: f64| {
+        let flight = Flight {
+            vertical_speed_fpm: is(rate),
+            ..whole()
+        };
+        crossed(&seen(&flight), VERTICAL_SPEED, AMBER, Rgba8::rgb(64, 64, 0))
+    };
+    assert_eq!([-9_950.0, -100_000.0].map(rate), [false, true]);
+}
+
+#[test]
+fn an_angle_that_is_none_is_shown_as_missing() {
+    let with = |change: fn(&mut Flight, Reading<f64>), value: Reading<f64>| {
+        let mut flight = whole();
+        change(&mut flight, value);
+        seen(&flight)
+    };
+    // Straight up is the greatest pitch.
+    let pitch = |value| with(|flight, value| flight.pitch_deg = value, value);
+    for (degrees, is_lost) in [(90.0, false), (-90.0, false), (91.0, true), (-91.0, true)] {
+        assert_eq!(pitch(is(degrees)) == pitch(Reading::FAILED), is_lost);
+    }
+    for beyond in [360.5, -400.0, 1e300, -1e300] {
+        for change in [
+            (|flight, value| flight.pitch_deg = value) as fn(&mut Flight, Reading<f64>),
+            |flight, value| flight.bank_deg = value,
+            |flight, value| flight.heading_deg = value,
+            |flight, value| flight.track_deg = value,
+        ] {
+            assert_eq!(with(change, is(beyond)), with(change, Reading::FAILED));
+        }
+    }
+}
+
+#[test]
+fn a_mach_number_without_room_in_its_box_is_crossed_out() {
+    let mach = |mach: f64| {
+        let flight = Flight {
+            mach: is(mach),
+            ..whole()
+        };
+        let seen = seen(&flight);
+        let words = texts(&seen, WHITE);
+        let shown = words.iter().any(|(text, _)| text.starts_with('M'));
+        (shown, crossed(&seen, MACH, RED, RED_GROUND))
+    };
+    assert_eq!(mach(9.999), (true, false));
+    assert_eq!([10.0, 1e300].map(mach), [(false, true); 2]);
+}

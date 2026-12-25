@@ -16,6 +16,7 @@ use sim_glass::{
     Canvas, CanvasBuffers, Faces, GlassError, Keep, LayerId, Rect, SceneSlot, Sheet, Theme,
     UnitFrame,
 };
+use sim5000_avionics::reading::Reading;
 use sim5000_avionics::scales::{Mark, Marks, Scale, scales};
 use sim5000_avionics::screens::{HEIGHT, WIDTH};
 use sim5000_avionics::unit::FlightUnit;
@@ -41,7 +42,7 @@ impl FlightDisplay {
     pub fn new() -> Result<Self, DisplayError> {
         Ok(Self {
             buffers: CanvasBuffers::new(Faces::load()?),
-            scales: Scales(scales()?.collect::<Result<_, _>>()?),
+            scales: Scales::new(scales()?.collect::<Result<_, _>>()?)?,
         })
     }
 
@@ -99,6 +100,16 @@ pub struct Picture {
     pub failed: Vec<(Instrument, GlassError)>,
 }
 
+/// One turn, in degrees.
+const TURN: f64 = 360.0;
+
+/// The angle of `reading` in degrees, if it goes no farther than `greatest` to either side. Beyond that it is
+/// none, and on the way to the numbers of a scene it could become an angle that looks right.
+fn angle(reading: Reading<f64>, greatest: f64) -> Option<f32> {
+    let degrees = reading.valid()?;
+    (degrees.abs() <= greatest).then_some(degrees as f32)
+}
+
 /// A scene over the whole screen.
 fn slot(scene: Vec<u8>) -> SceneSlot {
     SceneSlot {
@@ -108,15 +119,62 @@ fn slot(scene: Vec<u8>) -> SceneSlot {
     }
 }
 
-/// The marks of every scale.
+/// The marks of every scale, and the numbers among them that the display is drawn by.
 #[derive(Debug, Clone)]
-struct Scales(Vec<Marks<'static>>);
+struct Scales {
+    marks: Vec<Marks<'static>>,
+    /// The airspeed at which its scale begins, and how much of it is in view.
+    airspeed_from: f32,
+    airspeed_view: f32,
+    altitude_view: f32,
+    /// How far the scales go to each side of zero.
+    vertical_speed_end: f32,
+    roll_end: f32,
+}
 
 impl Scales {
+    /// The marks that are drawn. Each has to be in the table, or a scale would be bare without a word.
+    const NEEDED: [(Scale, Mark); 15] = [
+        (Scale::Airspeed, Mark::Major),
+        (Scale::Altitude, Mark::Label),
+        (Scale::Altitude, Mark::Major),
+        (Scale::Altitude, Mark::Minor),
+        (Scale::VerticalSpeed, Mark::Label),
+        (Scale::VerticalSpeed, Mark::Minor),
+        (Scale::Pitch, Mark::Label),
+        (Scale::Pitch, Mark::Major),
+        (Scale::Pitch, Mark::Minor),
+        (Scale::Roll, Mark::Minor),
+        (Scale::Compass, Mark::Label),
+        (Scale::Compass, Mark::Major),
+        (Scale::Compass, Mark::Minor),
+        (Scale::CompassEdge, Mark::Major),
+        (Scale::Turn, Mark::Major),
+    ];
+
+    fn new(marks: Vec<Marks<'static>>) -> Result<Self, DisplayError> {
+        let number = |scale: Scale, mark: Mark, read: fn(&Marks<'_>) -> Option<f32>| {
+            let of = |marks: &&Marks<'_>| (marks.scale, marks.mark) == (scale, mark);
+            let found = marks.iter().find(of).and_then(read);
+            found.ok_or(DisplayError::NoMarks { scale, mark })
+        };
+        for (scale, mark) in Self::NEEDED {
+            number(scale, mark, |marks| Some(marks.every))?;
+        }
+        Ok(Self {
+            airspeed_from: number(Scale::Airspeed, Mark::Label, |marks| marks.from)?,
+            airspeed_view: number(Scale::Airspeed, Mark::View, |marks| Some(marks.every))?,
+            altitude_view: number(Scale::Altitude, Mark::View, |marks| Some(marks.every))?,
+            vertical_speed_end: number(Scale::VerticalSpeed, Mark::Major, |marks| marks.to)?,
+            roll_end: number(Scale::Roll, Mark::Major, |marks| marks.to)?,
+            marks,
+        })
+    }
+
     /// The marks of one kind. Short ticks can have two distances.
     fn of(&self, scale: Scale, mark: Mark) -> impl Iterator<Item = &Marks<'static>> {
         let wanted = move |marks: &&Marks<'_>| (marks.scale, marks.mark) == (scale, mark);
-        self.0.iter().filter(wanted)
+        self.marks.iter().filter(wanted)
     }
 
     /// Calls `tick` for each tick from `low` to `high`, where a short one does not stand on a long one.

@@ -31,10 +31,19 @@ const DRUM: Rect = Rect::new(547.0, 358.0, 38.0, 103.0);
 const LAST: f32 = 561.0;
 const FIGURE: f32 = 28.0;
 
+/// The greatest airspeed for which the pointer has figures.
+const GREATEST: f64 = 999.0;
+/// The greatest Mach number that has room in its box, with one figure before the point.
+const GREATEST_MACH: f64 = 9.999;
+
 /// Draws the airspeed and the Mach number, or what stands in their place.
 pub(super) fn draw(canvas: &mut Canvas<'_>, scales: &Scales, flight: &Flight, mach: Option<f64>) {
     let airspeed = flight.airspeed_kt.valid();
-    let mach_is_lost = airspeed.is_some() && flight.mach.valid().is_none();
+    // Its first figure would be missing, and what is left would look like an airspeed.
+    let airspeed = airspeed.filter(|airspeed| *airspeed <= GREATEST);
+    let fits = |mach: &f64| *mach <= GREATEST_MACH;
+    let mach = mach.filter(fits);
+    let mach_is_lost = airspeed.is_some() && flight.mach.valid().filter(fits).is_none();
     canvas.layer(LayerId::Tapes);
     if let Some(airspeed) = airspeed {
         let alone = mach.is_none() && !mach_is_lost;
@@ -63,7 +72,7 @@ fn without(canvas: &mut Canvas<'_>, scales: &Scales) {
     let look = Missing::Red;
     look.field(canvas, TAPE);
     let half = TAPE.h / 2.0 / KNOT;
-    let still = lowest_mark(scales) + 80.0;
+    let still = scales.airspeed_from + 80.0;
     canvas.clipped(TAPE, |canvas| {
         ticks(
             canvas,
@@ -91,12 +100,9 @@ fn height(airspeed: f32, value: f32) -> f32 {
 }
 
 fn scale(canvas: &mut Canvas<'_>, scales: &Scales, airspeed: f32) {
-    let half = scales
-        .of(Scale::Airspeed, Mark::View)
-        .map(|view| view.every / 2.0);
-    let half = half.fold(0.0, f32::max);
+    let half = scales.airspeed_view / 2.0;
     // Where the scale begins the tape stops, and only the pointer goes on.
-    let airspeed = airspeed.max(lowest_mark(scales));
+    let airspeed = airspeed.max(scales.airspeed_from);
     let view = [airspeed - half, airspeed + half];
     ticks(canvas, scales, airspeed, view, WHITE);
     let style = Text::new(FaceId::Flight, 26.7, TAPE_FIGURE).right();
@@ -109,12 +115,6 @@ fn scale(canvas: &mut Canvas<'_>, scales: &Scales, airspeed: f32) {
             );
         }
     }
-}
-
-/// The airspeed at which the scale begins.
-fn lowest_mark(scales: &Scales) -> f32 {
-    let mut marks = scales.of(Scale::Airspeed, Mark::Label);
-    marks.find_map(|marks| marks.from).unwrap_or_default()
 }
 
 /// The pointer with the airspeed in it. Below the scale it has dashes. Assumed: the original says where
@@ -143,7 +143,7 @@ fn number(canvas: &mut Canvas<'_>, scales: &Scales, airspeed: f64) {
         pitch: if place > 0.0 { HIGHER } else { 48.0 },
         style: Text::new(FaceId::Flight, 33.7, WHITE),
     };
-    if airspeed < f64::from(lowest_mark(scales)) {
+    if airspeed < f64::from(scales.airspeed_from) {
         for (part, place) in [(STILL, 2.0), (STILL, 1.0), (DRUM, 0.0)] {
             window(part, place).roll(canvas, [("-".to_owned(), 0.0)].into_iter());
         }

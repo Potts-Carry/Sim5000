@@ -11,7 +11,7 @@ use sim5000_avionics::flight::Flight;
 use sim5000_avionics::scales::{Mark, Scale};
 
 use super::missing::{Missing, plate};
-use super::{MIDDLE, SCREEN, Scales};
+use super::{MIDDLE, SCREEN, Scales, TURN, angle};
 use crate::colours::{BLACK, GROUND, GROUND_FAR, SHADED, SKY, SKY_LOW, WHITE};
 
 /// Where the nose points: the horizon passes here in level flight, and all of it turns about here.
@@ -54,8 +54,8 @@ const PITCH_PLATE: Point = pt(1291.0, 138.5);
 
 /// Draws the attitude, or what stands in its place.
 pub(super) fn draw(canvas: &mut Canvas<'_>, scales: &Scales, flight: &Flight) {
-    let pitch = flight.pitch_deg.valid().map(|pitch| pitch as f32);
-    let bank = flight.bank_deg.valid().map(|bank| bank as f32);
+    let pitch = angle(flight.pitch_deg, f64::from(ZENITH));
+    let bank = angle(flight.bank_deg, TURN);
     let (Some(pitch), Some(bank)) = (pitch, bank) else {
         without(canvas, scales);
         // Both, also when one of the two is known: the pointer stands at zero whatever the bank is.
@@ -165,10 +165,7 @@ fn pitch_scale(canvas: &mut Canvas<'_>, scales: &Scales, pitch: f32) {
 /// The arc with its ticks and the triangle at zero, which stand still.
 fn roll_scale(canvas: &mut Canvas<'_>, scales: &Scales, colour: Rgba8) {
     canvas.layer(LayerId::Attitude);
-    let end = scales
-        .of(Scale::Roll, Mark::Major)
-        .find_map(|marks| marks.to);
-    let end = end.unwrap_or_default();
+    let end = scales.roll_end;
     let sweep = [-end.to_radians(), 2.0 * end.to_radians()];
     canvas.arc(NOSE, ROLL, sweep, LINE, colour);
     scales.ticks(Scale::Roll, [-end, end], |value, mark| {
