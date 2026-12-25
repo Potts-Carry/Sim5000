@@ -110,3 +110,43 @@ fn an_error_says_its_line_and_what_is_wrong() {
         assert_eq!(error.to_string(), words);
     }
 }
+
+fn marks(every: f32, from: Option<f32>, to: Option<f32>) -> Marks<'static> {
+    Marks {
+        rows: "A",
+        scale: Scale::Altitude,
+        mark: Mark::Minor,
+        every,
+        from,
+        to,
+    }
+}
+
+#[test]
+fn the_marks_in_view_are_those_between_its_ends() {
+    let view = |marks: Marks<'_>, low, high| marks.between(low, high).collect::<Vec<_>>();
+    let open = marks(100.0, None, None);
+    assert_eq!(view(open, -150.0, 199.0), [-100.0, 0.0, 100.0]);
+    assert_eq!(view(open, 100.0, 300.0), [100.0, 200.0, 300.0]);
+    assert_eq!(view(open, 101.0, 199.0), []);
+    assert_eq!(view(open, -199.0, -101.0), []);
+    let ends = marks(2.5, Some(-5.0), Some(5.0));
+    assert_eq!(view(ends, -90.0, -3.0), [-5.0]);
+    assert_eq!(view(ends, 4.0, 90.0), [5.0]);
+    assert_eq!(view(ends, 6.0, 90.0), []);
+}
+
+#[test]
+fn no_place_on_a_scale_makes_endless_marks() {
+    let every = marks(1.0, None, None);
+    assert_eq!(every.between(f32::NAN, f32::NAN).count(), 0);
+    assert_eq!(every.between(-1e9, 1e9).count(), MOST);
+    assert!(every.between(f32::INFINITY, f32::INFINITY).count() <= 1);
+}
+
+#[test]
+fn a_value_has_a_mark_only_within_the_ends() {
+    let ends = marks(2.5, Some(-5.0), Some(5.0));
+    let having = [-7.5, -5.0, -2.0, 0.0, 5.0, 7.5].map(|value| ends.has(value));
+    assert_eq!(having, [false, true, false, true, true, false]);
+}

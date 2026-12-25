@@ -90,6 +90,40 @@ pub struct Marks<'a> {
     pub to: Option<f32>,
 }
 
+/// The most marks of one kind that are drawn at a time.
+const MOST: usize = 128;
+
+impl Marks<'_> {
+    /// The values from `low` to `high` that have such a mark, both with it, from the lowest.
+    pub fn between(&self, low: f32, high: f32) -> impl Iterator<Item = f32> + use<> {
+        let every = self.every;
+        let low = self.from.map_or(low, |from| from.max(low));
+        let high = self.to.map_or(high, |to| to.min(high));
+        let last = (high / every) as i32;
+        let last = if last as f32 * every > high {
+            last.saturating_sub(1)
+        } else {
+            last
+        };
+        let first = (low / every) as i32;
+        let first = if (first as f32 * every) < low {
+            first.saturating_add(1)
+        } else {
+            first
+        };
+        let known = low <= high;
+        let marks = (first..=last).take(if known { MOST } else { 0 });
+        marks.map(move |mark| mark as f32 * every)
+    }
+
+    /// Whether `value` has such a mark. A tick is not drawn where a longer one stands.
+    pub fn has(&self, value: f32) -> bool {
+        value % self.every == 0.0
+            && self.from.is_none_or(|from| from <= value)
+            && self.to.is_none_or(|to| value <= to)
+    }
+}
+
 /// Why the table of scales cannot be used.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ScalesError {
