@@ -119,7 +119,7 @@ dependencies = [
 [[package]]
 name = "sim-glass"
 version = "0.1.0"
-source = "git+https://github.com/luofang34/avionics-core?rev=4a5511913ebcec943fa4ad6a89cece3e0fd015bc#4a5511913ebcec943fa4ad6a89cece3e0fd015bc"
+source = "git+https://github.com/luofang34/avionics-core?rev=80fe0e6aeaf602b11ed082953d257ecce7af4ab7#80fe0e6aeaf602b11ed082953d257ecce7af4ab7"
 dependencies = [
  "indicate-instrument-glyphs",
  "indicate-instrument-scene",
