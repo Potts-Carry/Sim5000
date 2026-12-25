@@ -14,6 +14,8 @@ use super::Scales;
 use super::missing::{Missing, named};
 use crate::colours::{BLACK, BOX, CARD, MAGENTA, WHITE};
 
+/// All of it, with the box of the heading.
+pub(super) const WHOLE: Rect = Rect::new(714.8, 583.0, 492.0, 525.5);
 /// The middle of the compass.
 const CENTRE: Point = pt(960.8, 862.5);
 /// Radius of the card.

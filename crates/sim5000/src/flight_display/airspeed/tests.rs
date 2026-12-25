@@ -113,17 +113,17 @@ fn the_mach_number_comes_at_450_and_goes_below_400() {
             ..Flight::UNKNOWN
         };
         unit.step(&flight);
-        let frame = display.frame(&unit).unwrap();
+        let picture = display.picture(&unit).unwrap();
         // A second picture of the same step is the same one.
-        assert_eq!(display.frame(&unit).unwrap(), frame);
-        let shown = texts(&of(&frame), WHITE);
+        assert_eq!(display.picture(&unit).unwrap(), picture);
+        let shown = texts(&of(&picture.frame), WHITE);
         let shown = shown.iter().find(|(text, _)| text.starts_with('M'));
         assert_eq!(shown.map(|(text, _)| text.as_str()), wanted, "{mach}");
         // Below the tape.
         assert!(shown.is_none_or(|(_, at)| at[1] > TAPE.bottom()));
     }
     unit.step(&Flight::UNKNOWN);
-    let gone = display.frame(&unit).unwrap();
+    let gone = display.picture(&unit).unwrap().frame;
     assert!(texts(&of(&gone), WHITE).is_empty());
 }
 

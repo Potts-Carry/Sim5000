@@ -1,0 +1,64 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Fang Luo
+//! The instruments of the display. Each is drawn by itself, so that one which cannot be drawn takes none of
+//! the others away.
+
+use sim_glass::{Canvas, LayerId};
+use sim5000_avionics::unit::FlightUnit;
+
+use super::missing::Missing;
+use super::{Scales, airspeed, altitude, attitude, compass, vertical_speed};
+
+/// An instrument of the flight display.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Instrument {
+    /// Sky and ground, pitch, bank and slip.
+    Attitude,
+    /// The tape of the airspeed with the Mach number.
+    Airspeed,
+    /// The tape of the altitude with the altimeter setting.
+    Altitude,
+    /// The scale of the vertical speed.
+    VerticalSpeed,
+    /// The compass with the track and the rate of turn.
+    Compass,
+}
+
+impl Instrument {
+    /// Every one, the lowest first: the box of the heading lies over the field of the attitude.
+    pub(super) const ALL: [Self; 5] = [
+        Self::Attitude,
+        Self::Airspeed,
+        Self::Altitude,
+        Self::VerticalSpeed,
+        Self::Compass,
+    ];
+
+    pub(super) fn draw(self, canvas: &mut Canvas<'_>, scales: &Scales, unit: &FlightUnit) {
+        let flight = unit.flight();
+        match self {
+            Self::Attitude => attitude::draw(canvas, scales, flight),
+            Self::Airspeed => airspeed::draw(canvas, scales, flight, unit.shown_mach()),
+            Self::Altitude => altitude::draw(canvas, scales, flight),
+            Self::VerticalSpeed => {
+                vertical_speed::draw(canvas, scales, flight.vertical_speed_fpm.valid());
+            }
+            Self::Compass => compass::draw(canvas, scales, flight),
+        }
+    }
+
+    /// Crosses out all of it. Assumed: the original has a cross for a value that is missing, and does not
+    /// say what it does when it cannot draw.
+    pub(super) fn cross_out(self, canvas: &mut Canvas<'_>) {
+        let (field, look) = match self {
+            Self::Attitude => (attitude::FIELD, Missing::Red),
+            Self::Airspeed => (airspeed::WHOLE, Missing::Red),
+            Self::Altitude => (altitude::WHOLE, Missing::Red),
+            Self::VerticalSpeed => (vertical_speed::WHOLE, Missing::Amber),
+            Self::Compass => (compass::WHOLE, Missing::Red),
+        };
+        canvas.layer(LayerId::Failure);
+        look.field(canvas, field);
+        look.cross(canvas, field);
+    }
+}

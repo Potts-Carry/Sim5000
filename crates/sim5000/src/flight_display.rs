@@ -6,11 +6,16 @@ mod airspeed;
 mod altitude;
 mod attitude;
 mod compass;
+mod instrument;
 mod missing;
 mod tape;
 mod vertical_speed;
 
-use sim_glass::{CanvasBuffers, Faces, Keep, LayerId, Rect, SceneSlot, Sheet, Theme, UnitFrame};
+pub use instrument::Instrument;
+use sim_glass::{
+    Canvas, CanvasBuffers, Faces, GlassError, Keep, LayerId, Rect, SceneSlot, Sheet, Theme,
+    UnitFrame,
+};
 use sim5000_avionics::scales::{Mark, Marks, Scale, scales};
 use sim5000_avionics::screens::{HEIGHT, WIDTH};
 use sim5000_avionics::unit::FlightUnit;
@@ -42,31 +47,64 @@ impl FlightDisplay {
 
     /// The picture of `unit`, [`WIDTH`] by [`HEIGHT`] units large. How many pixels a unit has is the
     /// host's choice.
-    pub fn frame(&mut self, unit: &FlightUnit) -> Result<UnitFrame, DisplayError> {
-        let scales = &self.scales;
-        let flight = unit.flight();
-        let ground = self.buffers.scene(|canvas| {
+    ///
+    /// An instrument that cannot be drawn is crossed out, and the others stay. Without a picture at all the
+    /// host has to make the screen dark: the last one would show a flight that is over.
+    pub fn picture(&mut self, unit: &FlightUnit) -> Result<Picture, DisplayError> {
+        self.picture_by(|instrument, canvas, scales| instrument.draw(canvas, scales, unit))
+    }
+
+    /// The picture in which `draw` draws each instrument.
+    fn picture_by(
+        &mut self,
+        draw: impl Fn(Instrument, &mut Canvas<'_>, &Scales),
+    ) -> Result<Picture, DisplayError> {
+        let mut failed = Vec::new();
+        let mut scenes = vec![slot(self.buffers.scene(|canvas| {
             canvas.layer(LayerId::Background);
             canvas.fill(SCREEN, Theme::BLACK);
-            attitude::draw(canvas, scales, flight);
-            airspeed::draw(canvas, scales, flight, unit.shown_mach());
-            altitude::draw(canvas, scales, flight);
-            compass::draw(canvas, scales, flight);
-            vertical_speed::draw(canvas, scales, flight.vertical_speed_fpm.valid());
-        })?;
+        })?)];
+        for instrument in Instrument::ALL {
+            let scales = &self.scales;
+            let drawn = self
+                .buffers
+                .scene(|canvas| draw(instrument, canvas, scales));
+            scenes.push(slot(match drawn {
+                Ok(scene) => scene,
+                Err(why) => {
+                    failed.push((instrument, why));
+                    self.buffers.scene(|canvas| instrument.cross_out(canvas))?
+                }
+            }));
+        }
         let instruments = Sheet {
             maps: Vec::new(),
-            scenes: vec![SceneSlot {
-                rect: SCREEN,
-                scene: ground,
-                keep: Keep::Always,
-            }],
+            scenes,
         };
-        Ok(UnitFrame {
+        let frame = UnitFrame {
             size: [WIDTH, HEIGHT],
             brightness: 1.0,
             sheets: [instruments, Sheet::default()],
-        })
+        };
+        Ok(Picture { frame, failed })
+    }
+}
+
+/// What a flight display shows, and what is wrong with it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Picture {
+    /// What is to be shown.
+    pub frame: UnitFrame,
+    /// The instruments that are crossed out in it because they could not be drawn, and why.
+    pub failed: Vec<(Instrument, GlassError)>,
+}
+
+/// A scene over the whole screen.
+fn slot(scene: Vec<u8>) -> SceneSlot {
+    SceneSlot {
+        rect: SCREEN,
+        scene,
+        keep: Keep::Always,
     }
 }
 

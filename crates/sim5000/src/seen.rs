@@ -60,8 +60,10 @@ pub(crate) fn is(value: f64) -> Reading<f64> {
 pub(crate) fn seen(flight: &Flight) -> Vec<Seen> {
     let mut unit = FlightUnit::START;
     unit.step(flight);
-    let frame = FlightDisplay::new().unwrap().frame(&unit).unwrap();
-    of(&frame)
+    let picture = FlightDisplay::new().unwrap().picture(&unit).unwrap();
+    // What cannot be drawn has a test of its own.
+    assert_eq!(picture.failed, []);
+    of(&picture.frame)
 }
 
 /// Everything in `frame`, the lowest first.
