@@ -17,6 +17,8 @@ use crate::colours::{BLACK, TAPE_FIGURE, WHITE};
 /// Left edge of the scale, and its right one.
 const LEFT: f32 = 1477.0;
 const RIGHT: f32 = 1560.0;
+/// All of it.
+pub(super) const WHOLE: Rect = Rect::new(LEFT, 179.5, RIGHT - LEFT, 461.5);
 /// Units for a foot a minute.
 const RATE: f32 = 0.0338;
 /// Width of the ticks, and of the mark at zero.
@@ -59,12 +61,11 @@ pub(super) fn draw(canvas: &mut Canvas<'_>, scales: &Scales, rate: Option<f64>) 
 
 /// The crossed-out scale. The mark at zero stands in it, but no pointer.
 fn without(canvas: &mut Canvas<'_>, scales: &Scales, end: f32) {
-    let field = Rect::new(LEFT, 179.5, RIGHT - LEFT, 461.5);
     let look = Missing::Amber;
-    look.field(canvas, field);
+    look.field(canvas, WHOLE);
     ticks(canvas, scales, end, look.over(WHITE));
     zero(canvas, look.over(WHITE));
-    look.cross(canvas, field);
+    look.cross(canvas, WHOLE);
 }
 
 /// The mark at zero, which stays there while the pointer moves.
