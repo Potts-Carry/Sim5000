@@ -100,7 +100,11 @@ fn read(scene: &[u8], origin: At, out: &mut Vec<Seen>) {
                     foot.min(a[1].max(b[1])),
                 ];
             }
-            shape => out.extend(show(&shape, &now).filter(|one| in_window(one, now.window))),
+            shape => {
+                let all = [show(&shape, &now), edge(&shape, &now)];
+                let seen = all.into_iter().flatten();
+                out.extend(seen.filter(|one| in_window(one, now.window)));
+            }
         }
     }
 }
@@ -117,6 +121,17 @@ fn in_window(one: &Seen, [left, top, right, foot]: [f32; 4]) -> bool {
             || points.iter().all(|at| at[axis] - half > high)
     };
     !beyond(0, left, right) && !beyond(1, top, foot)
+}
+
+/// The edge of a polygon that is filled as well.
+fn edge(command: &Cmd<'_>, now: &State) -> Option<Seen> {
+    let Cmd::Polygon { mode, points } = command else {
+        return None;
+    };
+    let (colour, width) = now.stroke;
+    let points = points.iter().map(|p| now.at(p)).collect();
+    let shape = Shape::Line(points, width);
+    (*mode == PaintMode::FillStroke).then_some(Seen { shape, colour })
 }
 
 fn show(command: &Cmd<'_>, now: &State) -> Option<Seen> {
@@ -196,4 +211,16 @@ pub(crate) fn texts(seen: &[Seen], colour: Rgba8) -> Vec<(String, At)> {
 /// Whether two places are the same to a tenth of a unit.
 pub(crate) fn near(a: At, b: At) -> bool {
     (a[0] - b[0]).abs() < 0.1 && (a[1] - b[1]).abs() < 0.1
+}
+
+/// What stands with its first place between these two, across.
+pub(crate) fn between(mut seen: Vec<Seen>, [left, right]: [f32; 2]) -> Vec<Seen> {
+    seen.retain(|one| {
+        let x = match &one.shape {
+            Shape::Line(points, _) | Shape::Area(points) => points[0][0],
+            Shape::Arc(at, ..) | Shape::Text(_, at, ..) => at[0],
+        };
+        (left..=right).contains(&x)
+    });
+    seen
 }

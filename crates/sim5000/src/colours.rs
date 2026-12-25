@@ -30,3 +30,5 @@ pub const FILM: Rgba8 = Rgba8::rgba(0, 0, 0, 89);
 pub const TAPE_EDGE: Rgba8 = Rgba8::rgba(110, 150, 198, 128);
 /// Figures on a tape, paler than those of a pointer: 02537-03a#fig-7-18.
 pub const TAPE_FIGURE: Rgba8 = Rgba8::rgb(206, 220, 240);
+/// What the crew has set.
+pub const CYAN: Rgba8 = Rgba8::rgb(0, 255, 255);

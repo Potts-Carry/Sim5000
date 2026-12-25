@@ -4,13 +4,17 @@ use sim5000_avionics::flight::Flight;
 
 use super::*;
 use crate::FlightDisplay;
-use crate::seen::{At, Seen, is, lines, of, seen, texts};
+use crate::seen::{At, Seen, between, is, lines, of, seen, texts};
+
+/// Where the airspeed has its place, across.
+const COLUMN: [f32; 2] = [470.0, 604.0];
 
 fn at(airspeed: f64) -> Vec<Seen> {
-    seen(&Flight {
+    let flight = Flight {
         airspeed_kt: is(airspeed),
         ..Flight::UNKNOWN
-    })
+    };
+    between(seen(&flight), COLUMN)
 }
 
 /// The figures of the tape and their heights, those of the ticks beside them, from the top.
@@ -118,7 +122,7 @@ fn the_mach_number_comes_at_450_and_goes_below_400() {
 
 #[test]
 fn without_an_airspeed_there_is_no_figure() {
-    let seen = seen(&Flight::UNKNOWN);
+    let seen = between(seen(&Flight::UNKNOWN), COLUMN);
     assert!(texts(&seen, WHITE).is_empty() && texts(&seen, TAPE_FIGURE).is_empty());
 }
 

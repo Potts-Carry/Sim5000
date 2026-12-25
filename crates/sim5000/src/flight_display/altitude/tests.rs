@@ -1,0 +1,160 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Fang Luo
+use super::*;
+use crate::seen::{At, Seen, Shape, areas, is, lines, seen, texts};
+
+fn at(altitude: f64) -> Vec<Seen> {
+    seen(&Flight {
+        altitude_ft: is(altitude),
+        ..Flight::UNKNOWN
+    })
+}
+
+/// The heights of the ticks that are this thick, from the top.
+fn ticks(seen: &[Seen], thick: f32) -> Vec<f32> {
+    let all = lines(seen, WHITE, thick).into_iter();
+    let mut all: Vec<f32> = all
+        .filter(|[a, _]| a[0] == 1321.0)
+        .map(|[a, _]| a[1])
+        .collect();
+    all.sort_by(f32::total_cmp);
+    all
+}
+
+/// The figures of the tape with their heights, from the top; those that belong together are joined.
+fn figures(seen: &[Seen]) -> Vec<(String, f32)> {
+    let mut parts = texts(seen, TAPE_FIGURE);
+    parts.retain(|(_, at)| at[0] < 1470.0);
+    parts.sort_by(|a, b| a.1[0].total_cmp(&b.1[0]));
+    let mut out: Vec<(String, f32)> = Vec::new();
+    for (text, at) in parts {
+        match out.iter_mut().find(|(_, y)| (at[1] - *y).abs() < 6.0) {
+            Some((whole, _)) => whole.push_str(&text),
+            None => out.push((text, at[1])),
+        }
+    }
+    out.sort_by(|a, b| a.1.total_cmp(&b.1));
+    out
+}
+
+/// What stands less than `off` from the middle of the pointer, from the left.
+fn pointer_shows(altitude: f64, off: f32) -> String {
+    let mut shown: Vec<(String, At)> = texts(&at(altitude), WHITE);
+    shown.retain(|(_, at)| (at[1] - MIDDLE).abs() < off);
+    shown.sort_by(|a, b| a.1[0].total_cmp(&b.1[0]));
+    shown.into_iter().map(|(text, _)| text).collect()
+}
+
+/// [3: PFD-037]
+#[test]
+fn five_hundred_feet_have_a_figure_and_a_long_tick_and_each_hundred_a_short_one() {
+    for altitude in [15_000.0, 9_730.0, 1_550.0, -300.0] {
+        let seen = at(altitude);
+        let value = |y: f32| altitude as f32 + (MIDDLE - y) / FOOT;
+        let long = ticks(&seen, 4.7);
+        let shown = figures(&seen);
+        assert!(long.iter().all(|tick| shown.iter().any(|(_, y)| y == tick)));
+        for (figure, y) in &shown {
+            // At the very ends half a figure is seen and no tick, as on the tape of the airspeed.
+            let on_tape = (TAPE.y..TAPE.bottom()).contains(y);
+            assert_eq!(long.contains(y), on_tape, "{figure}");
+            assert!(
+                (figure.parse::<f32>().unwrap() - value(*y)).abs() < 0.1,
+                "{figure}"
+            );
+            assert!(((value(*y) / 500.0).round() * 500.0 - value(*y)).abs() < 0.1);
+        }
+        let mut all = ticks(&seen, 3.0);
+        all.extend(long);
+        all.sort_by(f32::total_cmp);
+        assert!(all.len() >= 10);
+        for (a, b) in all.iter().zip(all.iter().skip(1)) {
+            assert!((b - a - 100.0 * FOOT).abs() < 0.01);
+        }
+        // Black, with the altitude to twenty feet in figures that roll.
+        let black = areas(&seen, BLACK);
+        assert!(black.iter().flatten().any(|at| *at == [1324.0, MIDDLE]));
+    }
+    assert_eq!(pointer_shows(15_000.0, 1.0), "15000");
+    assert_eq!(pointer_shows(1_560.0, 1.0), "1560");
+    assert_eq!(pointer_shows(1_550.0, 1.0), "15");
+    assert_eq!(pointer_shows(1_550.0, 22.0).len(), 6);
+    assert_eq!(pointer_shows(9_990.0, 1.0), "");
+}
+
+/// [3: PFD-038]
+#[test]
+fn eleven_hundred_feet_are_in_view() {
+    // From 14,500 to 15,500 there are eleven ticks, and half of a hundred is left at each end.
+    let seen = at(15_000.0);
+    assert_eq!(ticks(&seen, 3.0).len() + ticks(&seen, 4.7).len(), 11);
+    let feet = TAPE.h / FOOT;
+    assert!((feet - 1_100.0).abs() < 20.0, "{feet}");
+}
+
+#[test]
+fn below_zero_a_sign_stands_before_the_first_figure() {
+    // While the next figure rolls in the sign already stands left of it.
+    for altitude in [
+        -20.0, -79.0, -81.0, -90.0, -99.0, -100.0, -981.0, -999.0, -1_000.0, -1_990.0,
+    ] {
+        let shown = texts(&at(altitude), WHITE);
+        let sign = shown.iter().find(|(text, _)| text == "-").unwrap().1[0];
+        let figures = shown.iter().filter(|(text, _)| text != "-");
+        let first = figures.map(|(_, at)| at[0]).fold(f32::MAX, f32::min);
+        assert!(first - sign > 15.0, "{altitude}: {sign} {first}");
+    }
+    assert_eq!(pointer_shows(-1_240.0, 1.0), "-1240");
+    assert_eq!(pointer_shows(-240.0, 1.0), "-240");
+    assert_eq!(pointer_shows(-40.0, 1.0), "-40");
+    assert_eq!(pointer_shows(40.0, 1.0), "40");
+}
+
+/// Of PFD-050 the words are here. That standard pressure is 29.92 inches nothing says yet.
+///
+/// [3: PFD-049]
+#[test]
+fn the_altimeter_setting_stands_in_cyan_below_the_tape() {
+    for (setting, wanted) in [
+        (Some(Setting::Inches(2992)), "29.92IN"),
+        (Some(Setting::Hectopascals(1013)), "1013HPA"),
+        (Some(Setting::Standard), "STD BARO"),
+        (None, "----"),
+    ] {
+        let seen = seen(&Flight {
+            setting,
+            ..Flight::UNKNOWN
+        });
+        let mut parts = texts(&seen, CYAN);
+        parts.sort_by(|a, b| a.1[0].total_cmp(&b.1[0]));
+        assert!(parts.iter().all(|(_, at)| at[1] > TAPE.bottom()));
+        let shown: String = parts.into_iter().map(|(text, _)| text).collect();
+        assert_eq!(shown, wanted);
+    }
+}
+
+#[test]
+fn without_an_altitude_there_is_no_figure_but_that_of_the_setting() {
+    let seen = seen(&Flight::UNKNOWN);
+    let letters = |one: &&Seen| matches!(one.shape, Shape::Text(..)) && one.colour != TAPE_FIGURE;
+    assert!(seen.iter().filter(letters).all(|one| one.colour == CYAN));
+    assert!(figures(&seen).is_empty());
+}
+
+#[test]
+fn all_figures_of_the_tape_are_equally_high() {
+    let sizes = |altitude: f64| -> Vec<f32> {
+        let size = |one: Seen| match one.shape {
+            Shape::Text(_, at, size, _) if one.colour == TAPE_FIGURE && at[0] < 1470.0 => {
+                Some(size)
+            }
+            _ => None,
+        };
+        at(altitude).into_iter().filter_map(size).collect()
+    };
+    // 10,000 and 10,500 are one text each.
+    let high = sizes(10_200.0);
+    assert_eq!(high.len(), 2);
+    assert_eq!(high, sizes(9_200.0));
+    assert_eq!(high.first(), high.last());
+}

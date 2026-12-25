@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Fang Luo
 use super::*;
-use crate::seen::{At, Seen, Shape, areas, is, lines, near, seen, texts};
+use crate::seen::{At, Seen, Shape, areas, between, is, lines, near, seen, texts};
 
 fn attitude(pitch: f64, bank: f64, force: f64) -> Vec<Seen> {
     seen(&Flight {
@@ -286,7 +286,11 @@ fn without_pitch_or_bank_there_is_no_horizon_and_without_a_force_no_bar() {
         },
     ];
     for flight in without {
-        assert!(lines(&seen(&flight), WHITE, LINE).is_empty());
+        // Between the tapes.
+        let seen = between(seen(&flight), [610.0, 1_310.0]);
+        assert!(lines(&seen, WHITE, LINE).is_empty() && areas(&seen, WHITE).is_empty());
+        let sky = |one: &Seen| one.colour == SKY || one.colour == GROUND;
+        assert!(!crate::seen::seen(&flight).iter().any(sky));
     }
     let bars = areas(&seen(&whole), WHITE);
     let top = |bar: &Vec<At>| bar.len() == 4 && (bar[0][1] - 167.0).abs() < 0.1;

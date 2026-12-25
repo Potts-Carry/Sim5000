@@ -17,12 +17,13 @@ const STEPS: u8 = 6;
 pub(super) enum Outer {
     /// That of the airspeed.
     Left,
+    /// That of the altitude.
+    Right,
 }
 
 /// The corners of a tape or of a box at its end. The outer ones are round at the top and at the foot
 /// where `round` says so.
 pub(super) fn plate(rect: Rect, outer: Outer, round: [bool; 2]) -> Vec<Point> {
-    let Outer::Left = outer;
     let quarter = std::f32::consts::FRAC_PI_2;
     let corner = |down: bool| {
         let y = if down {
@@ -47,6 +48,11 @@ pub(super) fn plate(rect: Rect, outer: Outer, round: [bool; 2]) -> Vec<Point> {
         out.extend(corner(false));
     } else {
         out.push(pt(rect.x, rect.y));
+    }
+    if outer == Outer::Right {
+        for at in &mut out {
+            at.x = rect.x + rect.right() - at.x;
+        }
     }
     out
 }

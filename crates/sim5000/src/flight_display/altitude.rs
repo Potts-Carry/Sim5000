@@ -1,0 +1,138 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Fang Luo
+//! The tape of the altitude at the right, its pointer, and the altimeter setting below it.
+//!
+//! Places and sizes are derived: measured in 02537-03a#fig-2-59, #fig-2-62, #fig-2-14 and #fig-2-1, to
+//! about a unit. What is assumed says so.
+
+use sim_glass::{Align, Canvas, FaceId, LayerId, Rect, Text, pt};
+use sim5000_avionics::flight::{Flight, Setting};
+use sim5000_avionics::rolling::{higher, lowest};
+use sim5000_avionics::scales::{Mark, Scale};
+
+use super::tape::{HIGHER, Outer, Window, film, plate, pointer};
+use super::{MIDDLE, Scales};
+use crate::colours::{BLACK, CYAN, TAPE_FIGURE, WHITE};
+
+/// The tape between the boxes at its two ends.
+const TAPE: Rect = Rect::new(1318.5, 156.5, 158.5, 506.0);
+/// The box of the altimeter setting.
+const SETTING: Rect = Rect::new(1318.5, 662.5, 158.5, 44.5);
+/// Units for a foot.
+const FOOT: f32 = 0.466;
+/// The part of the pointer with the hundreds and what is above them.
+const STILL: Rect = Rect::new(1337.0, 377.0, 85.0, 66.0);
+/// The part of the pointer in which the last two figures roll.
+const DRUM: Rect = Rect::new(1422.0, 359.0, 51.0, 101.5);
+/// Middle of the figure of the hundreds, and from one figure to the next.
+const HUNDREDS: f32 = 1407.0;
+const FIGURE: f32 = 27.0;
+/// Feet for a step of the last two figures.
+const STEP: f64 = 20.0;
+
+/// Draws the altitude, as far as it is known, and the altimeter setting.
+pub(super) fn draw(canvas: &mut Canvas<'_>, scales: &Scales, flight: &Flight) {
+    canvas.layer(LayerId::Tapes);
+    film(canvas, &plate(TAPE, Outer::Right, [true, false]));
+    if let Some(altitude) = flight.altitude_ft.valid() {
+        canvas.clipped(TAPE, |canvas| scale(canvas, scales, altitude as f32));
+        number(canvas, altitude);
+    }
+    setting(canvas, flight.setting);
+}
+
+fn scale(canvas: &mut Canvas<'_>, scales: &Scales, altitude: f32) {
+    let half = scales
+        .of(Scale::Altitude, Mark::View)
+        .map(|view| view.every / 2.0);
+    let half = half.fold(0.0, f32::max);
+    let view = [altitude - half, altitude + half];
+    let y = |value: f32| MIDDLE + (altitude - value) * FOOT;
+    scales.ticks(Scale::Altitude, view, |value, mark| {
+        let (end, width) = if mark == Mark::Major {
+            (1353.0, 4.7)
+        } else {
+            (1344.0, 3.0)
+        };
+        canvas.line(pt(1321.0, y(value)), pt(end, y(value)), width, WHITE);
+    });
+    let style = Text::new(FaceId::Flight, 26.0, TAPE_FIGURE).right();
+    for marks in scales.of(Scale::Altitude, Mark::Label) {
+        for value in marks.between(view[0], view[1]) {
+            canvas.text(pt(1452.0, y(value)), style, &format!("{value}"));
+        }
+    }
+}
+
+fn number(canvas: &mut Canvas<'_>, altitude: f64) {
+    let (left, right) = (STILL.x, DRUM.right());
+    pointer(
+        canvas,
+        &[
+            pt(left, STILL.y),
+            pt(DRUM.x, STILL.y),
+            pt(DRUM.x, DRUM.y),
+            pt(right, DRUM.y),
+            pt(right, DRUM.bottom()),
+            pt(DRUM.x, DRUM.bottom()),
+            pt(DRUM.x, STILL.bottom()),
+            pt(left, STILL.bottom()),
+            pt(left, MIDDLE + 13.0),
+            pt(left - 13.0, MIDDLE),
+            pt(left, MIDDLE - 13.0),
+        ],
+    );
+    let last = lowest(altitude, STEP, 5).into_iter();
+    let last = last.map(|(figure, above)| (format!("{:02}", u32::from(figure) * 20), above));
+    let drum = Window {
+        part: DRUM,
+        x: DRUM.centre().x,
+        pitch: 42.5,
+        style: Text::new(FaceId::Flight, 27.0, WHITE),
+    };
+    drum.roll(canvas, last);
+    let window = |place: f32| Window {
+        part: STILL,
+        x: HUNDREDS - place * FIGURE,
+        pitch: HIGHER,
+        style: Text::new(FaceId::Flight, 33.3, WHITE),
+    };
+    let mut free = 0.0;
+    for (place, weight) in [(0.0, 100.0), (1.0, 1_000.0), (2.0, 10_000.0)] {
+        let figures = higher(altitude, weight, STEP).into_iter();
+        let figures = figures.filter_map(|(figure, above)| Some((figure?.to_string(), above)));
+        window(place).roll(canvas, figures);
+        // The next figure begins to roll in with the last step before it.
+        if altitude.abs() > weight - STEP {
+            free = place + 1.0;
+        }
+    }
+    // Assumed: the original shows no altitude below zero. The sign stands before the first figure.
+    if altitude < 0.0 {
+        window(free).roll(canvas, [("-".to_owned(), 0.0)].into_iter());
+    }
+}
+
+/// The box with the altimeter setting. Its unit has smaller letters. Assumed: one that is not known has
+/// dashes, as a selected altitude has in 02537-03a#fig-2-62.
+fn setting(canvas: &mut Canvas<'_>, setting: Option<Setting>) {
+    canvas.polygon(&plate(SETTING, Outer::Right, [false, true]), BLACK);
+    let words = setting.map_or_else(|| "----".to_owned(), |setting| setting.to_string());
+    let large = Text::new(FaceId::Flight, 21.7, CYAN);
+    let unit = words.find(char::is_alphabetic).filter(|unit| *unit > 0);
+    let at = pt(1387.5, 686.0);
+    match unit.and_then(|unit| words.split_at_checked(unit)) {
+        Some((figures, unit)) => {
+            canvas.runs(
+                at,
+                Align::Centre,
+                &[(large, figures), (large.sized(15.5), unit)],
+            );
+        }
+        // Assumed: as high as the figures otherwise, but no wider than the box.
+        None => canvas.text_within(at, large, SETTING.w - 20.0, &words),
+    }
+}
+
+#[cfg(test)]
+mod tests;
