@@ -8,6 +8,7 @@
 
 pub mod flight;
 pub mod reading;
+pub mod rolling;
 pub mod scales;
 pub mod screens;
 pub mod softkeys;
