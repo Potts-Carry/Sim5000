@@ -11,21 +11,30 @@ One row is one behaviour that can be tested. The program `rows` reads this file,
 
 ## What is here
 
-The rows are written part by part. Here are the displays, the controllers, their controls, the first screens and the panes: of chapter 1 of 02537-03a the two headings about the system and its controls, and of the third the normal operation, the reversion and the failure of a touchscreen controller.
+The rows are written part by part. Here are the displays, the controllers, their controls, the softkeys with all their levels, the first screens and the panes: of chapter 1 of 02537-03a the two headings about the system and its controls, and of the third power-on with the alignment, the normal operation, the reversion, the failure of a touchscreen controller and the annunciations.
+
+The two tables of softkeys say which level a softkey stands on, and in which order, but not at which place below the screen. Pictures show places: of the two top levels, and figure 6-111 of one lower level, where the softkeys follow each other from the first place on and `Back` comes after them (SYS-305). The rows of the other levels give the order alone.
+
+Some softkeys and choices are without the mark of an option although a device behind them is one. `Data Link Settings`, `Data Link`, `Weather Legend` and `METAR` serve every supplier of weather, each of which is a different option, and a row can name one device only. The names of the suppliers and `ADF` are choices of a softkey that is always there. For none of them does the original say that it is missing without its device.
 
 Not yet here from the same places:
 
 - the units behind the displays: audio, radios, sensors, servos, radar, data links
-- the levels of softkeys below the top one
+- softkeys that only a later chapter names: two for the air data computers, and more for the radar
 - the autopilot controller, which has a chapter of its own
-- power-on, alignment, and the receivers for satellite navigation
+- what the attitude and heading unit does when an input fails, and the receivers for satellite navigation
 
-Of the other chapters only the places that the rows cite have been read: the setting of the altimeter, and in the third the display of the crew alerts and the reversion.
+Of the other chapters only the places that the rows cite have been read: the setting and the units of the altimeter, the reference angle of the flight path and the gyro modes, in the third the display of the crew alerts and the reversion, and the page of figure 6-111.
 
 Where the original is not at one with itself, or leaves something open:
 
 - `CAS Up` and `CAS Dn` on a flight display: table 1-1 has them on its first level. The third chapter says and shows that in reversion `CAS` leads to them; SYS-188 follows it. The picture of the first level in reversion, figure 1-23, is too coarse to read every label.
 - `Split` in the button bar: figure 1-7 names it, table 1-4 does not, and nothing says what it does.
+- `FPA`: the table of Split Mode has the choices `Auto`, `On` and `Off`, the table of Full Mode none, and chapter 2 has `Off`, `Manual` and `Auto` without naming a mode. SYS-303 takes those of chapter 2 for Full Mode, SYS-259 keeps those of the table for Split Mode.
+- The level of the radar in Split Mode has seven softkeys (SYS-237), as many as there are places (SYS-016), yet every level below the top has `Back` (SYS-024). Where `Back` stands then is not said.
+- `DG` has `Sync` in the table of Full Mode, `Slave` in that of Split Mode and in chapter 2. Chapter 2 also has other names for `HDG Sync` and `TRK Sync`. The rows follow the tables.
+- The page of figure 6-111 calls the second choice of `Display` `Map`, the tables call it `Ground`, and it lists other choices for `WX Overlay`. The rows follow the tables.
+
 
 ## Standard
 
@@ -279,6 +288,100 @@ Where the original is not at one with itself, or leaves something open:
 | SYS-192 | 02537-03a#s1-3-reversionary-display-operation | The crew gets an alert when units exchange data on a backup path. | std | sourced | medium |
 | SYS-193 | 02537-03a#s1-3-touchscreen-controller-failure | When one touchscreen controller is lost, the remaining one takes over every pane on every display, and serves both pilots for audio and radios. | std | sourced | high |
 
+### Levels of softkeys, Full Mode
+
+| id | source | requirement | gear | basis | level |
+|---|---|---|---|---|---|
+| SYS-210 | 02537-03a#tab-1-1 | Full Mode, level of 'PFD Map Settings': 'Map Layout', 'Detail', 'Weather Legend', 'Traffic', 'Terrain', 'Data Link Settings', 'WX Overlay', 'METAR'. | std | sourced | medium |
+| SYS-211 | 02537-03a#tab-1-1 | Full Mode, level of 'Map Layout': 'Map Off', 'Inset Map', 'HSI Map', 'Inset Traffic', 'HSI Traffic'. | std | sourced | medium |
+| SYS-212 | 02537-03a#tab-1-1 | Full Mode, level of 'Data Link Settings': 'Data Link'. | std | sourced | medium |
+| SYS-213 | 02537-03a#tab-1-1 | Full Mode, level of 'PFD Settings': 'Attitude Overlays', 'Bearing 1', 'Bearing 2', 'Other PFD Settings'. | std | sourced | medium |
+| SYS-214 | 02537-03a#tab-1-1 | Full Mode, level of 'Attitude Overlays': 'Synthetic Terrain', 'Horizon Heading', 'Airport Signs', 'FPM Settings', 'SVS Traffic', 'FPA Ref Settings'. | std | sourced | medium |
+| SYS-215 | 02537-03a#tab-1-1 | Full Mode, level of 'FPM Settings': 'FPM Enable'. | std | sourced | medium |
+| SYS-216 | 02537-03a#tab-1-1 | Full Mode, level of 'FPA Ref Settings': '-1', '-0.1', 'FPA', '+0.1', '+1'. | std | sourced | medium |
+| SYS-217 | 02537-03a#tab-1-1 | Full Mode, level of 'Other PFD Settings': 'Wind', 'AOA', 'Altitude Units'. | std | sourced | medium |
+| SYS-218 | 02537-03a#tab-1-1 | Full Mode, level of 'Wind': 'Option 1', 'Option 2', 'Option 3', 'Off'. | std | sourced | medium |
+| SYS-219 | 02537-03a#tab-1-1 | Full Mode, level of 'Altitude Units': 'Meters', 'IN', 'HPA'. | std | sourced | medium |
+| SYS-220 | 02537-03a#tab-1-1 | Full Mode, level of 'Sensors': 'ATT/HDG Settings'. | std | sourced | medium |
+| SYS-221 | 02537-03a#tab-1-1 | Full Mode, level of 'ATT/HDG Settings': 'ATT/HDG1', 'ATT/HDG2'. | std | sourced | medium |
+| SYS-222 | 02537-03a#tab-1-1 | Full Mode, level of 'WX Radar Controls': 'Mode', 'Display', 'Tilt Down', 'Tilt Up', 'Gain -', 'Gain +', 'Features'. | std | sourced | medium |
+| SYS-223 | 02537-03a#tab-1-1 | Full Mode, level of 'Features': 'Altitude COMP Tilt', 'Stabilizer'. | std | sourced | medium |
+| SYS-224 | 02537-03a#tab-1-1, 02537-03a#s1-2-pfd-controls | Full Mode, softkeys for on and off: 'Weather Legend', 'Traffic', 'METAR', 'Synthetic Terrain', 'Horizon Heading', 'Airport Signs', 'FPM Enable', 'SVS Traffic', 'Meters', 'Altitude COMP Tilt', 'Stabilizer'. | std | derived | medium |
+
+### Levels of softkeys, Split Mode
+
+| id | source | requirement | gear | basis | level |
+|---|---|---|---|---|---|
+| SYS-225 | 02537-03a#tab-1-3 | Split Mode, level of 'PFD Settings': 'Attitude Overlays', 'Bearing 1', 'Bearing 2', 'Other PFD Settings'. | std | sourced | medium |
+| SYS-226 | 02537-03a#tab-1-3 | Split Mode, level of 'Attitude Overlays': 'SVS Settings', 'Synthetic Terrain', 'Horizon Heading', 'FPM Settings', 'FPA Ref Settings'. | std | sourced | medium |
+| SYS-227 | 02537-03a#tab-1-3 | Split Mode, level of 'SVS Settings': 'Airport Signs', 'SVS Traffic'. | std | sourced | medium |
+| SYS-228 | 02537-03a#tab-1-3 | Split Mode, level of 'FPM Settings': 'FPM Enable'. | std | sourced | medium |
+| SYS-229 | 02537-03a#tab-1-3 | Split Mode, level of 'FPA Ref Settings': '-1', '-0.1', 'FPA', '+0.1', '+1'. | std | sourced | medium |
+| SYS-230 | 02537-03a#tab-1-3 | Split Mode, level of 'Other PFD Settings': 'Wind', 'AOA', 'Altitude Units', 'Sensors'. | std | sourced | medium |
+| SYS-231 | 02537-03a#tab-1-3 | Split Mode, level of 'Wind': 'Option 1', 'Option 2', 'Option 3', 'Off'. | std | sourced | medium |
+| SYS-232 | 02537-03a#tab-1-3 | Split Mode, level of 'Altitude Units': 'Meters', 'IN', 'HPA'. | std | sourced | medium |
+| SYS-233 | 02537-03a#tab-1-3 | Split Mode, level of 'Sensors': 'ATT/HDG Settings'. | std | sourced | medium |
+| SYS-234 | 02537-03a#tab-1-3 | Split Mode, level of 'ATT/HDG Settings': 'ATT/HDG1', 'ATT/HDG2'. | std | sourced | medium |
+| SYS-235 | 02537-03a#tab-1-3 | Split Mode, level of 'PFD Map Settings': 'HSI Map Layout', 'Map Range -', 'Map Range +', 'WX Radar Controls', 'Map Overlays'. | std | sourced | medium |
+| SYS-236 | 02537-03a#tab-1-3 | Split Mode, level of 'HSI Map Layout': 'Map Off', 'HSI Map', 'HSI Traffic'. | std | sourced | medium |
+| SYS-237 | 02537-03a#tab-1-3 | Split Mode, level of 'WX Radar Controls': 'Mode', 'Display', 'Tilt Down', 'Tilt Up', 'Gain -', 'Gain +', 'Features'. | std | sourced | medium |
+| SYS-238 | 02537-03a#tab-1-3 | Split Mode, level of 'Features': 'Altitude COMP Tilt', 'Stabilizer'. | std | sourced | medium |
+| SYS-239 | 02537-03a#tab-1-3 | Split Mode, level of 'Map Overlays': 'Terrain', 'Data Link Settings', 'WX Overlay', 'More'. | std | sourced | medium |
+| SYS-240 | 02537-03a#tab-1-3 | Split Mode, level of 'Data Link Settings': 'Data Link'. | std | sourced | medium |
+| SYS-241 | 02537-03a#tab-1-3 | Split Mode, level of 'More': 'METAR', 'Detail', 'Weather Legend', 'Traffic'. | std | sourced | medium |
+| SYS-242 | 02537-03a#tab-1-3 | Split Mode: without the map in the compass, 'Map Range -', 'Map Range +' and 'Map Overlays' cannot be used. | std | sourced | medium |
+| SYS-243 | 02537-03a#tab-1-3, 02537-03a#s1-2-pfd-controls | Split Mode, softkeys for on and off: 'Airport Signs', 'SVS Traffic', 'Synthetic Terrain', 'Horizon Heading', 'FPM Enable', 'Meters', 'Altitude COMP Tilt', 'Stabilizer', 'METAR', 'Weather Legend', 'Traffic'. | std | derived | medium |
+
+### What the softkeys of the lower levels do
+
+| id | source | requirement | gear | basis | level |
+|---|---|---|---|---|---|
+| SYS-244 | 02537-03a#fig-1-4 | The word below 'Active NAV', from one press to the next: 'FMS', 'VOR1', 'VOR2'. | std | sourced | medium |
+| SYS-245 | 02537-03a#tab-1-1, 02537-03a#tab-1-3 | The map of a flight display lies in the compass after 'HSI Map' and is gone after 'Map Off'. Full Mode can also have it as an inset, after 'Inset Map'. | std | sourced | medium |
+| SYS-246 | 02537-03a#tab-1-1, 02537-03a#tab-1-3 | 'HSI Traffic' puts traffic into the compass, 'Inset Traffic' into the inset. | std | sourced | medium |
+| SYS-247 | 02537-03a#tab-1-1, 02537-03a#tab-1-3 | 'Detail' clears the map step by step: 'All', 'DCLTR 1', 'DCLTR 2', 'Least'. | std | sourced | medium |
+| SYS-248 | 02537-03a#tab-1-1, 02537-03a#tab-1-3 | What the steps of 'Detail' leave out: nothing at first, then the land, then special use airspace as well, and at last all but the active flight plan. | std | sourced | medium |
+| SYS-249 | 02537-03a#tab-1-1, 02537-03a#tab-1-3 | 'Weather Legend' adds a legend to the map: where the weather comes from, and a sign and the age for each product that is on. | std | sourced | medium |
+| SYS-250 | 02537-03a#tab-1-1, 02537-03a#tab-1-3 | 'Terrain' chooses how the map shows terrain: 'Off', 'Absolute', 'Relative'. | std | sourced | medium |
+| SYS-251 | 02537-03a#tab-1-1, 02537-03a#tab-1-3 | 'Data Link' chooses the supplier of the weather on the map: 'Satellite Radio', 'Gateway', 'ACARS'. | std | sourced | medium |
+| SYS-252 | 02537-03a#tab-1-1, 02537-03a#tab-1-3 | 'WX Overlay' chooses the weather on the map: 'Off', 'WX Radar', 'ACARS'. | std | sourced | medium |
+| SYS-253 | 02537-03a#tab-1-1 | Full Mode: the inset cannot show the picture of the airborne radar, only the map in the compass can. | std | sourced | medium |
+| SYS-254 | 02537-03a#tab-1-1, 02537-03a#tab-1-3 | 'Synthetic Terrain' draws the ground behind the attitude; 'Horizon Heading' writes headings along the line of zero pitch. | std | sourced | medium |
+| SYS-255 | 02537-03a#tab-1-1, 02537-03a#tab-1-3 | 'Airport Signs' marks airports nearer than about 15 nautical miles; from about 9 on, the mark has the identifier. | std | sourced | medium |
+| SYS-256 | 02537-03a#tab-1-1, 02537-03a#tab-1-3 | 'SVS Traffic' shows traffic in the synthetic view, 'FPM Enable' the flight path marker on the attitude. | std | sourced | medium |
+| SYS-257 | 02537-03a#tab-1-1, 02537-03a#tab-1-3 | '-1', '-0.1', '+0.1' and '+1' change the reference angle of the flight path by that many degrees. It ends at 9.9 up and down. | std | sourced | medium |
+| SYS-258 | 02537-03a#tab-1-1, 02537-03a#tab-1-3, 02537-03a#s2-2-flight-path-angle-reference | 'FPA' has the reference angle on its label. The line for that angle is on the pitch scale, unless 'FPA' is at 'Off'. | std | sourced | medium |
+| SYS-259 | 02537-03a#tab-1-3 | Split Mode, 'FPA' chooses when the reference line is there: 'Auto', 'On', 'Off'. | std | sourced | medium |
+| SYS-260 | 02537-03a#tab-1-1 | Full Mode, 'Bearing 1' and 'Bearing 2', each for its own window: 'NAV1', 'NAV2', 'FMS', 'ADF', 'Off'. | std | derived | medium |
+| SYS-261 | 02537-03a#tab-1-3 | Split Mode, 'Bearing 1' and 'Bearing 2', each for its own window: 'NAV1', 'NAV2', 'FMS', 'ADF1', 'ADF2', 'Off'. | std | derived | medium |
+| SYS-262 | 02537-03a#tab-1-1, 02537-03a#tab-1-3 | A bearing window gives the waypoint and the satellite distance to it when the flight plan is its source, and the frequency when a direction finder is. | std | sourced | medium |
+| SYS-263 | 02537-03a#tab-1-1, 02537-03a#tab-1-3 | Level of 'Wind': 'Option 1' gives the wind along and across the heading, 'Option 2' an arrow and the speed, 'Option 3' the direction in figures too. 'Off' takes the wind away. | std | sourced | medium |
+| SYS-264 | 02537-03a#tab-1-1, 02537-03a#tab-1-3 | 'AOA' chooses when the angle of attack is shown: 'Auto', 'On', 'Off'. | std | sourced | medium |
+| SYS-265 | 02537-03a#tab-1-1, 02537-03a#s2-1-altitude-display-units | 'Meters' adds boxes with the altitude and the selected altitude in metres; the scale stays in feet. 'IN' and 'HPA' choose the unit of the altimeter setting, inches of mercury or hectopascals. | std | sourced | medium |
+| SYS-266 | 02537-03a#tab-1-1, 02537-03a#tab-1-3 | 'ATT/HDG1' and 'ATT/HDG2' choose by hand which of the two units gives attitude and heading. | std | sourced | high |
+| SYS-267 | 02537-03a#tab-1-1, 02537-03a#tab-1-3 | 'Mode' of the radar, silent or transmitting: 'Standby', 'On'. | std | sourced | medium |
+| SYS-268 | 02537-03a#tab-1-1, 02537-03a#tab-1-3 | 'Display' of the radar, looking for weather or at the ground: 'Weather', 'Ground'. | std | sourced | medium |
+| SYS-269 | 02537-03a#tab-1-1, 02537-03a#tab-1-3 | 'Tilt Down' and 'Tilt Up' move the antenna of the radar by a quarter of a degree for each press, and steadily while held. | std | sourced | medium |
+| SYS-270 | 02537-03a#tab-1-1, 02537-03a#tab-1-3 | The gain of the radar goes down with 'Gain -' and up with 'Gain +': 0.5 for each press, steadily while held. '0.0' is the calibrated gain. | std | sourced | medium |
+| SYS-271 | 02537-03a#tab-1-1, 02537-03a#tab-1-3 | 'Altitude COMP Tilt' lets the tilt of the antenna follow the altitude; 'Stabilizer' holds the antenna steady. | std | sourced | medium |
+| SYS-303 | 02537-03a#s2-2-flight-path-angle-reference, 02537-03a#tab-1-1 | Full Mode, 'FPA' chooses when the reference line is there and who sets its angle: 'Off', 'Manual', 'Auto'. | std | derived | medium |
+| SYS-304 | 02537-03a#s2-2-flight-path-angle-reference | Full Mode: a press on '-1', '-0.1', '+0.1' or '+1' brings 'FPA' to 'Manual'. | std | derived | medium |
+
+### Power-on and alignment
+
+| id | source | requirement | gear | basis | level |
+|---|---|---|---|---|---|
+| SYS-272 | 02537-03a#s1-3 | Display units and touchscreen controllers test themselves at power-on, and go on testing while they run. | std | sourced | medium |
+| SYS-273 | 02537-03a#s1-3 | Test annunciations stand on the screens for a short time after power-on. As a rule the last is gone after a minute. | std | sourced | medium |
+| SYS-274 | 02537-03a#s1-3 | At power-on the autopilot controller lights its lamps for a moment. | std | sourced | low |
+| SYS-275 | 02537-03a#s1-3 | Both flight displays say 'AHRS ALIGN: Keep Wings Level' while the attitude and heading unit starts. | std | sourced | high |
+| SYS-276 | 02537-03a#s1-3 | Attitude and heading are valid, as a rule, a minute after power-on at the latest. | std | sourced | medium |
+| SYS-277 | 02537-03a#s1-3 | Alignment also succeeds while the aircraft taxies straight ahead, and in level flight. | std | sourced | medium |
+| SYS-278 | 02537-03a#s1-3 | The pane 'Navigation Map' has the position of the aircraft as soon as the satellites are enough for one. | std | sourced | medium |
+| SYS-279 | 02537-03a#s1-3-annunciations | As a rule a large 'X' lies over each field whose unit or function has failed. It is amber or red, depending on the unit. | std | sourced | high |
+| SYS-280 | 02537-03a#s1-3-annunciations | Some instruments are still invalid after power-on, while their units start. Within a minute every field works. | std | sourced | medium |
+| SYS-281 | 02537-03a#fig-1-26 | A flight display has 'MSG' in its upper left corner when the system has a message. | std | sourced | high |
+
 ## Options
 
 ### ADS-B reception
@@ -286,6 +389,21 @@ Where the original is not at one with itself, or leaves something open:
 | id | source | requirement | gear | basis | level |
 |---|---|---|---|---|---|
 | SYS-194 | 02537-03a#s1-2-setup-screen | 'ADS-B Status' leads to the state of ADS-B reception. | opt: ADS-B reception | sourced | low |
+
+### Attitude and heading unit with gyro mode
+
+| id | source | requirement | gear | basis | level |
+|---|---|---|---|---|---|
+| SYS-291 | 02537-03a#tab-1-1, 02537-03a#s2-5-directional-gyro-dg-modes | Full Mode, level of 'Sensors', before 'ATT/HDG Settings': 'HDG Mode'. | opt: attitude and heading unit with gyro mode | sourced | medium |
+| SYS-292 | 02537-03a#tab-1-1, 02537-03a#s2-5-directional-gyro-dg-modes | Full Mode, level of 'HDG Mode': 'DG', 'HDG-', 'HDG+', 'Sync To'. | opt: attitude and heading unit with gyro mode | derived | medium |
+| SYS-293 | 02537-03a#tab-1-1 | Full Mode, level of 'Sync To': 'HDG Sync', 'TRK Sync'. | opt: attitude and heading unit with gyro mode | sourced | medium |
+| SYS-294 | 02537-03a#tab-1-3, 02537-03a#s2-5-directional-gyro-dg-modes | Split Mode, level of 'Sensors', before 'ATT/HDG Settings': 'HDG Mode'. | opt: attitude and heading unit with gyro mode | sourced | medium |
+| SYS-295 | 02537-03a#tab-1-3, 02537-03a#s2-5-directional-gyro-dg-modes | Split Mode, level of 'HDG Mode': 'DG', 'HDG-', 'HDG+', 'Sync To'. | opt: attitude and heading unit with gyro mode | derived | medium |
+| SYS-296 | 02537-03a#tab-1-3 | Split Mode, level of 'Sync To': 'HDG Sync', 'TRK Sync'. | opt: attitude and heading unit with gyro mode | sourced | medium |
+| SYS-297 | 02537-03a#tab-1-1 | Full Mode, 'DG' chooses whether the heading follows the magnetometer: 'Sync', 'Free'. | opt: attitude and heading unit with gyro mode | sourced | high |
+| SYS-298 | 02537-03a#tab-1-3 | Split Mode, 'DG' chooses whether the heading follows the magnetometer: 'Slave', 'Free'. | opt: attitude and heading unit with gyro mode | sourced | high |
+| SYS-299 | 02537-03a#tab-1-1, 02537-03a#tab-1-3, 02537-03a#s2-5-directional-gyro-dg-modes | 'HDG-' turns the heading to the left and 'HDG+' to the right, but only while 'DG' is at 'Free'. | opt: attitude and heading unit with gyro mode | sourced | medium |
+| SYS-300 | 02537-03a#tab-1-1, 02537-03a#tab-1-3 | 'HDG Sync' makes the heading equal to the selected one, 'TRK Sync' to the present track. | opt: attitude and heading unit with gyro mode | sourced | medium |
 
 ### Company data link
 
@@ -300,6 +418,7 @@ Where the original is not at one with itself, or leaves something open:
 | id | source | requirement | gear | basis | level |
 |---|---|---|---|---|---|
 | SYS-198 | 02537-03a#s1-2-weather-selection-screen | 'Weather Selection' has 'Lightning Detector'. | opt: lightning detector | sourced | medium |
+| SYS-282 | 02537-03a#tab-1-1 | Full Mode, level of 'PFD Map Settings', after 'Traffic': 'Lightning Detector'. It switches the strokes on the map on and off. | opt: lightning detector | sourced | medium |
 
 ### Satellite radio
 
@@ -313,6 +432,13 @@ Where the original is not at one with itself, or leaves something open:
 |---|---|---|---|---|---|
 | SYS-200 | 02537-03a#s1-2-weather-selection-screen | 'Weather Selection' has 'Satellite Radio Weather'. | opt: satellite radio weather | sourced | medium |
 | SYS-201 | 02537-03a#s1-2-setup-screen | 'Satellite Radio Info' leads to the state of the satellite radio and of its weather products. | opt: satellite radio weather | sourced | low |
+| SYS-283 | 02537-03a#tab-1-1 | Full Mode, level of 'Data Link Settings', after 'Data Link': 'Storm Cell Movement', 'NEXRAD Animation', 'NEXRAD'. The first two are for on and off. | opt: satellite radio weather | sourced | medium |
+| SYS-284 | 02537-03a#tab-1-3 | Split Mode, level of 'Data Link Settings', after 'Data Link': 'NEXRAD', 'Storm Cell Movement'. The second is for on and off. | opt: satellite radio weather | sourced | medium |
+| SYS-285 | 02537-03a#tab-1-1, 02537-03a#tab-1-3 | 'NEXRAD', 'NEXRAD Animation' and 'Storm Cell Movement' have a function only while 'Data Link' says 'Satellite Radio'. | opt: satellite radio weather | sourced | medium |
+| SYS-286 | 02537-03a#tab-1-1, 02537-03a#tab-1-3 | 'NEXRAD' chooses which reflectivity the map shows, composite or base: 'CMP', 'BAS'. | opt: satellite radio weather | sourced | medium |
+| SYS-287 | 02537-03a#tab-1-1, 02537-03a#fig-6-111 | Full Mode, level of 'PFD Map Settings', after 'WX Overlay': 'Satellite Radio Lightning'. It switches the strokes from that supplier on and off. 'Gateway Lightning' has the same place; which of the two is there follows from 'Data Link'. | opt: satellite radio weather | sourced | medium |
+| SYS-288 | 02537-03a#tab-1-3 | Split Mode, level of 'Map Overlays', after 'WX Overlay': 'Satellite Radio Lightning'. As in Full Mode it is for on and off and has the same place as 'Gateway Lightning'. | opt: satellite radio weather | sourced | medium |
+| SYS-305 | 02537-03a#fig-6-111 | Full Mode, level of 'PFD Map Settings', with the lightning detector as well: the softkeys stand from place 1 on without a gap, 'Satellite Radio Lightning' at place 9, 'METAR' at place 10 and 'Back' at place 11. | opt: satellite radio weather | sourced | medium |
 
 ### Satellite telephone
 
@@ -325,6 +451,8 @@ Where the original is not at one with itself, or leaves something open:
 | SYS-206 | 02537-03a#s1-2-services-screen | 'Services' has 'Position Reports' in the first row and 'Gateway Setup' at the last place. | opt: satellite telephone | sourced | medium |
 | SYS-207 | 02537-03a#s1-2-services-screen | 'Services' has 'Contacts' in the first row, and 'Satellite Phone' and 'Satellite SMS Text' in the second. | opt: satellite telephone | sourced | medium |
 | SYS-208 | 02537-03a#s1-2-setup-screen | 'Gateway Registration' registers the aircraft with the data service and shows the present registration. | opt: satellite telephone | sourced | low |
+| SYS-289 | 02537-03a#tab-1-1 | Full Mode, level of 'PFD Map Settings', after 'WX Overlay': 'Gateway Lightning'. It switches the strokes from that supplier on and off. 'Satellite Radio Lightning' has the same place; which of the two is there follows from 'Data Link'. | opt: satellite telephone | sourced | medium |
+| SYS-290 | 02537-03a#tab-1-3 | Split Mode, level of 'Map Overlays', after 'WX Overlay': 'Gateway Lightning'. As in Full Mode it is for on and off and has the same place as 'Satellite Radio Lightning'. | opt: satellite telephone | sourced | medium |
 
 ### Wireless link
 
