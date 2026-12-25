@@ -7,3 +7,9 @@ The rows each step of the work shows on the screens and thereby closes. A row st
 std: SYS 001-193, 210-281, 291-304 (279)
 
 opt: SYS 194-209, 282-290, 305 (26)
+
+## `3.2`: 131 rows
+
+std: PFD 001-118, 129-131 (121)
+
+opt: PFD 119-128 (10)
