@@ -162,3 +162,52 @@ fn all_figures_of_the_tape_are_equally_high() {
     assert_eq!(high, sizes(9_200.0));
     assert_eq!(high.first(), high.last());
 }
+
+#[test]
+fn figures_with_five_digits_stay_clear_of_the_long_ticks() {
+    let faces = sim_glass::Faces::load().unwrap();
+    for altitude in [15_000.0, 41_000.0, 44_800.0] {
+        let shown = texts(&at(altitude), TAPE_FIGURE);
+        let labels = shown.iter().filter(|(_, at)| at[0] < 1470.0);
+        let mut count = 0;
+        for (label, place) in labels {
+            let wide = faces.width(FaceId::Flight, LABEL_HEIGHT, label).unwrap();
+            // The place of a figure is its right end. A tick has a round end, half its width long.
+            let gap = place[0] - wide - (LONG + 4.7 / 2.0);
+            assert!(gap > 2.0, "{label}: {gap}");
+            assert!(place[0] < TAPE.right() - 5.0);
+            count += 1;
+        }
+        assert!(count >= 2, "{altitude}");
+    }
+}
+
+#[test]
+fn the_altimeter_setting_stands_in_the_middle_of_its_box() {
+    let faces = sim_glass::Faces::load().unwrap();
+    for setting in [
+        Setting::Standard,
+        Setting::Inches(2992),
+        Setting::Hectopascals(1013),
+    ] {
+        let seen = seen(&Flight {
+            setting: Some(setting),
+            ..Flight::UNKNOWN
+        });
+        let ends = seen.iter().filter_map(|one| match &one.shape {
+            Shape::Text(text, at, size, lies) if one.colour == CYAN => {
+                let wide = faces.width(FaceId::Flight, *size, text).unwrap();
+                let centred = *lies == indicate_instrument_scene::HAlign::Center;
+                let left = if centred { at[0] - wide / 2.0 } else { at[0] };
+                Some([left, left + wide])
+            }
+            _ => None,
+        });
+        let ends: Vec<[f32; 2]> = ends.collect();
+        let left = ends.iter().map(|[left, _]| *left).fold(f32::MAX, f32::min);
+        let right = ends.iter().map(|[_, right]| *right).fold(0.0, f32::max);
+        let [before, after] = [left - SETTING.x, SETTING.right() - right];
+        assert!((before - after).abs() < 0.2, "{setting}: {before} {after}");
+        assert!(before > 8.0, "{setting}: {before}");
+    }
+}
