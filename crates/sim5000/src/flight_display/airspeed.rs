@@ -50,11 +50,9 @@ pub(super) fn draw(canvas: &mut Canvas<'_>, scales: &Scales, flight: &Flight, ma
     let airspeed = flight.airspeed_kt.valid();
     let mach_is_lost = airspeed.is_some() && flight.mach.valid().is_none();
     canvas.layer(LayerId::Tapes);
-    film(
-        canvas,
-        &plate(TAPE, Outer::Left, [true, mach.is_none() && !mach_is_lost]),
-    );
     if let Some(airspeed) = airspeed {
+        let alone = mach.is_none() && !mach_is_lost;
+        film(canvas, &plate(TAPE, Outer::Left, [true, alone]));
         canvas.clipped(TAPE, |canvas| scale(canvas, scales, airspeed as f32));
         number(canvas, scales, airspeed);
     } else {
@@ -73,7 +71,8 @@ pub(super) fn draw(canvas: &mut Canvas<'_>, scales: &Scales, flight: &Flight, ma
     }
 }
 
-/// The crossed-out tape. Its ticks stand where they do at a full ten knots.
+/// The crossed-out tape, a plain field without the edge of the tape: 02537-03a#s1-3-annunciations.
+/// Its ticks stand where they do at a full ten knots.
 fn without(canvas: &mut Canvas<'_>, scales: &Scales) {
     let look = Missing::Red;
     look.field(canvas, TAPE);

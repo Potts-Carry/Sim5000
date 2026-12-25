@@ -42,8 +42,8 @@ const STEP: f64 = 20.0;
 /// Draws the altitude, or what stands in its place, and the altimeter setting.
 pub(super) fn draw(canvas: &mut Canvas<'_>, scales: &Scales, flight: &Flight) {
     canvas.layer(LayerId::Tapes);
-    film(canvas, &plate(TAPE, Outer::Right, [true, false]));
     if let Some(altitude) = flight.altitude_ft.valid() {
+        film(canvas, &plate(TAPE, Outer::Right, [true, false]));
         canvas.clipped(TAPE, |canvas| scale(canvas, scales, altitude as f32));
         number(canvas, altitude);
     } else {
@@ -52,7 +52,8 @@ pub(super) fn draw(canvas: &mut Canvas<'_>, scales: &Scales, flight: &Flight) {
     setting(canvas, flight.setting);
 }
 
-/// The crossed-out tape. Its ticks stand where they do at a full five hundred feet, with a long one in
+/// The crossed-out tape, a plain field without the edge of the tape: 02537-03a#s1-3-annunciations.
+/// Its ticks stand where they do at a full five hundred feet, with a long one in
 /// the middle.
 fn without(canvas: &mut Canvas<'_>, scales: &Scales) {
     let look = Missing::Red;
