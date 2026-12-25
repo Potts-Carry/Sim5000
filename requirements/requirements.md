@@ -441,6 +441,7 @@ Where the original is not at one with itself, or leaves something open:
 | id | source | requirement | gear | basis | level |
 |---|---|---|---|---|---|
 | PFD-005 | 02537-03a#s2-1-attitude-indicator | The sky is blue, the ground brown, and a white line between them is the horizon. It is the zero of the pitch scale. | std | sourced | high |
+| PFD-153 | 02537-03a#fig-2-1, 02537-03a#fig-2-2, 02537-03a#fig-2-8 | The sky is 1, 86, 167 (red, green, blue of 255) at the top and gets lighter down to 89, 130, 194 at the horizon. The ground is 167, 95, 41 there and gets darker down to 101, 67, 32. | std | derived | medium |
 | PFD-006 | 02537-03a#s2-1-attitude-indicator, 02537-03a#fig-2-8 | Pitch scale: a major mark every 5°, with its figure at both ends. The figures below the horizon have no sign. | std | sourced | high |
 | PFD-007 | 02537-03a#s2-1-attitude-indicator | Pitch scale: a minor mark every 2.5° from 20° below to 20° above the horizon. | std | sourced | high |
 | PFD-008 | 02537-03a#s2-1-attitude-indicator | Roll scale: a white triangle that points down at zero. Each side has major marks at 30° and 60° and minor marks at 10°, 20° and 45°. | std | sourced | high |
@@ -530,6 +531,7 @@ Where the original is not at one with itself, or leaves something open:
 | PFD-062 | 02537-03a#s2-1-horizontal-situation-indicator-hsi, 02537-03a#fig-2-31 | The compass turns so that the present heading is at the top. It has letters for the cardinal points and labels every 30°, in tens ('3' for 30°). | std | sourced | high |
 | PFD-063 | 02537-03a#s2-1-horizontal-situation-indicator-hsi | Compass: major ticks every 10°, minor ticks every 5°. | std | sourced | high |
 | PFD-129 | 02537-03a#fig-2-22, 02537-03a#fig-2-34, 02537-03a#fig-2-23 | Around the compass are white marks that stand still, 45°, 90° and 135° to each side of the top. With 'HSI Map' they are white triangles, 45° and 90° to each side. | std | sourced | medium |
+| PFD-152 | 02537-03a#fig-2-22, 02537-03a#fig-2-31, 02537-03a#s1-3-annunciations | In the middle of the compass stands a white symbol of the aircraft from above, its nose up. It is there without a heading too. | std | sourced | medium |
 | PFD-064 | 02537-03a#s2-1-horizontal-situation-indicator-hsi, 02537-03a#fig-2-24 | The present heading stands above the compass in three figures ('360°'). | std | sourced | high |
 | PFD-065 | 02537-03a#s2-1-horizontal-situation-indicator-hsi | A magenta diamond on the compass is the present track over the ground. | std | sourced | high |
 | PFD-066 | 02537-03a#s2-1-horizontal-situation-indicator-hsi, 02537-03a#fig-2-24 | The selected heading is a cyan bug on the compass, and stands in cyan after 'HDG' at the upper left of it. | std | sourced | high |

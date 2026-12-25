@@ -5,7 +5,7 @@ use sim5000_avionics::flight::Flight;
 use sim5000_avionics::reading::Reading;
 
 use super::*;
-use crate::colours::{CYAN, GROUND, GROUND_FAR, SKY, SKY_LOW, TAPE_FIGURE};
+use crate::colours::{CYAN, FILM, GROUND, GROUND_FAR, SKY, SKY_LOW, TAPE_EDGE, TAPE_FIGURE};
 use crate::seen::{At, Seen, Shape, areas, is, lines, seen, texts};
 
 const MISSING: [Reading<f64>; 2] = [Reading::NO_DATA, Reading::FAILED];
@@ -369,4 +369,12 @@ fn a_mach_number_that_is_known_stays_when_the_airspeed_is_lost() {
         assert!(texts(&seen, WHITE).iter().any(in_box));
         assert!(!crossed(&seen, MACH, RED, RED_GROUND));
     }
+}
+
+#[test]
+fn a_crossed_out_tape_has_no_edge_of_its_own() {
+    let of_a_tape = |one: &&Seen| [FILM, TAPE_EDGE].contains(&one.colour);
+    assert!(seen(&whole()).iter().any(|one| of_a_tape(&one)));
+    let left = seen(&Flight::UNKNOWN);
+    assert_eq!(left.iter().find(of_a_tape), None);
 }

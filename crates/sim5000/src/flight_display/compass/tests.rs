@@ -139,7 +139,7 @@ fn a_magenta_diamond_stands_on_the_compass_at_the_track() {
 fn over_the_scale_and_under_the_triangle(flight: &Flight) {
     let seen = seen(flight);
     let last = |wanted: &dyn Fn(&Seen) -> bool| seen.iter().rposition(wanted).unwrap();
-    let ground = last(&|one| matches!(one.shape, Shape::Arc(..)) && one.colour == CARD);
+    let ground = last(&|one| matches!(one.shape, Shape::Area(_)) && one.colour == CARD);
     let tick = last(&|one| matches!(one.shape, Shape::Line(_, width) if width == 3.4));
     let area = |one: &Seen, colour: sim_glass::Rgba8, count: usize| {
         one.colour == colour && matches!(&one.shape, Shape::Area(at) if at.len() == count)
@@ -347,4 +347,65 @@ fn without_a_track_there_is_no_diamond() {
             .is_empty()
         );
     }
+}
+
+#[test]
+fn the_ground_of_the_scale_of_the_turn_ends_straight() {
+    let seen = seen(&Flight {
+        turn_rate_deg_s: is(1.0),
+        ..at(78.0)
+    });
+    let round = |one: &Seen| matches!(one.shape, Shape::Arc(..)) && one.colour == CARD;
+    assert!(!seen.iter().any(round));
+    let grounds = areas(&seen, CARD);
+    let [ground] = &grounds[..] else {
+        panic!("{}", grounds.len())
+    };
+    for corner in ground {
+        let (angle, out) = place(*corner);
+        let aside = angle.min(360.0 - angle);
+        assert!(aside < TURN_END + 0.05, "{angle}");
+        assert!((out - RADIUS).abs() < 0.1 || (out - TURN_TOP).abs() < 0.1);
+    }
+    // Both radii at both ends.
+    let ends = ground.iter().filter(|corner| {
+        let (angle, _) = place(**corner);
+        same(angle, TURN_END) || same(angle, -TURN_END)
+    });
+    assert_eq!(ends.count(), 4);
+}
+
+/// [3: PFD-152]
+#[test]
+fn a_white_aircraft_stands_in_the_middle_with_its_nose_up() {
+    let mut shapes = Vec::new();
+    let by_track = Flight {
+        track_deg: is(200.0),
+        ..Flight::UNKNOWN
+    };
+    for flight in [at(0.0), at(123.0), by_track, Flight::UNKNOWN] {
+        // Nothing else that is white and filled lies wholly within forty units of the middle.
+        let mut parts = areas(&seen(&flight), WHITE);
+        parts.retain(|part| part.iter().all(|corner| place(*corner).1 < 40.0));
+        assert!(!parts.is_empty());
+        let all: Vec<At> = parts.iter().flatten().copied().collect();
+        let reach = |axis: usize, sign: f32| {
+            let middle = [960.8, 862.5][axis];
+            let out = all.iter().map(|corner| (corner[axis] - middle) * sign);
+            out.fold(f32::MIN, f32::max)
+        };
+        // As wide to the left as to the right, and its widest part, the wings, before its tail.
+        assert!((reach(0, 1.0) - reach(0, -1.0)).abs() < 0.1);
+        let wide = |corner: &&At| corner[0] - 960.8 > reach(0, 1.0) - 0.1;
+        assert!(all.iter().filter(wide).all(|corner| corner[1] < 870.0));
+        // The foremost corners are the narrow nose, the hindmost ones the broader tail.
+        let half = |down: f32| {
+            let at_end = all.iter().filter(|c| (c[1] - 862.5 - down).abs() < 0.1);
+            at_end.map(|c| (c[0] - 960.8).abs()).fold(0.0, f32::max)
+        };
+        assert!(half(-reach(1, -1.0)) < 2.0 && half(reach(1, 1.0)) > 8.0);
+        shapes.push(parts);
+    }
+    // It does not turn.
+    assert!(shapes.iter().all(|one| Some(one) == shapes.first()));
 }
