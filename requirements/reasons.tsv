@@ -59,3 +59,5 @@ SYS-300	the original has the unit for it as an option; that this deck has it as 
 SYS-303	chapter 2 gives these choices without naming a mode; the table of Split Mode has others and the table of Full Mode none, so they are taken for Full Mode
 SYS-304	as for the choices of the same softkey
 SYS-306	the steps of the second chapter press this softkey on this level, the tables of softkeys do not have it; its place and its kind are not given and are our choice
+PFD-154	the figure has one time of each; it shows a timer with one figure for the hours, and a time of day that would have two in any form
+PFD-155	the table says a red or amber X for every other field and shows none of these; amber as for the vertical speed, because the aircraft can be flown without them
