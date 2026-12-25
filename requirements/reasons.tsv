@@ -23,6 +23,15 @@ PFD-132	measured in figure 6-109; the small figure 1-16 agrees for both flight d
 PFD-133	measured in figures 1-21, 2-2 and 6-109, which agree within one per cent; the text says only that the flight display gets condensed
 PFD-134	measured in figure 6-109 and for both flight displays in the small figure 1-16; no text gives it
 PFD-135	figure 1-16 has it so, as far as so small a picture can be read; figure 6-109 has 'UTC' above 'TMR' and no 'ISA'; the row follows the one that agrees with Full Mode
+PFD-141	the table has the plates, but no picture of the guide shows these two in place; their places were measured in a picture of the same kind of display that is not cited here
+PFD-142	the original has an X over a field whose function has failed, and shows the lost airspeed without this box; that the box has one when only the Mach number is lost, and has it on the ground too, where no Mach number would be shown, is our choice
+PFD-143	the original says nothing of it; a bar in the middle would say that there is no slip
+PFD-144	figure 2-29 shows only the upper edge of the compass; the whole of it is seen in the pictures for the alignment and for the lost position
+PFD-145	the original has no ticks when the heading is missing and says nothing of the rate alone; ticks without an arc would say that there is no turn
+PFD-146	the original says nothing of it; a diamond that stands still would be a track
+PFD-149	the original says nothing of it; its figure has such dashes for a selected altitude that is not set
+PFD-150	the original shows only that both are lost; a value that is valid has no reason to go
+PFD-151	the whole attitude is crossed out and the roll pointer stands at zero, so with one plate the other value could be read as zero
 SYS-008	the list of units names two without calling them an option and their own section calls them optional; that this deck has them follows the list
 SYS-020	the guide only excepts them from the labels that change; that they act at once follows from their descriptions
 SYS-069	the original has the unit for it as an option; that this deck has it as standard is our choice
