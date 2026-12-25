@@ -55,6 +55,7 @@ pub const PAGES: [Page; 17] = [
             Softkey::acts("HSI Map"),
             Softkey::acts("Inset Traffic"),
             Softkey::acts("HSI Traffic"),
+            Softkey::switch("HSI Track").always("SYS-306"),
         ],
     ),
     page(

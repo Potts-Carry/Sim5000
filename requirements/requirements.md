@@ -46,7 +46,7 @@ Where the original is not at one with itself, or leaves something open:
 - The level of the radar in Split Mode has seven softkeys (SYS-237), as many as there are places (SYS-016), yet every level below the top has `Back` (SYS-024). Where `Back` stands then is not said.
 - `DG` has `Sync` in the table of Full Mode, `Slave` in that of Split Mode and in chapter 2. Chapter 2 also has other names for `HDG Sync` and `TRK Sync`. The rows follow the tables.
 - The page of figure 6-111 calls the second choice of `Display` `Map`, the tables call it `Ground`, and it lists other choices for `WX Overlay`. The rows follow the tables.
-- `HSI Track`: the steps in chapter 2 press a softkey of this name on the level of `Map Layout`. Neither table has it, nor do SYS-211 and SYS-236. PFD-074 says what the choice does and leaves open how it is made.
+- `HSI Track`: the steps in chapter 2 press a softkey of this name on the level of `Map Layout`. Neither table has it. SYS-306 adds it to that level, which Full Mode has; its place there and that it switches on and off are ours. Split Mode has no level of that name, and none of its rows has the softkey.
 - `CRS` with the flight plan as source: the text has it in magenta, figure 2-38 in cyan. PFD-092 follows the text. `DTK` is magenta in the text and in the pictures except figure 2-57, where it is cyan; PFD-068 follows the text.
 - Bearing on an instrument landing system: the text takes source and pointer away, figure 2-2 still has `ILS`, `NAV1` and the small pointer below the compass. PFD-104 speaks of the pointer on the compass alone.
 - Bearing pointers: figure 2-31 also has the bearing in degrees beside the station. The text does not list it, and no row has it.
@@ -338,6 +338,7 @@ Where the original is not at one with itself, or leaves something open:
 | SYS-291 | 02537-03a#tab-1-1, 02537-03a#s2-5-directional-gyro-dg-modes | Full Mode, level of 'Sensors', before 'ATT/HDG Settings': 'HDG Mode'. | std | assumed | medium |
 | SYS-292 | 02537-03a#tab-1-1, 02537-03a#s2-5-directional-gyro-dg-modes | Full Mode, level of 'HDG Mode': 'DG', 'HDG-', 'HDG+', 'Sync To'. | std | assumed | medium |
 | SYS-293 | 02537-03a#tab-1-1 | Full Mode, level of 'Sync To': 'HDG Sync', 'TRK Sync'. | std | assumed | medium |
+| SYS-306 | 02537-03a#s2-1-manually-selecting-hsi-track | Full Mode, level of 'Map Layout', after 'HSI Traffic': 'HSI Track'. It switches the track for the compass on and off. | std | assumed | medium |
 
 ### Levels of softkeys, Split Mode
 
@@ -533,7 +534,7 @@ Where the original is not at one with itself, or leaves something open:
 | PFD-071 | 02537-03a#s2-1-adjusting-the-selected-course, 02537-03a#s2-1-changing-the-navigation-angle-setting, 02537-03a#fig-2-25 | Headings, tracks, courses and bearings are magnetic or true. True ones have a 'T' after the sign for degrees ('360°T'). | std | sourced | high |
 | PFD-072 | 02537-03a#s2-1-changing-the-navigation-angle-setting, 02537-03a#fig-2-26 | The north is set in 'Avionics Settings', tab 'Units', field 'NAV Angle': 'Magnetic ( ° )' or 'True ( °T )'. | std | sourced | medium |
 | PFD-073 | 02537-03a#s2-1-hsi-track, 02537-03a#fig-2-27 | When the magnetometer has failed and the satellites still give the track, the compass turns by the track. 'TRK' and the figures above the compass are magenta, and 'HDG' in black on white at their right says that the heading is missing. The white triangle and the ticks of the turn rate are not there. | std | sourced | high |
-| PFD-074 | 02537-03a#s2-1-hsi-track, 02537-03a#s2-1-manually-selecting-hsi-track, 02537-03a#fig-2-28 | The pilot can also choose the track for the compass. The track is then at the top, with 'TRK' and its figures in magenta, and the white triangle moves to the present heading. The ticks of the turn rate stay. | std | sourced | high |
+| PFD-074 | 02537-03a#s2-1-hsi-track, 02537-03a#s2-1-manually-selecting-hsi-track, 02537-03a#fig-2-28 | The pilot can also choose the track for the compass with the softkey 'HSI Track'. The track is then at the top, with 'TRK' and its figures in magenta, and the white triangle moves to the present heading. The ticks of the turn rate stay. | std | sourced | high |
 | PFD-075 | 02537-03a#fig-2-29, 02537-03a#fig-2-27, 02537-03a#s1-3-magnetometer-failure | Without heading and track a red X lies in place of the figures above the compass. 'HDG' stands in black on white at their right. The white triangle and the ticks of the turn rate are not there. | std | derived | high |
 | PFD-076 | 02537-03a#s2-5-directional-gyro-dg-modes, 02537-03a#fig-2-64 | While the heading follows the magnetometer its figures are white, or amber when the magnetometer is not reliable or missing. | std | assumed | high |
 | PFD-077 | 02537-03a#s2-5-directional-gyro-dg-modes, 02537-03a#fig-2-64 | While the heading runs free 'FREE' stands beside it in white. The figures are cyan without a reliable magnetometer and amber with one. | std | assumed | high |
