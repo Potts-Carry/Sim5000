@@ -1,0 +1,11 @@
+# Names of makers, products and units that the original shows, and what this deck shows instead. A
+# longer name comes before a shorter one that it contains. The names in the second column are our
+# choice, the same as those of Sim1000 where it has them. The deck never reads this file, since its
+# first column is what the deck must not show.
+original	ours	about
+SiriusXM	Satellite Radio	satellite radio and its weather
+Connext®	Gateway	weather and messages over the satellite telephone
+Connext	Gateway	weather and messages over the satellite telephone
+CNXT	GTWY	the same, short
+Stormscope	Lightning Detector	lightning detector
+GTC	TSC	touchscreen controller

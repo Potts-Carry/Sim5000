@@ -19,7 +19,8 @@ shift
 # A new revision gets a new folder, so no program of an older one is run.
 root="target/tools/$revision"
 program="$root/bin/$name"
+# All at once and source-rules last: where it is, the others are.
 if [ ! -x "$program" ] && [ ! -x "$program.exe" ]; then
-    cargo install --quiet --locked --git "$repository" --rev "$revision" --root "$root" "$name" >&2
+    cargo install --quiet --locked --git "$repository" --rev "$revision" --root "$root" rows source-rules >&2
 fi
 exec "$program" "$@"

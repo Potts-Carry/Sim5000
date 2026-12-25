@@ -96,6 +96,8 @@ source() {
     rejects check-source 'pure logic needs `arithmetic_side_effects = "deny"`'
     touch "$logic/src/höhe.rs"
     rejects check-source "crates/sim5000-avionics/src/höhe.rs:1: does not start with"
+    head -1 <(grep -v '^#' "$tree/scripts/foreign-words.txt") >> "$tree/requirements/requirements.md"
+    rejects check-source "requirements/requirements.md:"
     printf '%%PDF-1.7\n' > "$tree/guide.pdf"
     rejects check-source "guide.pdf:1: no kind of file that belongs here"
     list 100644 'crates/sim5000-avionics/src/a"b.rs'
@@ -190,6 +192,38 @@ no_alloc() {
     rejects check-no-alloc "tools/no-alloc does not hold other"
 }
 
+rows() {
+    begin rows
+    mkdir -p "$logic/tests"
+    printf '// %s\n//! A.\n\n/// [3: SYS-999]\n#[test]\nfn a() {}\n' "$spdx" > "$logic/tests/a.rs"
+    rejects check-rows "no row [3: SYS-999]"
+    printf '\n#[cfg(test)]\nmod more {\n    /// [3: SYS-999]\n    #[test]\n    fn a() {}\n}\n' >> "$tree/tools/no-alloc/src/lib.rs"
+    rejects check-rows "no row [3: SYS-999]"
+    mkdir -p "$logic/tests"
+    printf '// %s\n//! A.\n\n/// [3: SYS-001]\n#[test]\nfn a() {\n    assert_eq!(1, 2);\n}\n' "$spdx" > "$logic/tests/a.rs"
+    rejects check-rows "a\` failed"
+    local out
+    out="$("$tree/scripts/check-rows.sh" 2>&1)" || {
+        printf 'check-gates: check-rows failed, though no rule is broken\n%s\n' "$out" >&2
+        exit 1
+    }
+    mkdir -p "$logic/tests"
+    printf '// %s\nbroken\n' "$spdx" > "$logic/tests/a.rs"
+    # The words for a missing file differ from system to system, the number does not.
+    rejects check-rows "junit.xml: " "(os error 2)"
+    # A row of its own, so that this holds whatever is proven one day.
+    printf '| SYS-998 | 02537-03a#s1-1 | A. | std | sourced | low |\n' >> "$tree/requirements/requirements.md"
+    printf '\n## `new`: 1 rows\n\nstd: SYS 998 (1)\n' >> "$tree/requirements/steps.md"
+    printf 'new' >> "$tree/requirements/done.txt"
+    rejects check-rows "[3: SYS-998] is in a finished step and has neither test nor picture"
+    printf '\n| SYS-999 | x | A. | std | sourced | low |\n' >> "$tree/requirements/requirements.md"
+    rejects check-rows "row outside a table"
+    printf 'SYS-002\tno need\n' >> "$tree/requirements/reasons.tsv"
+    rejects check-rows "a reason for [3: SYS-002]"
+    sed -i.tmp '1d' "$tree/requirements/anchors.txt"
+    rejects check-rows "which is not among the anchors"
+}
+
 tool() {
     begin tool
     sed -i.tmp 's/^revision=.*/revision=main/' "$tree/scripts/tool.sh"
@@ -197,7 +231,7 @@ tool() {
 }
 
 running=()
-for each in source boundaries pins licenses no_alloc tool; do
+for each in source boundaries pins licenses no_alloc rows tool; do
     "$each" &
     running+=("$!")
 done

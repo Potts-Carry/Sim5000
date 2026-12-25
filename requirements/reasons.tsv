@@ -1,0 +1,11 @@
+# Why a row of requirements.md is not `sourced`: what the original says, and which part is ours.
+row	why
+SYS-008	the list of units names two without calling them an option and their own section calls them optional; that this deck has them follows the list
+SYS-020	the guide only excepts them from the labels that change; that they act at once follows from their descriptions
+SYS-069	the original has the unit for it as an option; that this deck has it as standard is our choice
+SYS-083	the text describes the tabs and the picture places them at the left; that they stand at one side on every screen is an inference
+SYS-101	the original shows all sixteen but has the units for 'ATC Datalink' as an option; that this deck has the button as standard is our choice
+SYS-114	the original has the unit for it as an option; that this deck has it as standard is our choice
+SYS-136	the picture shows all eight; that a button goes with its equipment is inferred from the note that screens depend on the options; the units for 'ATC Settings' are an option in the original, and that this deck has the button as standard is our choice
+SYS-140	the original has the buttons for takeoff and landing data only if one of two functions is installed; that this deck has them as standard is our choice
+SYS-187	one picture shows the multi-function display, the other a flight display without saying which; that both flight displays look alike is an inference
