@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Fang Luo
 [workspace]
 resolver = "3"
-members = ["adapters/*", "crates/*", "tools/*"]
+members = ["adapters/*", "crates/*", "tools/*", "trial-run"]
 
 [workspace.package]
 version = "0.1.0"

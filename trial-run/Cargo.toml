@@ -1,0 +1,11 @@
+[package]
+name = "trial-run"
+version = "0.0.0"
+edition = "2024"
+license = "AGPL-3.0-or-later"
+publish = false
+
+[dependencies]
+sim5000-simulate = { path = "../adapters/sim5000-simulate" }
+simulate-app = { git = "https://github.com/SokolySystems/Simulate", rev = "835b3fcd1bb03fdc6b8854c5567fe83e3a7bb5c6" }
+sim-core = { workspace = true }
