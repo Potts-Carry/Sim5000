@@ -139,7 +139,7 @@ fn a_magenta_diamond_stands_on_the_compass_at_the_track() {
 fn over_the_scale_and_under_the_triangle(flight: &Flight) {
     let seen = seen(flight);
     let last = |wanted: &dyn Fn(&Seen) -> bool| seen.iter().rposition(wanted).unwrap();
-    let ground = last(&|one| matches!(one.shape, Shape::Arc(..)) && one.colour == CARD);
+    let ground = last(&|one| matches!(one.shape, Shape::Area(_)) && one.colour == CARD);
     let tick = last(&|one| matches!(one.shape, Shape::Line(_, width) if width == 3.4));
     let area = |one: &Seen, colour: sim_glass::Rgba8, count: usize| {
         one.colour == colour && matches!(&one.shape, Shape::Area(at) if at.len() == count)
@@ -347,4 +347,30 @@ fn without_a_track_there_is_no_diamond() {
             .is_empty()
         );
     }
+}
+
+#[test]
+fn the_ground_of_the_scale_of_the_turn_ends_straight() {
+    let seen = seen(&Flight {
+        turn_rate_deg_s: is(1.0),
+        ..at(78.0)
+    });
+    let round = |one: &Seen| matches!(one.shape, Shape::Arc(..)) && one.colour == CARD;
+    assert!(!seen.iter().any(round));
+    let grounds = areas(&seen, CARD);
+    let [ground] = &grounds[..] else {
+        panic!("{}", grounds.len())
+    };
+    for corner in ground {
+        let (angle, out) = place(*corner);
+        let aside = angle.min(360.0 - angle);
+        assert!(aside < TURN_END + 0.05, "{angle}");
+        assert!((out - RADIUS).abs() < 0.1 || (out - TURN_TOP).abs() < 0.1);
+    }
+    // Both radii at both ends.
+    let ends = ground.iter().filter(|corner| {
+        let (angle, _) = place(**corner);
+        same(angle, TURN_END) || same(angle, -TURN_END)
+    });
+    assert_eq!(ends.count(), 4);
 }

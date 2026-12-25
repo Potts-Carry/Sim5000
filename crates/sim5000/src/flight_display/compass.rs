@@ -24,6 +24,8 @@ const LETTERS: f32 = 178.0;
 const HEADING: Rect = Rect::new(897.5, 583.0, 126.0, 51.0);
 /// Degrees to each side over which the scale of the turn goes.
 const TURN_END: f32 = 25.0;
+/// Radius to which the ground of that scale goes.
+const TURN_TOP: f32 = 246.0;
 /// Radius and width of the arc of the turn.
 const TREND: f32 = 222.0;
 const TREND_WIDTH: f32 = 7.5;
@@ -170,11 +172,23 @@ fn diamond(canvas: &mut Canvas<'_>, angle: f32) {
     });
 }
 
+/// The part of a ring round the compass between two angles in degrees from the top, with straight ends: the
+/// ends of an arc are round.
+fn band(canvas: &mut Canvas<'_>, [from, to]: [f32; 2], [inner, outer]: [f32; 2], colour: Rgba8) {
+    const STEPS: u8 = 24;
+    let at = |radius: f32, step: u8| {
+        let angle = from + (to - from) * f32::from(step) / f32::from(STEPS);
+        polar(CENTRE, radius, angle.to_radians())
+    };
+    let above = (0..=STEPS).map(|step| at(outer, step));
+    let below = (0..=STEPS).rev().map(|step| at(inner, step));
+    let corners: Vec<Point> = above.chain(below).collect();
+    canvas.polygon(&corners, colour);
+}
+
 /// The ground above the card with the marks for half the standard rate and for the standard rate.
 fn turn_scale(canvas: &mut Canvas<'_>, scales: &Scales) {
-    let (inner, outer) = (RADIUS, 246.0);
-    let sweep = [-TURN_END.to_radians(), 2.0 * TURN_END.to_radians()];
-    canvas.arc(CENTRE, (inner + outer) / 2.0, sweep, outer - inner, CARD);
+    band(canvas, [-TURN_END, TURN_END], [RADIUS, TURN_TOP], CARD);
     scales.ticks(Scale::Turn, [-TURN_END, TURN_END], |angle, _| {
         // The lubber line stands at zero. The mark for the standard rate is the longer one.
         if angle != 0.0 {
