@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Fang Luo
 [workspace]
 resolver = "3"
-members = ["crates/*", "tools/*"]
+members = ["adapters/*", "crates/*", "tools/*"]
 
 [workspace.package]
 version = "0.1.0"
@@ -12,9 +12,19 @@ publish = false
 
 # The revision is also that of scripts/tool.sh.
 [workspace.dependencies]
+avionics-base = { git = "https://github.com/luofang34/avionics-core", rev = "80fe0e6aeaf602b11ed082953d257ecce7af4ab7" }
 indicate-instrument-scene = { git = "https://github.com/SokolySystems/Indicate", rev = "2d16c8e8f56be723b4d5df51b1c5c14d245de57b" }
+sim-avionics-bay = { git = "https://github.com/SokolySystems/Simulate", rev = "835b3fcd1bb03fdc6b8854c5567fe83e3a7bb5c6" }
+sim-avionics-panel = { git = "https://github.com/SokolySystems/Simulate", rev = "835b3fcd1bb03fdc6b8854c5567fe83e3a7bb5c6" }
+sim-core = { git = "https://github.com/SokolySystems/Simulate", rev = "835b3fcd1bb03fdc6b8854c5567fe83e3a7bb5c6", default-features = false }
 sim-glass = { git = "https://github.com/luofang34/avionics-core", rev = "80fe0e6aeaf602b11ed082953d257ecce7af4ab7" }
+sim-glass-screen = { git = "https://github.com/luofang34/avionics-core", rev = "80fe0e6aeaf602b11ed082953d257ecce7af4ab7" }
+sim-glass-view = { git = "https://github.com/luofang34/avionics-core", rev = "80fe0e6aeaf602b11ed082953d257ecce7af4ab7" }
+sim-render = { git = "https://github.com/SokolySystems/Simulate", rev = "835b3fcd1bb03fdc6b8854c5567fe83e3a7bb5c6" }
+pollster = "0.4"
 thiserror = "2"
+tracing = "0.1"
+wgpu = "30.0.1"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
