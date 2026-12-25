@@ -1,0 +1,37 @@
+set -u; bad=0; D=adapters/sim5000-simulate/src
+b() { F=$D/$1; perl -0pi -e "$2" "$F"; if git diff --quiet -- "$F"; then echo "NO CHANGE $*"; bad=$((bad+1)); return; fi
+ out=$(cargo test --locked -p sim5000-simulate --lib 2>&1); r=$(grep -E "^test .*FAILED" <<< "$out" | tr '\n' ';')
+ if grep -q "could not compile" <<< "$out"; then r=; echo "DOES NOT COMPILE"; grep -m3 '^error' <<< "$out"; fi
+ [ -n "$r" ] || bad=$((bad+1)); echo "$* => ${r:-NOT SEEN}"; git checkout -q -- "$F"; }
+b deck.rs 's/self\.clock\.tick\(sensed\.now\)\?;/let _ = self.clock.tick(sensed.now);/'
+b deck.rs 's/            self\.left\.unit = None;//'
+b deck.rs 's/self\.left\.steps = self\.left\.steps\.wrapping_add\(1\)/self.left.steps = self.left.steps/'
+b deck.rs 's/Display::MultiFunction \| Display::RightFlight => return None/Display::MultiFunction | Display::RightFlight => &self.left/'
+b flight.rs 's/lie\.pitch\(\)\.0, PITCH/lie.bank().0, PITCH/'
+b flight.rs 's/measured\(lie\.bank\(\)\.0/measured(-lie.bank().0/'
+b flight.rs 's/lie\.heading\(\)\.0/lie.heading().0 \/ 2.0/'
+b flight.rs 's/measured\(turn\.0/measured(-turn.0/'
+b flight.rs 's/side_force\(right\)/side_force(-right)/'
+b flight.rs 's/Some\(\[_, right, _\]\)/Some([right, _, _])/'
+b flight.rs 's/Setting::Standard/Setting::Inches(2992)/'
+b flight.rs 's/map_or\(Reading::FAILED/map_or(Reading::NO_DATA/'
+b flight.rs 's/flight\.pitch_deg = Reading::FAILED;//'
+b flight.rs 's/flight\.turn_rate_deg_s = Reading::FAILED;//'
+b maker.rs 's/tail\.aircraft == AIRCRAFT/!tail.aircraft.is_empty()/'
+b panel.rs 's/(let Some\(running\)[^{]*\{\s*)self\.go_dark\(\);/$1/'
+b panel.rs 's/(Err\(why\) => \{\s*)self\.go_dark\(\);/$1/'
+b panel.rs 's/&picture\.frame, running\.steps/&picture.frame, 0/'
+b panel.rs 's/primary: self\.primary/primary: true/'
+b panel.rs 's/        flight\.airspeed_kt,\n//'
+b panel.rs 's/        flight\.altitude_ft,\n//'
+b panel.rs 's/        Instrument::Altitude,\n//'
+b panel.rs 's/        Instrument::Attitude,\n//'
+b sensed.rs 's/volts >= least_v/volts > least_v/'
+b sensed.rs 's/is_some_and\(\|volts/is_none_or(|volts/'
+b sensed.rs 's/\.filter\(\|_\| self\.wanted\.untold\(\)\.is_empty\(\)\)//'
+b sensed.rs 's/TICKS_PER_SECOND \/ 1_000/TICKS_PER_SECOND \/ 500/'
+b set.rs 's/self\.shared\.last\.get\(\) != self\.now/false/'
+b set.rs 's/        self\.shared\.last\.set\(self\.now\);//'
+b set.rs 's/self\.now\.after\(STEP\)/self.now.after(STEP).after(STEP)/'
+b set.rs 's/            self\.shared\.events\.set\(events\);//'
+echo "survivors: $bad"; [ "$bad" = 0 ]
