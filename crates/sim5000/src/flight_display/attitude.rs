@@ -1,0 +1,189 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Fang Luo
+//! Sky, ground and horizon behind everything, the scales of pitch and roll, and the symbol of the
+//! aircraft.
+//!
+//! Places and sizes are derived: measured in 02537-03a#fig-2-8, #fig-2-9 and #fig-2-1, to about a unit.
+//! What is assumed says so.
+
+use sim_glass::{Canvas, FaceId, LayerId, Point, Rect, Rgba8, Text, polar, pt};
+use sim5000_avionics::flight::Flight;
+use sim5000_avionics::scales::{Mark, Scale};
+
+use super::{SCREEN, Scales};
+use crate::colours::{BLACK, GROUND, GROUND_FAR, SHADED, SKY, SKY_LOW, WHITE};
+
+/// Where the nose points: the horizon passes here in level flight, and all of it turns about here.
+const NOSE: Point = pt(960.0, 410.5);
+/// Units for a degree of pitch.
+const PITCH: f32 = 23.2;
+/// Degrees from the horizon over which sky and ground change their colour.
+const HAZE: f32 = 10.2;
+/// Farther from [`NOSE`] than any corner of the screen.
+const FAR: f32 = 1_300.0;
+/// The part of the screen in which the pitch scale is seen. Its upper edge stays level in a bank and cuts
+/// marks and figures: 02537-03a#fig-2-9, and #fig-2-8, where only the feet of a figure are left. That the
+/// lower one does the same, just above the heading, is assumed.
+const PITCH_WINDOW: Rect = Rect::new(0.0, 183.5, SCREEN.w, 392.0);
+/// How far from [`NOSE`] a mark can stand, along the upright axis of the horizon. Assumed: as far as the
+/// arc of the roll scale, so that in a steep bank the marks do not run over the tapes.
+const PITCH_REACH: f32 = ROLL;
+/// The greatest pitch, straight up. The scale ends there and straight down.
+const ZENITH: f32 = 90.0;
+/// Radius of the arc of the roll scale.
+const ROLL: f32 = 281.3;
+/// Width of the horizon, of the roll scale and of its ticks.
+const LINE: f32 = 3.0;
+/// How far the slip bar goes for 1 g. Assumed: its own width for a tenth, since the original prints no
+/// measure.
+const SLIP: f32 = 460.0;
+/// The farthest that the slip bar goes. Assumed: twice its width.
+const SLIP_END: f32 = 92.0;
+
+/// Draws the attitude, as far as it is known.
+pub(super) fn draw(canvas: &mut Canvas<'_>, scales: &Scales, flight: &Flight) {
+    let pitch = flight.pitch_deg.valid().map(|pitch| pitch as f32);
+    let bank = flight.bank_deg.valid().map(|bank| bank as f32);
+    let (Some(pitch), Some(bank)) = (pitch, bank) else {
+        return;
+    };
+    // With the right wing down the horizon goes up at the right.
+    let turned = -bank.to_radians();
+    canvas.clipped(SCREEN, |canvas| {
+        canvas.placed(NOSE, turned, |canvas| {
+            canvas.layer(LayerId::Background);
+            horizon(canvas, pitch * PITCH);
+        });
+    });
+    canvas.clipped(PITCH_WINDOW, |canvas| {
+        canvas.placed(NOSE, turned, |canvas| pitch_scale(canvas, scales, pitch));
+    });
+    roll_scale(canvas, scales);
+    canvas.placed(NOSE, turned, |canvas| {
+        roll_pointer(canvas);
+        if let Some(force) = flight.side_force_g.valid() {
+            slip_bar(canvas, force as f32);
+        }
+    });
+    aircraft(canvas);
+}
+
+/// Sky and ground round the origin, with the horizon `down` below it.
+///
+/// Not here yet: from about 34° up and 18° down on, all of the screen is sky or ground, and the original
+/// keeps a band of the other one at its edge (02537-03a#s2-5-unusual-attitudes). No figure shows how
+/// high that band is.
+fn horizon(canvas: &mut Canvas<'_>, down: f32) {
+    let across = |top: f32, bottom: f32| {
+        let top = top.clamp(-FAR, FAR);
+        Rect::new(-FAR, top, 2.0 * FAR, bottom.clamp(-FAR, FAR) - top)
+    };
+    let haze = HAZE * PITCH;
+    let band = |top: f32| Rect::new(-FAR, top, 2.0 * FAR, haze);
+    canvas.fill(across(-FAR, down), SKY);
+    canvas.fill(across(down, FAR), GROUND);
+    canvas.shade(band(down - haze), SKY, SKY_LOW);
+    canvas.shade(band(down), GROUND_FAR, GROUND);
+    canvas.line(pt(-FAR, down), pt(FAR, down), LINE, WHITE);
+}
+
+fn pitch_scale(canvas: &mut Canvas<'_>, scales: &Scales, pitch: f32) {
+    canvas.layer(LayerId::Attitude);
+    let reach = PITCH_REACH / PITCH;
+    let view = [(pitch - reach).max(-ZENITH), (pitch + reach).min(ZENITH)];
+    let up = |value: f32| (pitch - value) * PITCH;
+    let half = |value: f32, mark: Mark| match mark {
+        Mark::Major if value % 10.0 == 0.0 => 80.0,
+        Mark::Major => 40.0,
+        _ => 20.5,
+    };
+    scales.ticks(Scale::Pitch, view, |value, mark| {
+        // The horizon stands there.
+        if value != 0.0 {
+            let (half, y) = (half(value, mark), up(value));
+            canvas.edged_line(pt(-half, y), pt(half, y), 2.7, WHITE);
+        }
+    });
+    let style = Text::new(FaceId::FlightBold, 21.2, WHITE);
+    for marks in scales.of(Scale::Pitch, Mark::Label) {
+        for value in marks
+            .between(view[0], view[1])
+            .filter(|value| *value != 0.0)
+        {
+            let figure = format!("{}", value.abs());
+            let (out, y) = (half(value, Mark::Major) + 10.0, up(value));
+            canvas.edged_text(pt(-out, y), style.right(), BLACK, &figure);
+            canvas.edged_text(pt(out, y), style.left(), BLACK, &figure);
+        }
+    }
+}
+
+/// The arc with its ticks and the triangle at zero, which stand still.
+fn roll_scale(canvas: &mut Canvas<'_>, scales: &Scales) {
+    canvas.layer(LayerId::Attitude);
+    let end = scales
+        .of(Scale::Roll, Mark::Major)
+        .find_map(|marks| marks.to);
+    let end = end.unwrap_or_default();
+    let sweep = [-end.to_radians(), 2.0 * end.to_radians()];
+    canvas.arc(NOSE, ROLL, sweep, LINE, WHITE);
+    scales.ticks(Scale::Roll, [-end, end], |value, mark| {
+        // The triangle stands there.
+        if value != 0.0 {
+            let long = if mark == Mark::Major { 42.0 } else { 22.0 };
+            let at = |out: f32| polar(NOSE, ROLL + out, value.to_radians());
+            canvas.line(at(0.0), at(long), LINE, WHITE);
+        }
+    });
+    let top = NOSE.y - ROLL;
+    triangle(canvas, pt(NOSE.x, top - 3.0), -29.0);
+}
+
+/// The pointer under the arc. It turns with the horizon.
+fn roll_pointer(canvas: &mut Canvas<'_>) {
+    triangle(canvas, pt(0.0, 4.0 - ROLL), 28.0);
+}
+
+/// The bar under the pointer. It goes where a ball in a tube would: away from the force.
+fn slip_bar(canvas: &mut Canvas<'_>, force: f32) {
+    let aside = (-force * SLIP).clamp(-SLIP_END, SLIP_END);
+    let [top, foot] = [167.0 - NOSE.y, 176.0 - NOSE.y];
+    let corners = [(-17.0, top), (17.0, top), (23.0, foot), (-23.0, foot)];
+    canvas.polygon(&corners.map(|(x, y)| pt(aside + x, y)), WHITE);
+}
+
+/// A triangle with its point at `tip` and its foot, 28 units wide, `down` below that.
+fn triangle(canvas: &mut Canvas<'_>, tip: Point, down: f32) {
+    let foot = tip.y + down;
+    let corners = [tip, pt(tip.x + 14.0, foot), pt(tip.x - 14.0, foot)];
+    canvas.polygon(&corners, WHITE);
+}
+
+/// The symbol of the aircraft for the single cue: two wedges from the nose and a mark for each wing.
+fn aircraft(canvas: &mut Canvas<'_>) {
+    canvas.layer(LayerId::Guidance);
+    for side in [-1.0, 1.0] {
+        let at = |x: f32, y: f32| pt(NOSE.x + side * x, y);
+        let foot = 456.0;
+        let wedge = |canvas: &mut Canvas<'_>, corners: [Point; 3], colour: Rgba8| {
+            canvas.edged_polygon(&corners, colour, 2.0, BLACK);
+        };
+        wedge(canvas, [NOSE, at(185.0, foot), at(98.0, foot)], SHADED);
+        canvas.polygon(&[NOSE, at(183.0, foot - 1.0), at(138.0, foot - 1.0)], WHITE);
+        let [top, middle, bottom] = [404.0, NOSE.y, 417.0];
+        let bar = [
+            at(237.0, middle),
+            at(242.0, top),
+            at(307.0, top),
+            at(307.0, bottom),
+            at(242.0, bottom),
+        ];
+        canvas.edged_polygon(&bar, WHITE, 2.0, BLACK);
+        let shaded = [at(238.0, middle + 1.0), at(306.0, middle + 1.0)];
+        let below = [at(306.0, bottom - 1.0), at(242.0, bottom - 1.0)];
+        canvas.polygon(&[shaded[0], shaded[1], below[0], below[1]], SHADED);
+    }
+}
+
+#[cfg(test)]
+mod tests;

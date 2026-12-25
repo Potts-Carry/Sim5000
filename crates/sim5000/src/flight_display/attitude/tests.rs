@@ -1,0 +1,294 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Fang Luo
+use super::*;
+use crate::seen::{At, Seen, Shape, areas, is, lines, near, seen, texts};
+
+fn attitude(pitch: f64, bank: f64, force: f64) -> Vec<Seen> {
+    seen(&Flight {
+        pitch_deg: is(pitch),
+        bank_deg: is(bank),
+        side_force_g: is(force),
+        ..Flight::UNKNOWN
+    })
+}
+
+/// The horizon: the only line that crosses the whole screen.
+fn horizon_of(seen: &[Seen]) -> [At; 2] {
+    let all = lines(seen, WHITE, LINE);
+    let mut long = all
+        .into_iter()
+        .filter(|[a, b]| (b[0] - a[0]).hypot(b[1] - a[1]) > 2_000.0);
+    let horizon = long.next().unwrap();
+    assert_eq!(long.next(), None);
+    horizon
+}
+
+/// Height of the line through both places above `x`.
+fn height([a, b]: [At; 2], x: f32) -> f32 {
+    a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0])
+}
+
+fn holds(area: &[At], [x, y]: At) -> bool {
+    let sides = area.iter().zip(area.iter().cycle().skip(1));
+    let turns = sides.map(|(a, b)| (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]));
+    let turns: Vec<f32> = turns.collect();
+    turns.iter().all(|turn| *turn > 0.0) || turns.iter().all(|turn| *turn < 0.0)
+}
+
+/// [3: PFD-005]
+#[test]
+fn a_white_line_parts_the_blue_sky_from_the_brown_ground() {
+    let blue = |colour: Rgba8| colour.b > colour.r && colour.b > colour.g;
+    let brown = |colour: Rgba8| colour.r > colour.g && colour.g > colour.b;
+    for (pitch, bank) in [
+        (0.0, 0.0),
+        (8.0, 0.0),
+        (-8.0, 0.0),
+        (5.0, 30.0),
+        (0.0, -45.0),
+    ] {
+        let seen = attitude(pitch, bank, 0.0);
+        let line = horizon_of(&seen);
+        for x in [5.0, 700.0, 1_400.0, 1_915.0] {
+            for (off, wanted) in [(-9.0, &blue as &dyn Fn(Rgba8) -> bool), (9.0, &brown)] {
+                let place = [x, height(line, x) + off / (bank as f32).to_radians().cos()];
+                if !SCREEN.contains(pt(place[0], place[1])) {
+                    continue;
+                }
+                let over = seen.iter().take_while(|one| one.colour != WHITE);
+                let last = over.filter(
+                    |one| matches!(&one.shape, Shape::Area(corners) if holds(corners, place)),
+                );
+                let colour = last.last().unwrap().colour;
+                assert!(wanted(colour), "{pitch} {bank} {place:?} {colour:?}");
+            }
+        }
+    }
+}
+
+#[test]
+fn the_nose_up_moves_the_horizon_down_and_a_bank_turns_it_the_other_way() {
+    let level = horizon_of(&attitude(0.0, 0.0, 0.0));
+    assert!((height(level, 960.0) - 410.5).abs() < 0.1);
+    let up = horizon_of(&attitude(5.0, 0.0, 0.0));
+    assert!((height(up, 960.0) - 526.5).abs() < 0.1);
+    // With the right wing down the ground comes up at the right.
+    let right = horizon_of(&attitude(0.0, 30.0, 0.0));
+    let slope = height(right, 1_060.0) - height(right, 960.0);
+    assert!((slope + 100.0 * 30.0_f32.to_radians().tan()).abs() < 0.1);
+}
+
+/// [3: PFD-006]
+#[test]
+fn each_five_degrees_of_pitch_have_a_long_mark_with_its_figure_at_both_ends() {
+    for (pitch, figures) in [(2.0, vec!["5", "5", "10"]), (-8.0, vec!["5", "10", "15"])] {
+        let seen = attitude(pitch, 0.0, 0.0);
+        let marks = lines(&seen, WHITE, 2.7);
+        let long: Vec<_> = marks.iter().filter(|[a, b]| b[0] - a[0] > 60.0).collect();
+        assert_eq!(long.len(), figures.len());
+        let shown = texts(&seen, WHITE);
+        assert_eq!(shown.len(), 2 * figures.len());
+        for [a, b] in long {
+            let value = pitch as f32 + (410.5 - a[1]) / 23.2;
+            assert!(
+                (value / 5.0 - (value / 5.0).round()).abs() < 0.01,
+                "{value}"
+            );
+            // No sign below the horizon.
+            let figure = format!("{}", value.abs().round());
+            assert!(figures.contains(&figure.as_str()), "{figure}");
+            // The place of a figure is its left end, so the left one begins its own width farther out.
+            let mut ends = shown
+                .iter()
+                .filter(|(text, at)| *text == figure && (at[1] - a[1]).abs() < 0.1);
+            let [left, right] = [ends.next(), ends.next()].map(|end| end.unwrap().1[0]);
+            assert!(
+                (a[0] - 50.0..a[0] - 20.0).contains(&left),
+                "{figure}: {left}"
+            );
+            assert!((right - b[0] - 10.0).abs() < 0.1, "{figure}: {right}");
+        }
+    }
+}
+
+/// The figures of the pitch scale and their places.
+fn figures(pitch: f64, bank: f64) -> Vec<(String, At)> {
+    texts(&attitude(pitch, bank, 0.0), WHITE)
+}
+
+#[test]
+fn a_level_edge_cuts_the_pitch_scale_above() {
+    // Level only the feet of the figures at ten degrees are left, and not their line.
+    let count = |figure: &str, bank: f64| {
+        let all = figures(0.0, bank);
+        all.iter().filter(|(text, _)| text == figure).count()
+    };
+    assert_eq!([count("5", 0.0), count("10", 0.0)], [4, 2]);
+    let marks = lines(&attitude(0.0, 0.0, 0.0), WHITE, 2.7);
+    assert!(marks.iter().all(|[a, b]| b[0] - a[0] < 100.0));
+    // In a bank the lower end of the line comes into view with its figure.
+    assert_eq!(count("10", -15.0), 1);
+    let right = figures(0.0, -15.0);
+    assert!(
+        right
+            .iter()
+            .any(|(text, at)| text == "10" && at[0] > 1_000.0)
+    );
+    let marks = lines(&attitude(0.0, -15.0, 0.0), WHITE, 2.7).into_iter();
+    assert_eq!(marks.filter(|[a, b]| b[0] - a[0] > 100.0).count(), 1);
+}
+
+#[test]
+fn the_pitch_scale_ends_straight_up_and_straight_down() {
+    for pitch in [84.0, 90.0, -84.0, -90.0] {
+        for bank in [0.0, 60.0, 180.0] {
+            let all = figures(pitch, bank);
+            assert!(all.iter().any(|(text, _)| text == "90"), "{pitch}");
+            assert!(
+                all.iter()
+                    .all(|(text, _)| text.parse::<f32>().unwrap() <= 90.0)
+            );
+        }
+    }
+}
+
+/// [3: PFD-007]
+#[test]
+fn short_marks_stand_between_them_up_to_twenty_degrees() {
+    let short = |pitch: f64| -> Vec<f32> {
+        let marks = lines(&attitude(pitch, 0.0, 0.0), WHITE, 2.7);
+        let short = marks.into_iter().filter(|[a, b]| b[0] - a[0] < 60.0);
+        short
+            .map(|[a, _]| pitch as f32 + (410.5 - a[1]) / 23.2)
+            .collect()
+    };
+    for (pitch, wanted) in [
+        (0.0, vec![-2.5, 2.5, 7.5]),
+        (17.5, vec![12.5, 17.5]),
+        (-16.0, vec![-22.5, -17.5, -12.5, -7.5]),
+        (27.0, vec![]),
+    ] {
+        let wanted: Vec<f32> = wanted
+            .into_iter()
+            .filter(|value: &f32| value.abs() < 20.0)
+            .collect();
+        let shown = short(pitch);
+        assert_eq!(shown.len(), wanted.len(), "{pitch}: {shown:?}");
+        for (shown, wanted) in shown.iter().zip(wanted) {
+            assert!((shown - wanted).abs() < 0.01, "{pitch}: {shown}");
+        }
+    }
+}
+
+/// The angles of the ticks of the roll scale that are this long, in degrees from the top.
+fn roll_ticks(seen: &[Seen], long: f32) -> Vec<f32> {
+    let from_nose = |at: At| [at[0] - 960.0, at[1] - 410.5];
+    let mut out = Vec::new();
+    for [a, b] in lines(seen, WHITE, LINE) {
+        let (a, b) = (from_nose(a), from_nose(b));
+        let [inner, outer] = [a, b].map(|[x, y]| x.hypot(y));
+        if (inner - 281.3).abs() < 0.1 && (outer - inner - long).abs() < 0.1 {
+            out.push(a[0].atan2(-a[1]).to_degrees().round());
+        }
+    }
+    out.sort_by(f32::total_cmp);
+    out
+}
+
+/// The white triangle whose tip is `out` units from the nose, as its tip and the middle of its foot.
+fn triangle_at(seen: &[Seen], out: f32) -> [At; 2] {
+    let all = areas(seen, WHITE);
+    let mut found = all.iter().filter(|corners| {
+        let [x, y] = corners[0];
+        corners.len() == 3 && ((x - 960.0).hypot(y - 410.5) - out).abs() < 0.1
+    });
+    let corners = found.next().unwrap();
+    assert_eq!(found.next(), None);
+    let [_, b, c] = corners[..] else { panic!() };
+    [corners[0], [(b[0] + c[0]) / 2.0, (b[1] + c[1]) / 2.0]]
+}
+
+const ZERO: f32 = 284.3;
+const POINTER: f32 = 277.3;
+
+/// [3: PFD-008]
+#[test]
+fn the_roll_scale_has_a_triangle_at_zero_and_ticks_to_both_sides() {
+    let seen = attitude(0.0, 0.0, 0.0);
+    assert_eq!(roll_ticks(&seen, 42.0), [-60.0, -30.0, 30.0, 60.0]);
+    let short = [-45.0, -20.0, -10.0, 10.0, 20.0, 45.0];
+    assert_eq!(roll_ticks(&seen, 22.0), short);
+    let [tip, foot] = triangle_at(&seen, ZERO);
+    assert!(near([tip[0], 0.0], [foot[0], 0.0]) && tip[1] > foot[1]);
+}
+
+/// [3: PFD-009]
+#[test]
+fn the_pointer_turns_with_the_horizon_under_a_scale_that_stands_still() {
+    let level = attitude(0.0, 0.0, 0.0);
+    for bank in [-60.0, -15.0, 0.0, 30.0] {
+        let seen = attitude(3.0, bank, 0.0);
+        for long in [22.0, 42.0] {
+            assert_eq!(roll_ticks(&seen, long), roll_ticks(&level, long));
+        }
+        assert_eq!(triangle_at(&seen, ZERO), triangle_at(&level, ZERO));
+        let [tip, foot] = triangle_at(&seen, POINTER);
+        let to_the_right = (tip[0] - 960.0).atan2(410.5 - tip[1]).to_degrees();
+        assert!(
+            (to_the_right + bank as f32).abs() < 0.1,
+            "{bank}: {to_the_right}"
+        );
+        let farther = |at: At| (at[0] - 960.0).hypot(at[1] - 410.5);
+        assert!(farther(foot) < farther(tip));
+    }
+}
+
+/// How far the slip bar has gone to the right, seen along the wings.
+fn slip(bank: f64, force: f64) -> Option<f32> {
+    let bars = areas(&attitude(0.0, bank, force), WHITE);
+    let bank = (bank as f32).to_radians();
+    let along = |at: At| (at[0] - 960.0) * bank.cos() - (at[1] - 410.5) * bank.sin();
+    let below = |at: At| (at[0] - 960.0) * bank.sin() + (at[1] - 410.5) * bank.cos();
+    let bar = bars
+        .iter()
+        .find(|bar| bar.len() == 4 && (below(bar[0]) + 243.5).abs() < 0.1)?;
+    Some(bar.iter().map(|at| along(*at)).sum::<f32>() / 4.0)
+}
+
+/// [3: PFD-010]
+#[test]
+fn the_slip_bar_leaves_the_pointer_on_the_side_of_the_ball() {
+    for bank in [0.0, 30.0, -30.0] {
+        assert!(slip(bank, 0.0).unwrap().abs() < 0.1);
+    }
+    // A right turn with too little rudder: the air pushes the aircraft to the left, so it slips to
+    // the right, into the turn. With too much rudder it is pushed to the right and skids out.
+    assert!(slip(30.0, -0.05).unwrap() > 10.0);
+    assert!(slip(30.0, 0.05).unwrap() < -10.0);
+    assert!((slip(0.0, -3.0).unwrap() - SLIP_END).abs() < 0.1);
+}
+
+#[test]
+fn without_pitch_or_bank_there_is_no_horizon_and_without_a_force_no_bar() {
+    let whole = Flight {
+        pitch_deg: is(0.0),
+        bank_deg: is(0.0),
+        ..Flight::UNKNOWN
+    };
+    let without = [
+        Flight {
+            pitch_deg: Flight::UNKNOWN.pitch_deg,
+            ..whole
+        },
+        Flight {
+            bank_deg: sim5000_avionics::reading::Reading::FAILED,
+            ..whole
+        },
+    ];
+    for flight in without {
+        assert!(lines(&seen(&flight), WHITE, LINE).is_empty());
+    }
+    let bars = areas(&seen(&whole), WHITE);
+    let top = |bar: &Vec<At>| bar.len() == 4 && (bar[0][1] - 167.0).abs() < 0.1;
+    assert!(!bars.iter().any(top));
+}
