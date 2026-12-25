@@ -90,6 +90,10 @@ source() {
         ln -s /nowhere "$logic/src/new.rs"
         rejects check-source "crates/sim5000-avionics/src/new.rs:1: a symbolic link"
     fi
+    # The crates agree with the workspace here, so only the rule itself can tell.
+    sed -i.tmp 's/^unsafe_code = .*/unsafe_code = "deny"/' "$tree"/{,crates/*/,tools/*/}Cargo.toml
+    rm "$tree"/{,crates/*/,tools/*/}Cargo.toml.tmp
+    rejects check-source '[workspace.lints.rust] needs `unsafe_code = "forbid"`'
     sed -i.tmp '/^panic = /d' "$logic/Cargo.toml"
     rejects check-source '[lints.clippy] lacks `panic="forbid"`'
     sed -i.tmp '/^arithmetic_side_effects = /d' "$logic/Cargo.toml"
