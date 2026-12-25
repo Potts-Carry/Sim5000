@@ -32,6 +32,7 @@ PFD-146	the original says nothing of it; a diamond that stands still would be a 
 PFD-149	the original says nothing of it; its figure has such dashes for a selected altitude that is not set
 PFD-150	the original shows only that both are lost; a value that is valid has no reason to go
 PFD-151	the whole attitude is crossed out and the roll pointer stands at zero, so with one plate the other value could be read as zero
+PFD-153	measured in print, screen may be purer; no text gives a colour by its value
 SYS-008	the list of units names two without calling them an option and their own section calls them optional; that this deck has them follows the list
 SYS-020	the guide only excepts them from the labels that change; that they act at once follows from their descriptions
 SYS-069	the original has the unit for it as an option; that this deck has it as standard is our choice

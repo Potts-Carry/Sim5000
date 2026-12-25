@@ -334,3 +334,29 @@ fn the_pitch_scale_does_not_touch_the_arc_of_the_roll_scale() {
     let shown = |wanted: &str| climb.iter().filter(|(text, _)| text == wanted).count();
     assert_eq!([shown("15"), shown("20")], [2, 0]);
 }
+
+/// [3: PFD-153]
+#[test]
+fn sky_and_ground_have_the_colours_of_the_guide() {
+    let seen = attitude(0.0, 0.0, 0.0);
+    let at = |place: At| {
+        let over = seen.iter().take_while(|one| one.colour != WHITE);
+        let last =
+            over.filter(|one| matches!(&one.shape, Shape::Area(corners) if holds(corners, place)));
+        let colour = last.last().unwrap().colour;
+        [colour.r, colour.g, colour.b]
+    };
+    // Beside all that lies over them.
+    assert_eq!(at([100.0, 20.0]), [1, 86, 167]);
+    assert_eq!(at([100.0, 1_000.0]), [101, 67, 32]);
+    // The colour changes in steps, so at the horizon it is that of the step.
+    for (y, wanted) in [(408.0, [89, 130, 194]), (413.0, [167, 95, 41])] {
+        let shown = at([100.0, y]);
+        let near = shown.iter().zip(wanted).all(|(a, b)| a.abs_diff(b) < 6);
+        assert!(near, "{y}: {shown:?}");
+    }
+    // Lighter towards the horizon.
+    let green = |y: f32| at([100.0, y])[1];
+    assert!(green(200.0) < green(300.0) && green(300.0) < green(400.0));
+    assert!(green(420.0) > green(500.0) && green(500.0) > green(600.0));
+}

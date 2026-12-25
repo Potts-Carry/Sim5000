@@ -3,9 +3,9 @@
 //! The colours of the flight instruments.
 //!
 //! The figures of the guide are made for print, which dulls a pure colour and lifts black to a dark
-//! grey, so a colour there gives its name and not its value. Values that no
-//! figure of the guide gives are assumed: they were measured in a picture of the same kind of display
-//! that is not cited here.
+//! grey, so a colour there gives its name and not its value. Sky and ground are the exception: they are
+//! as measured in print, and the screen may be purer. Values that no figure of the guide gives are
+//! assumed: they were measured in a picture of the same kind of display that is not cited here.
 
 use sim_glass::Rgba8;
 
@@ -15,14 +15,14 @@ pub const WHITE: Rgba8 = Rgba8::rgb(255, 255, 255);
 pub const BLACK: Rgba8 = Rgba8::rgb(0, 0, 0);
 /// The shaded side of the symbol of the aircraft: 02537-03a#fig-2-8.
 pub const SHADED: Rgba8 = Rgba8::rgb(143, 143, 155);
-/// The sky well above the horizon. Assumed, as are the next three.
-pub const SKY: Rgba8 = Rgba8::rgb(0, 51, 255);
-/// The sky at the horizon.
-pub const SKY_LOW: Rgba8 = Rgba8::rgb(103, 137, 233);
-/// The ground at the horizon.
-pub const GROUND_FAR: Rgba8 = Rgba8::rgb(160, 96, 1);
-/// The ground well below the horizon.
-pub const GROUND: Rgba8 = Rgba8::rgb(84, 53, 9);
+/// The sky well above the horizon: 02537-03a#fig-2-1 and #fig-2-2; #fig-2-8 has 1, 82, 164.
+pub const SKY: Rgba8 = Rgba8::rgb(1, 86, 167);
+/// The sky just above the horizon: 02537-03a#fig-2-1; #fig-2-8 is within nine of it.
+pub const SKY_LOW: Rgba8 = Rgba8::rgb(89, 130, 194);
+/// The ground just below the horizon: 02537-03a#fig-2-1; #fig-2-8 is within nine of it.
+pub const GROUND_FAR: Rgba8 = Rgba8::rgb(167, 95, 41);
+/// The ground well below the horizon: 02537-03a#fig-2-1 and #fig-2-2.
+pub const GROUND: Rgba8 = Rgba8::rgb(101, 67, 32);
 /// Over sky and ground, beneath a tape: 02537-03a#fig-2-59. How dense it is is assumed, and here it is
 /// even, while the original is graded.
 pub const FILM: Rgba8 = Rgba8::rgba(0, 0, 0, 89);
