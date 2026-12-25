@@ -15,6 +15,8 @@ use super::tape::{HIGHER, Outer, Window, film, plate, pointer};
 use super::{MIDDLE, Scales};
 use crate::colours::{BLACK, CYAN, TAPE_FIGURE, WHITE};
 
+/// All of it.
+pub(super) const WHOLE: Rect = Rect::new(1318.5, 156.5, 158.5, 550.5);
 /// The tape between the boxes at its two ends.
 const TAPE: Rect = Rect::new(1318.5, 156.5, 158.5, 506.0);
 /// The box of the altimeter setting.

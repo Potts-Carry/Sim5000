@@ -15,6 +15,8 @@ use super::tape::{HIGHER, Outer, Window, film, plate, pointer};
 use super::{MIDDLE, Scales};
 use crate::colours::{BLACK, TAPE_FIGURE, WHITE};
 
+/// All of it.
+pub(super) const WHOLE: Rect = Rect::new(472.0, 157.0, 130.0, 550.0);
 /// The tape between the boxes at its two ends.
 const TAPE: Rect = Rect::new(472.0, 157.0, 130.0, 505.0);
 /// The box of the Mach number.

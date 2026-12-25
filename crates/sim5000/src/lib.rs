@@ -12,4 +12,4 @@ mod flight_display;
 mod seen;
 
 pub use error::DisplayError;
-pub use flight_display::FlightDisplay;
+pub use flight_display::{FlightDisplay, Instrument, Picture};

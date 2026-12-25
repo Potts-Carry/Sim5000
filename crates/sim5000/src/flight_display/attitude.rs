@@ -47,7 +47,7 @@ const SLIP_END: f32 = 92.0;
 
 /// The field that is crossed out without an attitude: from tape to tape, over the heading. Its cross has
 /// the slope of that in 02537-03a#s1-3-annunciations.
-const FIELD: Rect = Rect::new(602.0, 73.0, 716.5, 525.0);
+pub(super) const FIELD: Rect = Rect::new(602.0, 73.0, 716.5, 525.0);
 /// The middles of the plates for bank and pitch: 02537-03a#fig-2-62.
 const BANK_PLATE: Point = pt(1244.0, 138.5);
 const PITCH_PLATE: Point = pt(1291.0, 138.5);
