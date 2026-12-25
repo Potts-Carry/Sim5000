@@ -13,6 +13,16 @@ pub const HEIGHT: u32 = 1200;
 /// Keys below the screen of a display unit.
 pub const KEYS: u32 = 12;
 
+/// Split Mode: the part of [`WIDTH`] that the pane has, in per cent.
+pub const SPLIT_PANE: u32 = 39;
+/// Split Mode: the middle of attitude and compass, in per cent of the width that the pane leaves, from
+/// the left edge of that part on both flight displays.
+pub const SPLIT_MIDDLE: u32 = 46;
+/// The part of [`WIDTH`] from the airspeed to the vertical speed, in per cent, in Full and in Split Mode.
+pub const INSTRUMENTS: u32 = 57;
+/// The part of [`WIDTH`] that the compass has, in per cent, in Full and in Split Mode.
+pub const COMPASS: u32 = 27;
+
 /// A display unit.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Display {
@@ -47,7 +57,7 @@ pub enum Mode {
 pub enum Instruments {
     /// They have the whole screen.
     Whole,
-    /// They leave room for something else.
+    /// Their part of the screen is narrower and leaves room for something else.
     Narrow,
 }
 
