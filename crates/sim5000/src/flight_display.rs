@@ -11,9 +11,9 @@ mod tape;
 mod vertical_speed;
 
 use sim_glass::{CanvasBuffers, Faces, Keep, LayerId, Rect, SceneSlot, Sheet, Theme, UnitFrame};
-use sim5000_avionics::flight::Flight;
 use sim5000_avionics::scales::{Mark, Marks, Scale, scales};
 use sim5000_avionics::screens::{HEIGHT, WIDTH};
+use sim5000_avionics::unit::FlightUnit;
 
 use crate::DisplayError;
 
@@ -23,12 +23,11 @@ const SCREEN: Rect = Rect::new(0.0, 0.0, WIDTH as f32, HEIGHT as f32);
 /// How high on the screen the nose points and the pointers of the tapes stand.
 const MIDDLE: f32 = 410.5;
 
-/// A flight display, with the memory it draws in and what it remembers from picture to picture.
+/// The face of a flight display, with the memory it draws in. It remembers nothing of the flight.
 #[derive(Debug, Clone)]
 pub struct FlightDisplay {
     buffers: CanvasBuffers,
     scales: Scales,
-    mach: airspeed::Mach,
 }
 
 impl FlightDisplay {
@@ -38,20 +37,19 @@ impl FlightDisplay {
         Ok(Self {
             buffers: CanvasBuffers::new(Faces::load()?),
             scales: Scales(scales()?.collect::<Result<_, _>>()?),
-            mach: airspeed::Mach::default(),
         })
     }
 
-    /// The picture of `flight`, [`WIDTH`] by [`HEIGHT`] units large. How many pixels a unit has is
-    /// the host's choice.
-    pub fn frame(&mut self, flight: &Flight) -> Result<UnitFrame, DisplayError> {
+    /// The picture of `unit`, [`WIDTH`] by [`HEIGHT`] units large. How many pixels a unit has is the
+    /// host's choice.
+    pub fn frame(&mut self, unit: &FlightUnit) -> Result<UnitFrame, DisplayError> {
         let scales = &self.scales;
-        let mach = self.mach.shown(flight.mach.valid());
+        let flight = unit.flight();
         let ground = self.buffers.scene(|canvas| {
             canvas.layer(LayerId::Background);
             canvas.fill(SCREEN, Theme::BLACK);
             attitude::draw(canvas, scales, flight);
-            airspeed::draw(canvas, scales, flight, mach);
+            airspeed::draw(canvas, scales, flight, unit.shown_mach());
             altitude::draw(canvas, scales, flight);
             compass::draw(canvas, scales, flight);
             vertical_speed::draw(canvas, scales, flight.vertical_speed_fpm.valid());

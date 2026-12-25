@@ -29,22 +29,6 @@ const DRUM: Rect = Rect::new(547.0, 358.0, 38.0, 103.0);
 const LAST: f32 = 561.0;
 const FIGURE: f32 = 28.0;
 
-/// The number of the Mach box, which stays for a while once it is there.
-#[derive(Debug, Clone, Copy, Default)]
-pub(super) struct Mach {
-    there: bool,
-}
-
-impl Mach {
-    /// The number to show for `mach`. It comes at 0.450 and goes below 0.4. A reading that is missing for a
-    /// while shows none and changes nothing: only a number says that the aircraft has become slower.
-    pub(super) fn shown(&mut self, mach: Option<f64>) -> Option<f64> {
-        let mach = mach?;
-        self.there = mach >= if self.there { 0.4 } else { 0.45 };
-        self.there.then_some(mach)
-    }
-}
-
 /// Draws the airspeed and the Mach number, or what stands in their place.
 pub(super) fn draw(canvas: &mut Canvas<'_>, scales: &Scales, flight: &Flight, mach: Option<f64>) {
     let airspeed = flight.airspeed_kt.valid();
