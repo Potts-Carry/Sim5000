@@ -5,11 +5,12 @@
 //! Places and sizes are derived: measured in 02537-03a#fig-2-59, #fig-2-62, #fig-2-14 and #fig-2-1, to
 //! about a unit. What is assumed says so.
 
-use sim_glass::{Align, Canvas, FaceId, LayerId, Rect, Text, pt};
+use sim_glass::{Align, Canvas, FaceId, LayerId, Rect, Rgba8, Text, pt};
 use sim5000_avionics::flight::{Flight, Setting};
 use sim5000_avionics::rolling::{higher, lowest};
 use sim5000_avionics::scales::{Mark, Scale};
 
+use super::missing::{self, Missing};
 use super::tape::{HIGHER, Outer, Window, film, plate, pointer};
 use super::{MIDDLE, Scales};
 use crate::colours::{BLACK, CYAN, TAPE_FIGURE, WHITE};
@@ -30,15 +31,48 @@ const FIGURE: f32 = 27.0;
 /// Feet for a step of the last two figures.
 const STEP: f64 = 20.0;
 
-/// Draws the altitude, as far as it is known, and the altimeter setting.
+/// Draws the altitude, or what stands in its place, and the altimeter setting.
 pub(super) fn draw(canvas: &mut Canvas<'_>, scales: &Scales, flight: &Flight) {
     canvas.layer(LayerId::Tapes);
     film(canvas, &plate(TAPE, Outer::Right, [true, false]));
     if let Some(altitude) = flight.altitude_ft.valid() {
         canvas.clipped(TAPE, |canvas| scale(canvas, scales, altitude as f32));
         number(canvas, altitude);
+    } else {
+        without(canvas, scales);
     }
     setting(canvas, flight.setting);
+}
+
+/// The crossed-out tape. Its ticks stand where they do at a full five hundred feet, with a long one in
+/// the middle.
+fn without(canvas: &mut Canvas<'_>, scales: &Scales) {
+    let look = Missing::Red;
+    look.field(canvas, TAPE);
+    let half = TAPE.h / 2.0 / FOOT;
+    canvas.clipped(TAPE, |canvas| {
+        ticks(canvas, scales, 0.0, [-half, half], look.over(WHITE));
+    });
+    look.cross(canvas, TAPE);
+    missing::on_tape(canvas, pt(1385.0, 455.0), "ALT");
+}
+
+/// The ticks of the part `view` while the pointer is at `altitude`.
+fn ticks(canvas: &mut Canvas<'_>, scales: &Scales, altitude: f32, view: [f32; 2], colour: Rgba8) {
+    scales.ticks(Scale::Altitude, view, |value, mark| {
+        let (end, width) = if mark == Mark::Major {
+            (1353.0, 4.7)
+        } else {
+            (1344.0, 3.0)
+        };
+        let y = height(altitude, value);
+        canvas.line(pt(1321.0, y), pt(end, y), width, colour);
+    });
+}
+
+/// Where `value` stands while the pointer is at `altitude`.
+fn height(altitude: f32, value: f32) -> f32 {
+    MIDDLE + (altitude - value) * FOOT
 }
 
 fn scale(canvas: &mut Canvas<'_>, scales: &Scales, altitude: f32) {
@@ -47,19 +81,12 @@ fn scale(canvas: &mut Canvas<'_>, scales: &Scales, altitude: f32) {
         .map(|view| view.every / 2.0);
     let half = half.fold(0.0, f32::max);
     let view = [altitude - half, altitude + half];
-    let y = |value: f32| MIDDLE + (altitude - value) * FOOT;
-    scales.ticks(Scale::Altitude, view, |value, mark| {
-        let (end, width) = if mark == Mark::Major {
-            (1353.0, 4.7)
-        } else {
-            (1344.0, 3.0)
-        };
-        canvas.line(pt(1321.0, y(value)), pt(end, y(value)), width, WHITE);
-    });
+    ticks(canvas, scales, altitude, view, WHITE);
     let style = Text::new(FaceId::Flight, 26.0, TAPE_FIGURE).right();
     for marks in scales.of(Scale::Altitude, Mark::Label) {
         for value in marks.between(view[0], view[1]) {
-            canvas.text(pt(1452.0, y(value)), style, &format!("{value}"));
+            let at = pt(1452.0, height(altitude, value));
+            canvas.text(at, style, &format!("{value}"));
         }
     }
 }

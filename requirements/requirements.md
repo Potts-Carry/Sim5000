@@ -11,7 +11,7 @@ One row is one behaviour that can be tested. The program `rows` reads this file,
 
 ## What is here
 
-The rows are written part by part. Here are the displays, the controllers, their controls, the softkeys with all their levels, the first screens and the panes: of chapter 1 of 02537-03a the two headings about the system and its controls, and of the third power-on with the alignment, the normal operation, the reversion, the failure of a touchscreen controller and the annunciations. Of chapter 2 they are the flight instruments: attitude, airspeed with the speed bugs, altitude with its alerts, the altimeter setting, vertical speed, compass, turn rate, course deviation, bearing pointers, wind, temperature and minimums.
+The rows are written part by part. Here are the displays, the controllers, their controls, the softkeys with all their levels, the first screens and the panes: of chapter 1 of 02537-03a the two headings about the system and its controls, and of the third power-on with the alignment, the normal operation, the reversion, the failure of a touchscreen controller and the annunciations. Of chapter 2 they are the flight instruments: attitude, airspeed with the speed bugs, altitude with its alerts, the altimeter setting, vertical speed, compass, turn rate, course deviation, bearing pointers, wind, temperature and minimums, and what stands in place of a value that is missing.
 
 The two tables of softkeys say which level a softkey stands on, and in which order, but not at which place below the screen. Pictures show places: of the two top levels, and figure 6-111 of one lower level, where the softkeys follow each other from the first place on and `Back` comes after them (SYS-305). The rows of the other levels give the order alone.
 
@@ -24,14 +24,14 @@ Not yet here from the same places:
 - the units behind the displays: audio, radios, sensors, servos, radar, data links
 - softkeys that only a later chapter names: two for the air data computers, and more for the radar
 - the autopilot controller, which has a chapter of its own
-- what the attitude and heading unit does when an input fails, and the receivers for satellite navigation
+- which values the attitude and heading unit still gives when one of its inputs fails, and the receivers for satellite navigation; what the flight display shows without a value is in PFD-136 to PFD-151
 
 Not yet here from chapter 2:
 
 - vertical deviation, glideslope, glidepath and the marks for vertical navigation
 - angle of attack, pitch limit, flight path marker, headings on the horizon and synthetic vision
 - the altimeter setting for zero at the airport (QFE), the target for the engines on `Speed Bugs`, the timer
-- marker beacons, the warning for a low altitude, differences between sensors, reversion of sensors, dead reckoning, and what goes at an unusual attitude
+- marker beacons, the warning for a low altitude, differences between two sensors (black on amber), the plate `VDI`, how these plates and those of PFD-140 flash when they are new, reversion of sensors, dead reckoning, and what an unusual attitude takes away and adds: the red chevrons, and the band of sky or ground at the edge of the screen, whose height no figure shows
 - when the deviation scale of the flight plan changes between phases of flight and on an approach, and when the source changes by itself
 
 The boxes in the pictures of the flight display that belong to radios, autopilot and flight plan come with those chapters. The pictures of chapter 2 show Full Mode. Split Mode is in figures 1-16 and 6-109, and no text says where its instruments are: PFD-132 to PFD-135 are measured there.
@@ -62,6 +62,7 @@ Where the original is not at one with itself, or leaves something open:
 - Lower edge of Split Mode: figure 6-109 has `UTC` above `TMR`, no `ISA`, and `DIS` and `ETE` beside the compass; figure 1-16 has it as in Full Mode and the leg of the flight plan in a box below the altimeter. PFD-135 follows figure 1-16.
 - Figure 6-109 has `CAS Up` and `CAS Dn`, subdued, at places 6 and 7 of the top level in Split Mode. Figure 1-5 has nothing there, and SYS-028 follows it.
 - X in place of the heading: figure 2-29 has it in red, the first chapter calls it amber for a failed magnetometer. PFD-075 follows the picture.
+- Heading without a valid value: the picture for the alignment has the ticks of the turn rate and an empty box, figures 2-27 and 2-29 have no ticks and either the track or an X in the box. PFD-147 leaves the ticks open.
 - Two fields of `Avionics Settings` have other names in the steps than in the pictures: PFD-011 and PFD-072 follow figures 2-10 and 2-26.
 - Airspeed has no minor ticks, neither in the text nor in the pictures. That the labels of the vertical speed have long ticks, and that zero has none, is seen in the pictures alone (figure 2-14).
 
@@ -552,6 +553,27 @@ Where the original is not at one with itself, or leaves something open:
 | PFD-079 | 02537-03a#s2-1-turn-rate-indicator, 02537-03a#fig-2-30 | Turn rate: above the compass are ticks for half the standard rate (9°) and for the standard rate (18°), left and right of the lubber line. | std | derived | high |
 | PFD-080 | 02537-03a#s2-1-turn-rate-indicator, 02537-03a#fig-2-30 | A magenta arc from the lubber line shows the turn rate. It ends at the heading that is expected in six seconds. | std | sourced | high |
 | PFD-081 | 02537-03a#s2-1-turn-rate-indicator, 02537-03a#fig-2-30 | At more than 4° a second the arc of the turn rate ends in an arrowhead, and its end is no heading any more. | std | sourced | high |
+
+### Missing values of the flight instruments
+
+| id | source | requirement | gear | basis | level |
+|---|---|---|---|---|---|
+| PFD-136 | 02537-03a#s1-3-annunciations | Without a valid pitch or bank the attitude is a dark red field with a red X from corner to corner. Sky, ground, horizon, pitch scale and slip bar are not there. The roll scale with its triangle, the roll pointer at zero and the symbol of the aircraft stand in it, reddened. | std | sourced | high |
+| PFD-137 | 02537-03a#s1-3-annunciations | Without a valid airspeed its tape is a dark red field with a red X from corner to corner. The ticks stand in it, reddened. Figures and pointer are not there. | std | sourced | high |
+| PFD-138 | 02537-03a#s1-3-annunciations | Without a valid altitude its tape is a dark red field with a red X from corner to corner. The ticks stand in it, reddened. Figures and pointer are not there. | std | sourced | high |
+| PFD-139 | 02537-03a#s1-3-annunciations | Without a valid vertical speed its scale is a dark amber field with an amber X from corner to corner. The ticks and the mark at zero stand in it, dimmed. Figures and pointer are not there. | std | sourced | high |
+| PFD-140 | 02537-03a#tab-2-6, 02537-03a#s2-4-comparator-annunciations, 02537-03a#fig-2-62 | A value that does not come from its sensor has its name in black on a white plate: 'PIT', 'ROL', 'IAS', 'ALT', 'HDG'. 'ROL' and 'PIT' stand side by side left of the selected altitude, in this order. | std | sourced | high |
+| PFD-141 | 02537-03a#tab-2-6 | The plate 'IAS' stands on the tape of the airspeed and 'ALT' on that of the altitude, below the place where the lines of the cross meet. | std | assumed | medium |
+| PFD-142 | 02537-03a#s1-3-annunciations | A Mach number that is lost while the airspeed is valid leaves its box with a red X and no figures, at any airspeed and also on the ground. When the airspeed is lost as well, the box is not there. | std | assumed | medium |
+| PFD-143 | 02537-03a#s1-3-annunciations | Without a value for slip the bar below the roll pointer is not there. | std | assumed | medium |
+| PFD-144 | 02537-03a#s1-3-annunciations, 02537-03a#fig-2-29 | Without heading and track the ticks of the compass stand still, one of the long ones at the top, and it has no letters or figures. The marks around it stay. | std | derived | high |
+| PFD-145 | 02537-03a#s2-1-turn-rate-indicator, 02537-03a#fig-2-29 | Without a rate of turn its arc and its ticks are not there. | std | assumed | medium |
+| PFD-146 | 02537-03a#s2-1-horizontal-situation-indicator-hsi, 02537-03a#s1-3-annunciations | Without a track the diamond is not on the compass. | std | assumed | medium |
+| PFD-147 | 02537-03a#s1-3-annunciations | While the unit for attitude and heading aligns, 'HDG ALIGN' stands in white on the compass, the box above it is empty and 'HDG' stands in black on white at its right. The compass has ticks and no letters. | std | sourced | medium |
+| PFD-148 | 02537-03a#s1-3-annunciations | 'GPS LOI' in black on amber stands left of the compass when the position by satellite is missing or not good enough for navigation. | std | sourced | high |
+| PFD-149 | 02537-03a#fig-2-62 | An altimeter setting that is not known has cyan dashes ('----') in its box. | std | assumed | medium |
+| PFD-150 | 02537-03a#s1-3-annunciations | A Mach number that is valid stays in its box while the airspeed is lost. | std | assumed | medium |
+| PFD-151 | 02537-03a#s2-4-comparator-annunciations | While the attitude is crossed out both plates stand there, 'ROL' and 'PIT', also when only one of the two values is missing. | std | assumed | medium |
 
 ### Course deviation
 

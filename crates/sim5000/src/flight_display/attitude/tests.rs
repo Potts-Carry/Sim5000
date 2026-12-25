@@ -290,7 +290,7 @@ fn without_pitch_or_bank_there_is_no_horizon_and_without_a_force_no_bar() {
         let seen = between(seen(&flight), [610.0, 1_310.0]);
         let above = |all: Vec<Vec<At>>| all.iter().any(|one| one[0][1] < 580.0);
         let drawn = lines(&seen, WHITE, LINE).into_iter().map(Vec::from);
-        assert!(!above(drawn.collect()) && !above(areas(&seen, WHITE)));
+        assert!(!above(drawn.collect()));
         let sky = |one: &Seen| one.colour == SKY || one.colour == GROUND;
         assert!(!crate::seen::seen(&flight).iter().any(sky));
     }

@@ -10,6 +10,7 @@ use sim_glass::{Canvas, FaceId, LayerId, Point, Rect, Rgba8, Text, polar, pt};
 use sim5000_avionics::flight::Flight;
 use sim5000_avionics::scales::{Mark, Scale};
 
+use super::missing::{Missing, plate};
 use super::{MIDDLE, SCREEN, Scales};
 use crate::colours::{BLACK, GROUND, GROUND_FAR, SHADED, SKY, SKY_LOW, WHITE};
 
@@ -40,11 +41,22 @@ const SLIP: f32 = 460.0;
 /// The farthest that the slip bar goes. Assumed: twice its width.
 const SLIP_END: f32 = 92.0;
 
-/// Draws the attitude, as far as it is known.
+/// The field that is crossed out without an attitude: from tape to tape, over the heading. Its cross has
+/// the slope of that in 02537-03a#s1-3-annunciations.
+const FIELD: Rect = Rect::new(602.0, 73.0, 716.5, 525.0);
+/// The middles of the plates for bank and pitch: 02537-03a#fig-2-62.
+const BANK_PLATE: Point = pt(1244.0, 138.5);
+const PITCH_PLATE: Point = pt(1291.0, 138.5);
+
+/// Draws the attitude, or what stands in its place.
 pub(super) fn draw(canvas: &mut Canvas<'_>, scales: &Scales, flight: &Flight) {
     let pitch = flight.pitch_deg.valid().map(|pitch| pitch as f32);
     let bank = flight.bank_deg.valid().map(|bank| bank as f32);
     let (Some(pitch), Some(bank)) = (pitch, bank) else {
+        without(canvas, scales);
+        // Both, also when one of the two is known: the pointer stands at zero whatever the bank is.
+        plate(canvas, BANK_PLATE, "ROL");
+        plate(canvas, PITCH_PLATE, "PIT");
         return;
     };
     // With the right wing down the horizon goes up at the right.
@@ -58,14 +70,26 @@ pub(super) fn draw(canvas: &mut Canvas<'_>, scales: &Scales, flight: &Flight) {
     canvas.clipped(PITCH_WINDOW, |canvas| {
         canvas.placed(NOSE, turned, |canvas| pitch_scale(canvas, scales, pitch));
     });
-    roll_scale(canvas, scales);
+    roll_scale(canvas, scales, WHITE);
     canvas.placed(NOSE, turned, |canvas| {
-        roll_pointer(canvas);
+        roll_pointer(canvas, WHITE);
         if let Some(force) = flight.side_force_g.valid() {
             slip_bar(canvas, force as f32);
         }
     });
-    aircraft(canvas);
+    canvas.layer(LayerId::Guidance);
+    aircraft(canvas, |colour| colour);
+}
+
+/// The crossed-out field. What does not depend on the attitude stands in it, the pointer at zero.
+fn without(canvas: &mut Canvas<'_>, scales: &Scales) {
+    canvas.layer(LayerId::Attitude);
+    let look = Missing::Red;
+    look.field(canvas, FIELD);
+    roll_scale(canvas, scales, look.over(WHITE));
+    canvas.placed(NOSE, 0.0, |canvas| roll_pointer(canvas, look.over(WHITE)));
+    aircraft(canvas, |colour| look.over(colour));
+    look.cross(canvas, FIELD);
 }
 
 /// Sky and ground round the origin, with the horizon `down` below it.
@@ -119,29 +143,29 @@ fn pitch_scale(canvas: &mut Canvas<'_>, scales: &Scales, pitch: f32) {
 }
 
 /// The arc with its ticks and the triangle at zero, which stand still.
-fn roll_scale(canvas: &mut Canvas<'_>, scales: &Scales) {
+fn roll_scale(canvas: &mut Canvas<'_>, scales: &Scales, colour: Rgba8) {
     canvas.layer(LayerId::Attitude);
     let end = scales
         .of(Scale::Roll, Mark::Major)
         .find_map(|marks| marks.to);
     let end = end.unwrap_or_default();
     let sweep = [-end.to_radians(), 2.0 * end.to_radians()];
-    canvas.arc(NOSE, ROLL, sweep, LINE, WHITE);
+    canvas.arc(NOSE, ROLL, sweep, LINE, colour);
     scales.ticks(Scale::Roll, [-end, end], |value, mark| {
         // The triangle stands there.
         if value != 0.0 {
             let long = if mark == Mark::Major { 42.0 } else { 22.0 };
             let at = |out: f32| polar(NOSE, ROLL + out, value.to_radians());
-            canvas.line(at(0.0), at(long), LINE, WHITE);
+            canvas.line(at(0.0), at(long), LINE, colour);
         }
     });
     let top = NOSE.y - ROLL;
-    triangle(canvas, pt(NOSE.x, top - 3.0), -29.0);
+    triangle(canvas, pt(NOSE.x, top - 3.0), -29.0, colour);
 }
 
 /// The pointer under the arc. It turns with the horizon.
-fn roll_pointer(canvas: &mut Canvas<'_>) {
-    triangle(canvas, pt(0.0, 4.0 - ROLL), 28.0);
+fn roll_pointer(canvas: &mut Canvas<'_>, colour: Rgba8) {
+    triangle(canvas, pt(0.0, 4.0 - ROLL), 28.0, colour);
 }
 
 /// The bar under the pointer. It goes where a ball in a tube would: away from the force.
@@ -153,23 +177,24 @@ fn slip_bar(canvas: &mut Canvas<'_>, force: f32) {
 }
 
 /// A triangle with its point at `tip` and its foot, 28 units wide, `down` below that.
-fn triangle(canvas: &mut Canvas<'_>, tip: Point, down: f32) {
+fn triangle(canvas: &mut Canvas<'_>, tip: Point, down: f32, colour: Rgba8) {
     let foot = tip.y + down;
     let corners = [tip, pt(tip.x + 14.0, foot), pt(tip.x - 14.0, foot)];
-    canvas.polygon(&corners, WHITE);
+    canvas.polygon(&corners, colour);
 }
 
 /// The symbol of the aircraft for the single cue: two wedges from the nose and a mark for each wing.
-fn aircraft(canvas: &mut Canvas<'_>) {
-    canvas.layer(LayerId::Guidance);
+/// `look` is what becomes of its colours.
+fn aircraft(canvas: &mut Canvas<'_>, look: impl Fn(Rgba8) -> Rgba8) {
+    let [white, shaded_side, edge] = [WHITE, SHADED, BLACK].map(look);
     for side in [-1.0, 1.0] {
         let at = |x: f32, y: f32| pt(NOSE.x + side * x, y);
         let foot = 456.0;
         let wedge = |canvas: &mut Canvas<'_>, corners: [Point; 3], colour: Rgba8| {
-            canvas.edged_polygon(&corners, colour, 2.0, BLACK);
+            canvas.edged_polygon(&corners, colour, 2.0, edge);
         };
-        wedge(canvas, [NOSE, at(185.0, foot), at(98.0, foot)], SHADED);
-        canvas.polygon(&[NOSE, at(183.0, foot - 1.0), at(138.0, foot - 1.0)], WHITE);
+        wedge(canvas, [NOSE, at(185.0, foot), at(98.0, foot)], shaded_side);
+        canvas.polygon(&[NOSE, at(183.0, foot - 1.0), at(138.0, foot - 1.0)], white);
         let [top, middle, bottom] = [404.0, NOSE.y, 417.0];
         let bar = [
             at(237.0, middle),
@@ -178,10 +203,10 @@ fn aircraft(canvas: &mut Canvas<'_>) {
             at(307.0, bottom),
             at(242.0, bottom),
         ];
-        canvas.edged_polygon(&bar, WHITE, 2.0, BLACK);
+        canvas.edged_polygon(&bar, white, 2.0, edge);
         let shaded = [at(238.0, middle + 1.0), at(306.0, middle + 1.0)];
         let below = [at(306.0, bottom - 1.0), at(242.0, bottom - 1.0)];
-        canvas.polygon(&[shaded[0], shaded[1], below[0], below[1]], SHADED);
+        canvas.polygon(&[shaded[0], shaded[1], below[0], below[1]], shaded_side);
     }
 }
 
