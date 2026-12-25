@@ -1,4 +1,6 @@
 # One crate on a line: its name, its layer, and every crate that may stand below it, itself aside.
-# Layers: logic (no std, no allocation, bounded loops), tool (not part of the product; `*`: anything).
+# Layers: logic (no std, no allocation, bounded loops), drawing (makes scenes and may allocate; knows no
+# simulator, window or graphics card), tool (not part of the product; `*`: anything).
 sim5000-avionics	logic	-
+sim5000	drawing	sim5000-avionics sim-glass indicate-alerts indicate-frames indicate-instrument-glyphs indicate-instrument-scene indicate-instrument-state indicate-sha256 libm serde serde_core serde_derive thiserror thiserror-impl proc-macro2 quote syn unicode-ident
 no-alloc	tool	*

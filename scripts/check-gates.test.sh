@@ -123,6 +123,11 @@ boundaries() {
     rejects check-boundaries "with a known layer, what sim5000-avionics is"
     sed -i.tmp 's/\tlogic\t.*/\tlogic\t*/' "$tree/scripts/layers.tsv"
     rejects check-boundaries "sim5000-avionics is logic and has to name"
+    sed -i.tmp 's/\tdrawing\t.*/\tdrawing\t*/' "$tree/scripts/layers.tsv"
+    rejects check-boundaries "sim5000 is drawing and has to name"
+    (cd "$tree/crates/sim5000" && cargo add --quiet --path ../../../outside)
+    relock
+    rejects check-boundaries "sim5000 stands on outside"
     printf '\n[[ bin ]]\nname = "new"\n"path"\t= "new.rs"\n' >> "$logic/Cargo.toml"
     printf 'fn main() {}\n' > "$logic/new.rs"
     rejects check-boundaries "sim5000-avionics is logic and starts in new.rs"
@@ -157,6 +162,8 @@ pins() {
     rejects check-pins "git+https://example.com/core is pinned to more than one revision"
     printf 'source = "git+https://example.com/core?branch=main#%s"\n' "$a" >> "$tree/Cargo.lock"
     rejects check-pins "has no full revision"
+    sed -i.tmp "s/^revision=.*/revision=$a/" "$tree/scripts/tool.sh"
+    rejects check-pins "scripts/tool.sh and Cargo.lock differ in the core"
 }
 
 licenses() {
