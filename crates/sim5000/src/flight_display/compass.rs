@@ -24,6 +24,8 @@ const LETTERS: f32 = 178.0;
 const HEADING: Rect = Rect::new(897.5, 583.0, 126.0, 51.0);
 /// Degrees to each side over which the scale of the turn goes.
 const TURN_END: f32 = 25.0;
+/// Radius to which the ground of that scale goes.
+const TURN_TOP: f32 = 246.0;
 /// Radius and width of the arc of the turn.
 const TREND: f32 = 222.0;
 const TREND_WIDTH: f32 = 7.5;
@@ -68,6 +70,7 @@ pub(super) fn draw(canvas: &mut Canvas<'_>, scales: &Scales, flight: &Flight) {
             diamond(canvas, track - top);
         }
     }
+    aircraft(canvas);
     match (heading, track) {
         (Some(heading), _) => {
             canvas.layer(LayerId::Guidance);
@@ -170,11 +173,23 @@ fn diamond(canvas: &mut Canvas<'_>, angle: f32) {
     });
 }
 
+/// The part of a ring round the compass between two angles in degrees from the top, with straight ends: the
+/// ends of an arc are round.
+fn band(canvas: &mut Canvas<'_>, [from, to]: [f32; 2], [inner, outer]: [f32; 2], colour: Rgba8) {
+    const STEPS: u8 = 24;
+    let at = |radius: f32, step: u8| {
+        let angle = from + (to - from) * f32::from(step) / f32::from(STEPS);
+        polar(CENTRE, radius, angle.to_radians())
+    };
+    let above = (0..=STEPS).map(|step| at(outer, step));
+    let below = (0..=STEPS).rev().map(|step| at(inner, step));
+    let corners: Vec<Point> = above.chain(below).collect();
+    canvas.polygon(&corners, colour);
+}
+
 /// The ground above the card with the marks for half the standard rate and for the standard rate.
 fn turn_scale(canvas: &mut Canvas<'_>, scales: &Scales) {
-    let (inner, outer) = (RADIUS, 246.0);
-    let sweep = [-TURN_END.to_radians(), 2.0 * TURN_END.to_radians()];
-    canvas.arc(CENTRE, (inner + outer) / 2.0, sweep, outer - inner, CARD);
+    band(canvas, [-TURN_END, TURN_END], [RADIUS, TURN_TOP], CARD);
     scales.ticks(Scale::Turn, [-TURN_END, TURN_END], |angle, _| {
         // The lubber line stands at zero. The mark for the standard rate is the longer one.
         if angle != 0.0 {
@@ -196,6 +211,25 @@ fn trend(canvas: &mut Canvas<'_>, rate: f32) {
         let at = |out: f32, angle: f32| polar(CENTRE, TREND + out, angle.to_radians());
         let tip = at(0.0, end + HEAD.copysign(end));
         canvas.polygon(&[tip, at(10.0, end), at(-10.0, end)], MAGENTA);
+    }
+}
+
+/// The symbol of the aircraft in the middle, which stands still: measured in 02537-03a#fig-2-31. The line
+/// across its nose is left out.
+fn aircraft(canvas: &mut Canvas<'_>) {
+    canvas.layer(LayerId::Guidance);
+    let body = [(0.9, -25.8), (2.9, -17.6), (2.9, 16.0), (1.6, 23.0)];
+    let wings = [(2.9, -3.3), (30.7, 0.2), (30.7, 3.7), (2.9, 6.9)];
+    let engines = [(7.1, 3.0), (7.1, 16.0)];
+    let tail = [(1.6, 22.6), (11.1, 23.2), (11.1, 26.6)];
+    for half in [&body[..], &wings, &engines, &tail] {
+        // The right half from the front to the back, and the left one back again.
+        let right = half.iter().map(|(x, y)| (*x, *y));
+        let left = half.iter().rev().map(|(x, y)| (-x, *y));
+        let corners = right
+            .chain(left)
+            .map(|(x, y)| pt(CENTRE.x + x, CENTRE.y + y));
+        canvas.polygon(&corners.collect::<Vec<Point>>(), WHITE);
     }
 }
 

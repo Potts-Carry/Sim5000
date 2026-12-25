@@ -298,3 +298,65 @@ fn without_pitch_or_bank_there_is_no_horizon_and_without_a_force_no_bar() {
     let top = |bar: &Vec<At>| bar.len() == 4 && (bar[0][1] - 167.0).abs() < 0.1;
     assert!(!bars.iter().any(top));
 }
+
+#[test]
+fn the_pitch_scale_does_not_touch_the_arc_of_the_roll_scale() {
+    let faces = sim_glass::Faces::load().unwrap();
+    let inside = |[x, y]: At| (x - 960.0).hypot(y - 410.5) < ROLL - LINE / 2.0;
+    for (pitch, bank) in [
+        (0.0, 0.0),
+        (8.0, 25.0),
+        (8.0, -25.0),
+        // The mark for twenty degrees and the near ends of its figures are clear of the arc, the far ends not.
+        (9.3, 25.0),
+        (-9.3, -60.0),
+        (-12.5, 60.0),
+        (40.0, 180.0),
+    ] {
+        let seen = attitude(pitch, bank, 0.0);
+        let marks = lines(&seen, WHITE, 2.7);
+        assert!(!marks.is_empty());
+        for end in marks.into_iter().flatten() {
+            assert!(inside(end), "{pitch} {bank}: {end:?}");
+        }
+        let (sin, cos) = (-(bank as f32).to_radians()).sin_cos();
+        for (figure, [x, y]) in texts(&seen, WHITE) {
+            // Its place is the middle of its left end.
+            let wide = faces.width(FaceId::FlightBold, 21.2, &figure).unwrap();
+            for (along, down) in [(0.0, -10.6), (wide, -10.6), (wide, 10.6), (0.0, 10.6)] {
+                let corner = [x + along * cos - down * sin, y + along * sin + down * cos];
+                assert!(inside(corner), "{pitch} {bank} {figure}: {corner:?}");
+            }
+        }
+    }
+    // What is well inside stays: in this climbing turn fifteen degrees with both figures.
+    let climb = figures(8.0, 25.0);
+    let shown = |wanted: &str| climb.iter().filter(|(text, _)| text == wanted).count();
+    assert_eq!([shown("15"), shown("20")], [2, 0]);
+}
+
+/// [3: PFD-153]
+#[test]
+fn sky_and_ground_have_the_colours_of_the_guide() {
+    let seen = attitude(0.0, 0.0, 0.0);
+    let at = |place: At| {
+        let over = seen.iter().take_while(|one| one.colour != WHITE);
+        let last =
+            over.filter(|one| matches!(&one.shape, Shape::Area(corners) if holds(corners, place)));
+        let colour = last.last().unwrap().colour;
+        [colour.r, colour.g, colour.b]
+    };
+    // Beside all that lies over them.
+    assert_eq!(at([100.0, 20.0]), [1, 86, 167]);
+    assert_eq!(at([100.0, 1_000.0]), [101, 67, 32]);
+    // The colour changes in steps, so at the horizon it is that of the step.
+    for (y, wanted) in [(408.0, [89, 130, 194]), (413.0, [167, 95, 41])] {
+        let shown = at([100.0, y]);
+        let near = shown.iter().zip(wanted).all(|(a, b)| a.abs_diff(b) < 6);
+        assert!(near, "{y}: {shown:?}");
+    }
+    // Lighter towards the horizon.
+    let green = |y: f32| at([100.0, y])[1];
+    assert!(green(200.0) < green(300.0) && green(300.0) < green(400.0));
+    assert!(green(420.0) > green(500.0) && green(500.0) > green(600.0));
+}

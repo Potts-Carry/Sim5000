@@ -28,14 +28,22 @@ const DRUM: Rect = Rect::new(1422.0, 359.0, 51.0, 101.5);
 /// Middle of the figure of the hundreds, and from one figure to the next.
 const HUNDREDS: f32 = 1407.0;
 const FIGURE: f32 = 27.0;
+/// Right end of the figures of the tape: 02537-03a#fig-2-1 and #fig-2-12, where they have five digits.
+const LABELS: f32 = 1464.0;
+/// Their height. It is a unit less than in the original, whose figures are narrower: five of them have to
+/// stay clear of the long ticks.
+const LABEL_HEIGHT: f32 = 25.0;
+/// Right ends of the long ticks and of the short ones.
+const LONG: f32 = 1353.0;
+const SHORT: f32 = 1344.0;
 /// Feet for a step of the last two figures.
 const STEP: f64 = 20.0;
 
 /// Draws the altitude, or what stands in its place, and the altimeter setting.
 pub(super) fn draw(canvas: &mut Canvas<'_>, scales: &Scales, flight: &Flight) {
     canvas.layer(LayerId::Tapes);
-    film(canvas, &plate(TAPE, Outer::Right, [true, false]));
     if let Some(altitude) = flight.altitude_ft.valid() {
+        film(canvas, &plate(TAPE, Outer::Right, [true, false]));
         canvas.clipped(TAPE, |canvas| scale(canvas, scales, altitude as f32));
         number(canvas, altitude);
     } else {
@@ -44,7 +52,8 @@ pub(super) fn draw(canvas: &mut Canvas<'_>, scales: &Scales, flight: &Flight) {
     setting(canvas, flight.setting);
 }
 
-/// The crossed-out tape. Its ticks stand where they do at a full five hundred feet, with a long one in
+/// The crossed-out tape, a plain field without the edge of the tape: 02537-03a#s1-3-annunciations.
+/// Its ticks stand where they do at a full five hundred feet, with a long one in
 /// the middle.
 fn without(canvas: &mut Canvas<'_>, scales: &Scales) {
     let look = Missing::Red;
@@ -61,9 +70,9 @@ fn without(canvas: &mut Canvas<'_>, scales: &Scales) {
 fn ticks(canvas: &mut Canvas<'_>, scales: &Scales, altitude: f32, view: [f32; 2], colour: Rgba8) {
     scales.ticks(Scale::Altitude, view, |value, mark| {
         let (end, width) = if mark == Mark::Major {
-            (1353.0, 4.7)
+            (LONG, 4.7)
         } else {
-            (1344.0, 3.0)
+            (SHORT, 3.0)
         };
         let y = height(altitude, value);
         canvas.line(pt(1321.0, y), pt(end, y), width, colour);
@@ -82,10 +91,10 @@ fn scale(canvas: &mut Canvas<'_>, scales: &Scales, altitude: f32) {
     let half = half.fold(0.0, f32::max);
     let view = [altitude - half, altitude + half];
     ticks(canvas, scales, altitude, view, WHITE);
-    let style = Text::new(FaceId::Flight, 26.0, TAPE_FIGURE).right();
+    let style = Text::new(FaceId::Flight, LABEL_HEIGHT, TAPE_FIGURE).right();
     for marks in scales.of(Scale::Altitude, Mark::Label) {
         for value in marks.between(view[0], view[1]) {
-            let at = pt(1452.0, height(altitude, value));
+            let at = pt(LABELS, height(altitude, value));
             canvas.text(at, style, &format!("{value}"));
         }
     }
@@ -140,14 +149,15 @@ fn number(canvas: &mut Canvas<'_>, altitude: f64) {
     }
 }
 
-/// The box with the altimeter setting. Its unit has smaller letters. Assumed: one that is not known has
-/// dashes, as a selected altitude has in 02537-03a#fig-2-62.
+/// The box with the altimeter setting, which stands in its middle: 02537-03a#fig-2-12 and #fig-2-59. Its
+/// unit has smaller letters. Assumed: one that is not known has dashes, as a selected altitude has in
+/// #fig-2-62.
 fn setting(canvas: &mut Canvas<'_>, setting: Option<Setting>) {
     canvas.polygon(&plate(SETTING, Outer::Right, [false, true]), BLACK);
     let words = setting.map_or_else(|| "----".to_owned(), |setting| setting.to_string());
     let large = Text::new(FaceId::Flight, 21.7, CYAN);
     let unit = words.find(char::is_alphabetic).filter(|unit| *unit > 0);
-    let at = pt(1387.5, 686.0);
+    let at = pt(SETTING.centre().x, 686.0);
     match unit.and_then(|unit| words.split_at_checked(unit)) {
         Some((figures, unit)) => {
             canvas.runs(
