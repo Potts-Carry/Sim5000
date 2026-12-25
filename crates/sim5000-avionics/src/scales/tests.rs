@@ -69,6 +69,14 @@ fn a_line_that_cannot_be_drawn_is_refused_by_its_number() {
             ScalesError::NoEnds { line: 3 },
         ),
         (
+            "altitude\tft\tminor\t20\t-80\t-40",
+            ScalesError::NoEnds { line: 3 },
+        ),
+        (
+            "altitude\tft\tminor\t20\t-40\t0",
+            ScalesError::NoEnds { line: 3 },
+        ),
+        (
             "altitude\tft\tmajor\t50\t-\t-",
             ScalesError::OutOfOrder { line: 3 },
         ),

@@ -37,10 +37,7 @@ const STEP: f32 = 50.0;
 /// Draws the scale with the pointer for `rate` in feet a minute, or what stands in its place.
 pub(super) fn draw(canvas: &mut Canvas<'_>, scales: &Scales, rate: Option<f64>) {
     canvas.layer(LayerId::Tapes);
-    let end = scales
-        .of(Scale::VerticalSpeed, Mark::Major)
-        .find_map(|marks| marks.to);
-    let end = end.unwrap_or_default();
+    let end = scales.vertical_speed_end;
     let Some(rate) = rate.map(|rate| rate as f32) else {
         without(canvas, scales, end);
         return;

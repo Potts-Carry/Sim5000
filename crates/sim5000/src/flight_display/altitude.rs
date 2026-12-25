@@ -87,10 +87,7 @@ fn height(altitude: f32, value: f32) -> f32 {
 }
 
 fn scale(canvas: &mut Canvas<'_>, scales: &Scales, altitude: f32) {
-    let half = scales
-        .of(Scale::Altitude, Mark::View)
-        .map(|view| view.every / 2.0);
-    let half = half.fold(0.0, f32::max);
+    let half = scales.altitude_view / 2.0;
     let view = [altitude - half, altitude + half];
     ticks(canvas, scales, altitude, view, WHITE);
     let style = Text::new(FaceId::Flight, LABEL_HEIGHT, TAPE_FIGURE).right();

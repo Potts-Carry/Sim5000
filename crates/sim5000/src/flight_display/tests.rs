@@ -91,3 +91,18 @@ fn an_instrument_that_cannot_be_drawn_is_crossed_out_and_takes_no_other_away() {
         assert_eq!([down, up], [&[field[0], field[2]], &[field[1], field[3]]]);
     }
 }
+
+#[test]
+fn a_table_without_a_line_that_is_drawn_by_makes_no_display() {
+    let all: Vec<_> = scales().unwrap().collect::<Result<_, _>>().unwrap();
+    assert!(Scales::new(all.clone()).is_ok());
+    // The map in the compass is not drawn yet.
+    let drawn = |marks: &&Marks<'_>| marks.scale != Scale::MapCompassEdge;
+    for gone in all.iter().filter(drawn) {
+        let (scale, mark) = (gone.scale, gone.mark);
+        let mut rest = all.clone();
+        rest.retain(|marks| (marks.scale, marks.mark) != (scale, mark));
+        let error = Scales::new(rest).map(drop);
+        assert_eq!(error, Err(DisplayError::NoMarks { scale, mark }));
+    }
+}

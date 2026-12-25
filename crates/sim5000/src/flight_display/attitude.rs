@@ -165,10 +165,7 @@ fn pitch_scale(canvas: &mut Canvas<'_>, scales: &Scales, pitch: f32) {
 /// The arc with its ticks and the triangle at zero, which stand still.
 fn roll_scale(canvas: &mut Canvas<'_>, scales: &Scales, colour: Rgba8) {
     canvas.layer(LayerId::Attitude);
-    let end = scales
-        .of(Scale::Roll, Mark::Major)
-        .find_map(|marks| marks.to);
-    let end = end.unwrap_or_default();
+    let end = scales.roll_end;
     let sweep = [-end.to_radians(), 2.0 * end.to_radians()];
     canvas.arc(NOSE, ROLL, sweep, LINE, colour);
     scales.ticks(Scale::Roll, [-end, end], |value, mark| {
