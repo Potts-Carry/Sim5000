@@ -144,7 +144,8 @@ pub enum ScalesError {
         /// Where.
         line: usize,
     },
-    /// Ends that are no numbers, stand the wrong way round, or have no mark themselves.
+    /// Ends that are no numbers, stand the wrong way round, or have no mark themselves, or an upper one that
+    /// is not above zero.
     NoEnds {
         /// Where.
         line: usize,
@@ -211,11 +212,9 @@ fn read(text: &str) -> Result<impl Iterator<Item = Result<Marks<'_>, ScalesError
             from: end(from)?,
             to: end(to)?,
         };
-        if marks
-            .from
-            .zip(marks.to)
-            .is_some_and(|(from, to)| from >= to)
-        {
+        // Some scales are drawn as far below zero as above it, so the upper end has to be above.
+        let least = marks.from.unwrap_or(0.0).max(0.0);
+        if marks.to.is_some_and(|to| to <= least) {
             return Err(ScalesError::NoEnds { line });
         }
         if last.is_some_and(|last| !follows(&last, &marks)) {

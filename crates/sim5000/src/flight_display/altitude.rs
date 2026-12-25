@@ -41,10 +41,15 @@ const SHORT: f32 = 1344.0;
 /// Feet for a step of the last two figures.
 const STEP: f64 = 20.0;
 
+/// The greatest altitude, above or below zero, for which the pointer has figures.
+const GREATEST: f64 = 99_980.0;
+
 /// Draws the altitude, or what stands in its place, and the altimeter setting.
 pub(super) fn draw(canvas: &mut Canvas<'_>, scales: &Scales, flight: &Flight) {
     canvas.layer(LayerId::Tapes);
-    if let Some(altitude) = flight.altitude_ft.valid() {
+    // Beyond this the first figure would be missing, and what is left would look like an altitude.
+    let altitude = flight.altitude_ft.valid();
+    if let Some(altitude) = altitude.filter(|altitude| altitude.abs() <= GREATEST) {
         film(canvas, &plate(TAPE, Outer::Right, [true, false]));
         canvas.clipped(TAPE, |canvas| scale(canvas, scales, altitude as f32));
         number(canvas, altitude);
@@ -87,10 +92,7 @@ fn height(altitude: f32, value: f32) -> f32 {
 }
 
 fn scale(canvas: &mut Canvas<'_>, scales: &Scales, altitude: f32) {
-    let half = scales
-        .of(Scale::Altitude, Mark::View)
-        .map(|view| view.every / 2.0);
-    let half = half.fold(0.0, f32::max);
+    let half = scales.altitude_view / 2.0;
     let view = [altitude - half, altitude + half];
     ticks(canvas, scales, altitude, view, WHITE);
     let style = Text::new(FaceId::Flight, LABEL_HEIGHT, TAPE_FIGURE).right();
