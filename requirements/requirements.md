@@ -34,7 +34,7 @@ Not yet here from chapter 2:
 - marker beacons, the warning for a low altitude, differences between sensors, reversion of sensors, dead reckoning, and what goes at an unusual attitude
 - when the deviation scale of the flight plan changes between phases of flight and on an approach, and when the source changes by itself
 
-The boxes in the pictures of the flight display that belong to radios, autopilot and flight plan come with those chapters. The pictures of chapter 2 show Full Mode. Figures 1-16 and 6-109 show where the instruments are in Split Mode; no row says it yet.
+The boxes in the pictures of the flight display that belong to radios, autopilot and flight plan come with those chapters. The pictures of chapter 2 show Full Mode. Split Mode is in figures 1-16 and 6-109, and no text says where its instruments are: PFD-132 to PFD-135 are measured there.
 
 Of the other chapters only the places that the rows cite have been read: in the third the display of the crew alerts and the reversion, and the page of figure 6-111.
 
@@ -59,6 +59,7 @@ Where the original is not at one with itself, or leaves something open:
 - Figure 2-34 says that the second VOR is chosen and shows `LOC2`.
 - Same source on both flight displays: chapter 2 turns its name amber, chapter 4 the deviation as well. PFD-096 takes both.
 - Airport signs get their identifier at about 9 nautical miles in the tables of softkeys and at about 8 in chapter 2. SYS-255 follows the tables.
+- Lower edge of Split Mode: figure 6-109 has `UTC` above `TMR`, no `ISA`, and `DIS` and `ETE` beside the compass; figure 1-16 has it as in Full Mode and the leg of the flight plan in a box below the altimeter. PFD-135 follows figure 1-16.
 - Figure 6-109 has `CAS Up` and `CAS Dn`, subdued, at places 6 and 7 of the top level in Split Mode. Figure 1-5 has nothing there, and SYS-028 follows it.
 - X in place of the heading: figure 2-29 has it in red, the first chapter calls it amber for a failed magnetometer. PFD-075 follows the picture.
 - Two fields of `Avionics Settings` have other names in the steps than in the pictures: PFD-011 and PFD-072 follow figures 2-10 and 2-26.
@@ -302,7 +303,7 @@ Where the original is not at one with itself, or leaves something open:
 | id | source | requirement | gear | basis | level |
 |---|---|---|---|---|---|
 | SYS-180 | 02537-03a#s1-3-normal-operation | Full Mode of a flight display: the instruments and their softkeys have the whole screen. | std | sourced | high |
-| SYS-181 | 02537-03a#s1-3-normal-operation, 02537-03a#fig-1-16 | Split Mode of a flight display: the instruments are narrower and one pane stands on the outer side, at the left on the left display and at the right on the right one. | std | sourced | high |
+| SYS-181 | 02537-03a#s1-3-normal-operation, 02537-03a#fig-1-16 | Split Mode of a flight display: the part with the instruments is narrower and one pane stands on the outer side, at the left on the left display and at the right on the right one. | std | sourced | high |
 | SYS-182 | 02537-03a#s1-3-normal-operation | The pedestal has a display format knob for each flight display, which switches it between Full Mode and Split Mode. | std | sourced | high |
 | SYS-183 | 02537-03a#s1-3-normal-operation | The engine indications are at the left of the multi-function display, the panes at the right of them. | std | sourced | high |
 | SYS-184 | 02537-03a#s1-3-normal-operation | Full Mode and Half Mode of the multi-function display are chosen on either touchscreen controller. | std | sourced | medium |
@@ -429,6 +430,10 @@ Where the original is not at one with itself, or leaves something open:
 | PFD-002 | 02537-03a#fig-2-1 | Full Mode, lower edge above the softkeys: at the left 'TAS' with 'GS' below it; at the right 'TMR' with 'UTC' below it, and 'ISA' left of 'UTC'. | std | sourced | medium |
 | PFD-003 | 02537-03a#fig-2-1, 02537-03a#s2 | 'TAS' is the true airspeed and 'GS' the ground speed, both in knots ('226KT', '225KT'). | std | sourced | high |
 | PFD-004 | 02537-03a#fig-2-1, 02537-03a#s2, 02537-03a#s2-5-unusual-attitudes | 'ISA' is the difference between the outside temperature and that of the standard atmosphere, in degrees Celsius with its sign ('+0°C'). | std | sourced | medium |
+| PFD-132 | 02537-03a#fig-6-109, 02537-03a#fig-1-16 | Split Mode: the pane has 39 % of the width of the display, the part with the flight instruments the rest. | std | derived | medium |
+| PFD-133 | 02537-03a#s1-3-normal-operation, 02537-03a#fig-6-109, 02537-03a#fig-1-21 | Split Mode: the instruments have the size and the height above the lower edge that they have in Full Mode, and move sideways together. From airspeed to vertical speed they take 57 % of the width of the display, the compass 27 %. | std | derived | medium |
+| PFD-134 | 02537-03a#fig-6-109, 02537-03a#fig-1-16 | Split Mode: attitude and compass have their middle at 46 % of the width of the part with the flight instruments, from its left edge. This holds for both flight displays: the right one is no mirror image of the left one. | std | derived | medium |
+| PFD-135 | 02537-03a#fig-1-16, 02537-03a#fig-6-109 | Split Mode, lower edge above the softkeys: 'TAS' with 'GS' below it at the left, 'TMR' with 'UTC' below it at the right, and 'ISA' left of 'UTC', as in Full Mode. | std | derived | medium |
 
 ### Attitude
 

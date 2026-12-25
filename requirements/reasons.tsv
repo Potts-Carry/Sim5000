@@ -19,6 +19,10 @@ PFD-115	the original gives the conditions twice; the second time only the power 
 PFD-119	the text lists the frequency before the distance, the picture has it after; the picture has 'DME1' and an 'H' after the frequency in place of a tuning mode; the row takes the order from the picture and the rest from the text
 PFD-123	the original shows the choice without a mark; that it goes with the radio altimeter follows from the section that has the altimeter as an option
 PFD-124	only two pictures show it, one well above and one below that height; whether it is white in between, as a minimum by pressure is, is not said
+PFD-132	measured in figure 6-109; the small figure 1-16 agrees for both flight displays; no text gives it
+PFD-133	measured in figures 1-21, 2-2 and 6-109, which agree within one per cent; the text says only that the flight display gets condensed
+PFD-134	measured in figure 6-109 and for both flight displays in the small figure 1-16; no text gives it
+PFD-135	figure 1-16 has it so, as far as so small a picture can be read; figure 6-109 has 'UTC' above 'TMR' and no 'ISA'; the row follows the one that agrees with Full Mode
 SYS-008	the list of units names two without calling them an option and their own section calls them optional; that this deck has them follows the list
 SYS-020	the guide only excepts them from the labels that change; that they act at once follows from their descriptions
 SYS-069	the original has the unit for it as an option; that this deck has it as standard is our choice
