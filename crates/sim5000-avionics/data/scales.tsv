@@ -1,0 +1,36 @@
+# The marks on the scales of the flight instruments.
+# rows: the requirements that say it. mark: `label` is a figure, `major` and `minor` are ticks, `view` is
+# how much of a moving tape is in view at a time. every: from one mark to the next, counted from zero; for
+# `view` the whole. from, to: between which values, both with it; `-`: no end is given.
+# Where marks fall together only the greater one is drawn. Pitch, roll, turn, the marks around the
+# compass and vertical speed have no mark at zero from here: the horizon, the triangle of the roll scale,
+# the lubber line and the notch for the pointer of the vertical speed stand there. Altitude and compass
+# have one like any other.
+# How figures are printed: on the compass in tens, with letters for the four cardinal points; for the
+# vertical speed in thousands; for pitch and vertical speed without a sign below zero.
+# Airspeed has no minor ticks. turn: the change of heading in six seconds. compass edge: the marks around
+# the compass, which do not turn with it, from its top; map compass edge: the triangles there when the map
+# is in the compass. The dots of the course deviation are not here.
+rows	scale	unit	mark	every	from	to
+PFD-012 PFD-013	airspeed	kt	label	10	40	-
+PFD-012 PFD-013	airspeed	kt	major	10	40	-
+PFD-013	airspeed	kt	view	80	40	-
+PFD-037	altitude	ft	label	500	-	-
+PFD-037	altitude	ft	major	500	-	-
+PFD-037	altitude	ft	minor	100	-	-
+PFD-038	altitude	ft	view	1100	-	-
+PFD-059	vertical speed	ft/min	label	2000	-6000	6000
+PFD-059	vertical speed	ft/min	major	2000	-6000	6000
+PFD-059	vertical speed	ft/min	minor	1000	-6000	6000
+PFD-006	pitch	deg	label	5	-	-
+PFD-006	pitch	deg	major	5	-	-
+PFD-007	pitch	deg	minor	2.5	-20	20
+PFD-008	roll	deg	major	30	-60	60
+PFD-008	roll	deg	minor	45	-45	45
+PFD-008	roll	deg	minor	10	-20	20
+PFD-062	compass	deg	label	30	-	-
+PFD-063	compass	deg	major	10	-	-
+PFD-063	compass	deg	minor	5	-	-
+PFD-079	turn	deg	major	9	-18	18
+PFD-129	compass edge	deg	major	45	-135	135
+PFD-129	map compass edge	deg	major	45	-90	90

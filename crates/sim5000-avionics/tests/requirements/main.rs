@@ -10,6 +10,8 @@ mod options;
 #[cfg(test)]
 mod read;
 #[cfg(test)]
+mod scales;
+#[cfg(test)]
 mod screens;
 #[cfg(test)]
 mod softkeys;
