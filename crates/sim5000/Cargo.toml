@@ -14,3 +14,7 @@ workspace = true
 [dependencies]
 sim-glass = { workspace = true }
 sim5000-avionics = { path = "../sim5000-avionics" }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+indicate-instrument-scene = { workspace = true }

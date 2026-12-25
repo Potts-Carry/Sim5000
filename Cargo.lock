@@ -132,8 +132,10 @@ dependencies = [
 name = "sim5000"
 version = "0.1.0"
 dependencies = [
+ "indicate-instrument-scene",
  "sim-glass",
  "sim5000-avionics",
+ "thiserror",
 ]
 
 [[package]]
