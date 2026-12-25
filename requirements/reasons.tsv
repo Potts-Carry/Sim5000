@@ -2,6 +2,18 @@
 row	why
 SYS-008	the list of units names two without calling them an option and their own section calls them optional; that this deck has them follows the list
 SYS-020	the guide only excepts them from the labels that change; that they act at once follows from their descriptions
-SYS-068	the table shows both buttons beside one text about the next task and the completion; which of the two completes is our reading
+SYS-069	the original has the unit for it as an option; that this deck has it as standard is our choice
 SYS-083	the text describes the tabs and the picture places them at the left; that they stand at one side on every screen is an inference
-SYS-136	the picture shows all eight; that a button goes with its equipment is inferred from the note that screens depend on the options
+SYS-101	the original shows all sixteen but has the units for 'ATC Datalink' as an option; that this deck has the button as standard is our choice
+SYS-114	the original has the unit for it as an option; that this deck has it as standard is our choice
+SYS-136	the picture shows all eight; that a button goes with its equipment is inferred from the note that screens depend on the options; the units for 'ATC Settings' are an option in the original, and that this deck has the button as standard is our choice
+SYS-140	the original has the buttons for takeoff and landing data only if one of two functions is installed; that this deck has them as standard is our choice
+SYS-187	one picture shows the multi-function display, the other a flight display without saying which; that both flight displays look alike is an inference
+SYS-224	the table says of some that they add and remove, of the others only that they enable or show; that all of these have the bar for on and off follows from the three kinds of softkeys
+SYS-243	as in Full Mode; the table prints for the metres the text of the softkey above it, so its meaning is taken from the table of Full Mode
+SYS-260	the table gives what the window goes through; that the label has the same words follows from the description of softkeys with several choices
+SYS-261	as in Full Mode
+SYS-292	the table prints these softkeys on the level of the softkey that by its own text leads to them; the steps for the gyro in chapter 2 press that softkey first
+SYS-295	the table prints these softkeys on the level of the softkey that by its own text leads to them; the steps for the gyro in chapter 2 press that softkey first
+SYS-303	chapter 2 gives these choices without naming a mode; the table of Split Mode has others and the table of Full Mode none, so they are taken for Full Mode
+SYS-304	as for the choices of the same softkey

@@ -125,6 +125,9 @@ const fn multi_function(mode: Mode, panes: &'static [Place]) -> Screen {
 }
 
 /// Any display in reversion.
+///
+/// The original shows it for the multi-function display and for one flight display, without saying
+/// which. That the other flight display has the same places is derived.
 const fn reversion(display: Display) -> Screen {
     Screen {
         rows: &["SYS-186", "SYS-187"],

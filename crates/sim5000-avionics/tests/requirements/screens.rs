@@ -118,3 +118,16 @@ fn every_display_in_reversion_shows_instruments_engines_and_one_pane() {
         assert_eq!(screen.panes.len(), 1);
     }
 }
+
+/// [3: SYS-187]
+#[test]
+fn the_pane_in_reversion_is_below_the_engine_indications() {
+    let text = says("SYS-187");
+    assert!(text.contains("the instruments are at the right"));
+    assert!(text.contains("at the upper left and the pane below them"));
+    for display in Display::ALL {
+        let screen = shown(display, Mode::Reversion);
+        assert_eq!(screen.instruments, Some(Instruments::Narrow));
+        assert_eq!(screen.panes, [Place::BelowEngines], "{display:?}");
+    }
+}

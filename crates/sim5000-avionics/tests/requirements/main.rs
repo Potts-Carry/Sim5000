@@ -10,4 +10,6 @@ mod read;
 #[cfg(test)]
 mod screens;
 #[cfg(test)]
+mod softkeys;
+#[cfg(test)]
 mod words;
