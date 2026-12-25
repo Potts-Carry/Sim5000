@@ -18,3 +18,26 @@ fn it_asks_for_no_map() {
     let frame = FlightDisplay::new().unwrap().frame(&Flight::UNKNOWN);
     assert_eq!(frame.unwrap().maps().count(), 0);
 }
+
+#[test]
+fn a_picture_with_everything_in_it_has_room_in_every_attitude() {
+    use crate::seen::is;
+    let mut display = FlightDisplay::new().unwrap();
+    for step in 0..=36 {
+        let part = f64::from(step);
+        let flight = Flight {
+            pitch_deg: is(part * 5.0 - 90.0),
+            bank_deg: is(part * 10.0 - 180.0),
+            side_force_g: is(part / 20.0 - 0.9),
+            airspeed_kt: is(part * 12.3),
+            mach: is(part / 36.0),
+            altitude_ft: is(part * 1_517.0 - 1_990.0),
+            vertical_speed_fpm: is(part * 500.0 - 9_000.0),
+            heading_deg: is(part * 10.0),
+            track_deg: is(360.0 - part * 10.0),
+            turn_rate_deg_s: is(part / 3.0 - 6.0),
+            ..Flight::UNKNOWN
+        };
+        assert!(display.frame(&flight).is_ok(), "{step}");
+    }
+}
