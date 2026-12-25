@@ -17,6 +17,8 @@ The two tables of softkeys say which level a softkey stands on, and in which ord
 
 Some softkeys and choices are without the mark of an option although a device behind them is one. `Data Link Settings`, `Data Link`, `Weather Legend` and `METAR` serve every supplier of weather, each of which is a different option, and a row can name one device only. The names of the suppliers and `ADF` are choices of a softkey that is always there. For none of them does the original say that it is missing without its device.
 
+The gyro mode of the heading (SYS-291 to 300) is an option in the original. This deck has it as standard, so these rows are `assumed`.
+
 Not yet here from the same places:
 
 - the units behind the displays: audio, radios, sensors, servos, radar, data links
@@ -307,6 +309,9 @@ Where the original is not at one with itself, or leaves something open:
 | SYS-222 | 02537-03a#tab-1-1 | Full Mode, level of 'WX Radar Controls': 'Mode', 'Display', 'Tilt Down', 'Tilt Up', 'Gain -', 'Gain +', 'Features'. | std | sourced | medium |
 | SYS-223 | 02537-03a#tab-1-1 | Full Mode, level of 'Features': 'Altitude COMP Tilt', 'Stabilizer'. | std | sourced | medium |
 | SYS-224 | 02537-03a#tab-1-1, 02537-03a#s1-2-pfd-controls | Full Mode, softkeys for on and off: 'Weather Legend', 'Traffic', 'METAR', 'Synthetic Terrain', 'Horizon Heading', 'Airport Signs', 'FPM Enable', 'SVS Traffic', 'Meters', 'Altitude COMP Tilt', 'Stabilizer'. | std | derived | medium |
+| SYS-291 | 02537-03a#tab-1-1, 02537-03a#s2-5-directional-gyro-dg-modes | Full Mode, level of 'Sensors', before 'ATT/HDG Settings': 'HDG Mode'. | std | assumed | medium |
+| SYS-292 | 02537-03a#tab-1-1, 02537-03a#s2-5-directional-gyro-dg-modes | Full Mode, level of 'HDG Mode': 'DG', 'HDG-', 'HDG+', 'Sync To'. | std | assumed | medium |
+| SYS-293 | 02537-03a#tab-1-1 | Full Mode, level of 'Sync To': 'HDG Sync', 'TRK Sync'. | std | assumed | medium |
 
 ### Levels of softkeys, Split Mode
 
@@ -331,6 +336,9 @@ Where the original is not at one with itself, or leaves something open:
 | SYS-241 | 02537-03a#tab-1-3 | Split Mode, level of 'More': 'METAR', 'Detail', 'Weather Legend', 'Traffic'. | std | sourced | medium |
 | SYS-242 | 02537-03a#tab-1-3 | Split Mode: without the map in the compass, 'Map Range -', 'Map Range +' and 'Map Overlays' cannot be used. | std | sourced | medium |
 | SYS-243 | 02537-03a#tab-1-3, 02537-03a#s1-2-pfd-controls | Split Mode, softkeys for on and off: 'Airport Signs', 'SVS Traffic', 'Synthetic Terrain', 'Horizon Heading', 'FPM Enable', 'Meters', 'Altitude COMP Tilt', 'Stabilizer', 'METAR', 'Weather Legend', 'Traffic'. | std | derived | medium |
+| SYS-294 | 02537-03a#tab-1-3, 02537-03a#s2-5-directional-gyro-dg-modes | Split Mode, level of 'Sensors', before 'ATT/HDG Settings': 'HDG Mode'. | std | assumed | medium |
+| SYS-295 | 02537-03a#tab-1-3, 02537-03a#s2-5-directional-gyro-dg-modes | Split Mode, level of 'HDG Mode': 'DG', 'HDG-', 'HDG+', 'Sync To'. | std | assumed | medium |
+| SYS-296 | 02537-03a#tab-1-3 | Split Mode, level of 'Sync To': 'HDG Sync', 'TRK Sync'. | std | assumed | medium |
 
 ### What the softkeys of the lower levels do
 
@@ -366,6 +374,10 @@ Where the original is not at one with itself, or leaves something open:
 | SYS-271 | 02537-03a#tab-1-1, 02537-03a#tab-1-3 | 'Altitude COMP Tilt' lets the tilt of the antenna follow the altitude; 'Stabilizer' holds the antenna steady. | std | sourced | medium |
 | SYS-303 | 02537-03a#s2-2-flight-path-angle-reference, 02537-03a#tab-1-1 | Full Mode, 'FPA' chooses when the reference line is there and who sets its angle: 'Off', 'Manual', 'Auto'. | std | derived | medium |
 | SYS-304 | 02537-03a#s2-2-flight-path-angle-reference | Full Mode: a press on '-1', '-0.1', '+0.1' or '+1' brings 'FPA' to 'Manual'. | std | derived | medium |
+| SYS-297 | 02537-03a#tab-1-1 | Full Mode, 'DG' chooses whether the heading follows the magnetometer: 'Sync', 'Free'. | std | assumed | high |
+| SYS-298 | 02537-03a#tab-1-3 | Split Mode, 'DG' chooses whether the heading follows the magnetometer: 'Slave', 'Free'. | std | assumed | high |
+| SYS-299 | 02537-03a#tab-1-1, 02537-03a#tab-1-3, 02537-03a#s2-5-directional-gyro-dg-modes | 'HDG-' turns the heading to the left and 'HDG+' to the right, but only while 'DG' is at 'Free'. | std | assumed | medium |
+| SYS-300 | 02537-03a#tab-1-1, 02537-03a#tab-1-3 | 'HDG Sync' makes the heading equal to the selected one, 'TRK Sync' to the present track. | std | assumed | medium |
 
 ### Power-on and alignment
 
@@ -389,21 +401,6 @@ Where the original is not at one with itself, or leaves something open:
 | id | source | requirement | gear | basis | level |
 |---|---|---|---|---|---|
 | SYS-194 | 02537-03a#s1-2-setup-screen | 'ADS-B Status' leads to the state of ADS-B reception. | opt: ADS-B reception | sourced | low |
-
-### Attitude and heading unit with gyro mode
-
-| id | source | requirement | gear | basis | level |
-|---|---|---|---|---|---|
-| SYS-291 | 02537-03a#tab-1-1, 02537-03a#s2-5-directional-gyro-dg-modes | Full Mode, level of 'Sensors', before 'ATT/HDG Settings': 'HDG Mode'. | opt: attitude and heading unit with gyro mode | sourced | medium |
-| SYS-292 | 02537-03a#tab-1-1, 02537-03a#s2-5-directional-gyro-dg-modes | Full Mode, level of 'HDG Mode': 'DG', 'HDG-', 'HDG+', 'Sync To'. | opt: attitude and heading unit with gyro mode | derived | medium |
-| SYS-293 | 02537-03a#tab-1-1 | Full Mode, level of 'Sync To': 'HDG Sync', 'TRK Sync'. | opt: attitude and heading unit with gyro mode | sourced | medium |
-| SYS-294 | 02537-03a#tab-1-3, 02537-03a#s2-5-directional-gyro-dg-modes | Split Mode, level of 'Sensors', before 'ATT/HDG Settings': 'HDG Mode'. | opt: attitude and heading unit with gyro mode | sourced | medium |
-| SYS-295 | 02537-03a#tab-1-3, 02537-03a#s2-5-directional-gyro-dg-modes | Split Mode, level of 'HDG Mode': 'DG', 'HDG-', 'HDG+', 'Sync To'. | opt: attitude and heading unit with gyro mode | derived | medium |
-| SYS-296 | 02537-03a#tab-1-3 | Split Mode, level of 'Sync To': 'HDG Sync', 'TRK Sync'. | opt: attitude and heading unit with gyro mode | sourced | medium |
-| SYS-297 | 02537-03a#tab-1-1 | Full Mode, 'DG' chooses whether the heading follows the magnetometer: 'Sync', 'Free'. | opt: attitude and heading unit with gyro mode | sourced | high |
-| SYS-298 | 02537-03a#tab-1-3 | Split Mode, 'DG' chooses whether the heading follows the magnetometer: 'Slave', 'Free'. | opt: attitude and heading unit with gyro mode | sourced | high |
-| SYS-299 | 02537-03a#tab-1-1, 02537-03a#tab-1-3, 02537-03a#s2-5-directional-gyro-dg-modes | 'HDG-' turns the heading to the left and 'HDG+' to the right, but only while 'DG' is at 'Free'. | opt: attitude and heading unit with gyro mode | sourced | medium |
-| SYS-300 | 02537-03a#tab-1-1, 02537-03a#tab-1-3 | 'HDG Sync' makes the heading equal to the selected one, 'TRK Sync' to the present track. | opt: attitude and heading unit with gyro mode | sourced | medium |
 
 ### Company data link
 
