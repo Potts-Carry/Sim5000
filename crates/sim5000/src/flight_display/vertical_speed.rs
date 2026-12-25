@@ -6,9 +6,10 @@
 //! Places and sizes are derived: measured in 02537-03a#fig-2-17, #fig-2-59 and #fig-2-62, to about a
 //! unit. What is assumed says so.
 
-use sim_glass::{Canvas, FaceId, LayerId, Text, polar, pt};
+use sim_glass::{Canvas, FaceId, LayerId, Rect, Rgba8, Text, polar, pt};
 use sim5000_avionics::scales::{Mark, Scale};
 
+use super::missing::Missing;
 use super::tape::film;
 use super::{MIDDLE, Scales};
 use crate::colours::{BLACK, TAPE_FIGURE, WHITE};
@@ -31,9 +32,69 @@ const FIGURES_ABOVE: f32 = 100.0;
 /// 02537-03a#fig-2-2, '950' in #fig-7-18 and '-800' in #fig-2-14; no text names a step.
 const STEP: f32 = 50.0;
 
-/// Draws the scale, and the pointer for a known `rate` in feet a minute.
+/// Draws the scale with the pointer for `rate` in feet a minute, or what stands in its place.
 pub(super) fn draw(canvas: &mut Canvas<'_>, scales: &Scales, rate: Option<f64>) {
     canvas.layer(LayerId::Tapes);
+    let end = scales
+        .of(Scale::VerticalSpeed, Mark::Major)
+        .find_map(|marks| marks.to);
+    let end = end.unwrap_or_default();
+    let Some(rate) = rate.map(|rate| rate as f32) else {
+        without(canvas, scales, end);
+        return;
+    };
+    ground(canvas);
+    ticks(canvas, scales, end, WHITE);
+    let style = Text::new(FaceId::Flight, 21.7, TAPE_FIGURE);
+    for marks in scales.of(Scale::VerticalSpeed, Mark::Label) {
+        for rate in marks.between(-end, end).filter(|rate| *rate != 0.0) {
+            let thousands = format!("{}", rate.abs() / 1_000.0);
+            canvas.text(pt(1521.0, height(rate)), style, &thousands);
+        }
+    }
+    // The pointer lies over it: 02537-03a#fig-2-2.
+    zero(canvas, WHITE);
+    pointer(canvas, rate, height(rate.clamp(-end, end)));
+}
+
+/// The crossed-out scale. The mark at zero stands in it, but no pointer.
+fn without(canvas: &mut Canvas<'_>, scales: &Scales, end: f32) {
+    let field = Rect::new(LEFT, 179.5, RIGHT - LEFT, 461.5);
+    let look = Missing::Amber;
+    look.field(canvas, field);
+    ticks(canvas, scales, end, look.over(WHITE));
+    zero(canvas, look.over(WHITE));
+    look.cross(canvas, field);
+}
+
+/// The mark at zero, which stays there while the pointer moves.
+fn zero(canvas: &mut Canvas<'_>, colour: Rgba8) {
+    let tip = pt(1479.0, MIDDLE);
+    for side in [-17.0, 17.0] {
+        canvas.line(tip, pt(1509.0, MIDDLE + side), ZERO, colour);
+    }
+}
+
+/// Where `rate` stands.
+fn height(rate: f32) -> f32 {
+    MIDDLE - rate * RATE
+}
+
+fn ticks(canvas: &mut Canvas<'_>, scales: &Scales, end: f32, colour: Rgba8) {
+    scales.ticks(Scale::VerticalSpeed, [-end, end], |rate, mark| {
+        // Zero has the notch.
+        if rate != 0.0 {
+            let (right, y) = (
+                if mark == Mark::Major { 1502.0 } else { 1495.0 },
+                height(rate),
+            );
+            canvas.line(pt(1480.0, y), pt(right, y), LINE, colour);
+        }
+    });
+}
+
+/// The film under the scale.
+fn ground(canvas: &mut Canvas<'_>) {
     let corner = |y: f32, from: f32| {
         [0.0, 0.25, 0.5, 0.75, 1.0].map(|step| {
             polar(
@@ -50,39 +111,6 @@ pub(super) fn draw(canvas: &mut Canvas<'_>, scales: &Scales, rate: Option<f64>) 
     outline.extend(corner(626.0, 1.0));
     outline.push(pt(LEFT, 641.0));
     film(canvas, &outline);
-
-    let y = |rate: f32| MIDDLE - rate * RATE;
-    let end = scales
-        .of(Scale::VerticalSpeed, Mark::Major)
-        .find_map(|marks| marks.to);
-    let end = end.unwrap_or_default();
-    scales.ticks(Scale::VerticalSpeed, [-end, end], |rate, mark| {
-        // Zero has the notch.
-        if rate != 0.0 {
-            let right = if mark == Mark::Major { 1502.0 } else { 1495.0 };
-            canvas.line(pt(1480.0, y(rate)), pt(right, y(rate)), LINE, WHITE);
-        }
-    });
-    let style = Text::new(FaceId::Flight, 21.7, TAPE_FIGURE);
-    for marks in scales.of(Scale::VerticalSpeed, Mark::Label) {
-        for rate in marks.between(-end, end).filter(|rate| *rate != 0.0) {
-            let thousands = format!("{}", rate.abs() / 1_000.0);
-            canvas.text(pt(1521.0, y(rate)), style, &thousands);
-        }
-    }
-    // The pointer lies over it: 02537-03a#fig-2-2.
-    zero(canvas);
-    if let Some(rate) = rate {
-        pointer(canvas, rate as f32, y((rate as f32).clamp(-end, end)));
-    }
-}
-
-/// The mark at zero, which stays there while the pointer moves.
-fn zero(canvas: &mut Canvas<'_>) {
-    let tip = pt(1479.0, MIDDLE);
-    for side in [-17.0, 17.0] {
-        canvas.line(tip, pt(1509.0, MIDDLE + side), ZERO, WHITE);
-    }
 }
 
 fn pointer(canvas: &mut Canvas<'_>, rate: f32, y: f32) {

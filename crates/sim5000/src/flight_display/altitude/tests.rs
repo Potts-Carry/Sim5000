@@ -137,7 +137,11 @@ fn the_altimeter_setting_stands_in_cyan_below_the_tape() {
 fn without_an_altitude_there_is_no_figure_but_that_of_the_setting() {
     let seen = seen(&Flight::UNKNOWN);
     let letters = |one: &&Seen| matches!(one.shape, Shape::Text(..)) && one.colour != TAPE_FIGURE;
-    assert!(seen.iter().filter(letters).all(|one| one.colour == CYAN));
+    assert!(
+        seen.iter()
+            .filter(letters)
+            .all(|one| [CYAN, BLACK].contains(&one.colour))
+    );
     assert!(figures(&seen).is_empty());
 }
 

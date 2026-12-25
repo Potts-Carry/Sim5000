@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Fang Luo
+use sim5000_avionics::reading::Reading;
+
 use super::*;
+use crate::colours::RED;
 use crate::seen::{At, Seen, Shape, areas, is, lines, near, seen, texts};
 
 fn at(heading: f64) -> Flight {
@@ -238,18 +241,110 @@ fn turn_and_lubber(seen: &[Seen]) -> usize {
     ticks(seen, 3.4, [219.0, 243.0]).len() + ticks(seen, 3.4, [219.0, 236.0]).len() + triangles
 }
 
+/// The text `name` in this colour, which has to be there once, and its place.
+fn only(seen: &[Seen], colour: Rgba8, name: &str) -> At {
+    let all = texts(seen, colour);
+    let mut found = all.iter().filter(|(text, _)| text == name);
+    let at = found.next().unwrap().1;
+    assert_eq!(found.next(), None);
+    at
+}
+
+/// The other states in which a value is not there.
+const MISSING: [Reading<f64>; 2] = [Reading::NO_DATA, Reading::FAILED];
+
+/// [3: PFD-073]
 #[test]
-fn without_a_heading_the_ticks_stand_still_and_nothing_can_be_read() {
-    let flight = Flight {
-        track_deg: is(10.0),
-        turn_rate_deg_s: is(-5.0),
-        ..Flight::UNKNOWN
-    };
-    let seen = seen(&flight);
-    assert_eq!(turn_and_lubber(&seen), 0);
-    assert!(!seen.iter().any(|one| one.colour == MAGENTA));
-    // The compass is below the tapes, and the box above it has no figures.
-    assert!(texts(&seen, WHITE).is_empty());
-    let still: Vec<f32> = (0..36).map(|one| one as f32 * 10.0).collect();
-    assert!(all_same(&ticks(&seen, 2.4, [194.0, 215.0]), &still));
+fn without_a_heading_the_compass_turns_by_the_track() {
+    for heading_deg in MISSING {
+        let flight = Flight {
+            heading_deg,
+            track_deg: is(78.0),
+            turn_rate_deg_s: is(3.0),
+            ..Flight::UNKNOWN
+        };
+        let seen = seen(&flight);
+        let by_track = |first: f32| {
+            (0..36)
+                .map(|one| one as f32 * 10.0 + first - 78.0)
+                .collect()
+        };
+        let long: Vec<f32> = by_track(0.0);
+        assert!(all_same(&ticks(&seen, 2.4, [194.0, 215.0]), &long));
+        let [trk, number] = ["TRK", "078°"].map(|name| only(&seen, MAGENTA, name));
+        assert!(HEADING.contains(pt(number[0], number[1])) && trk[0] < HEADING.x);
+        assert!(
+            !texts(&seen, WHITE)
+                .iter()
+                .any(|(text, _)| text.ends_with('°'))
+        );
+        assert!(only(&seen, BLACK, "HDG")[0] > HEADING.right());
+        let [(angle, _)] = magenta(&seen, 4)[..] else {
+            panic!()
+        };
+        assert!(same(angle, 0.0));
+        assert_eq!(turn_and_lubber(&seen), 0);
+        assert!(
+            !seen
+                .iter()
+                .any(|one| matches!(one.shape, Shape::Arc(..)) && one.colour == MAGENTA)
+        );
+    }
+}
+
+/// [3: PFD-075, PFD-144]
+#[test]
+fn without_heading_and_track_a_red_cross_lies_in_the_box_and_the_card_has_no_letters() {
+    for (heading_deg, track_deg) in [(MISSING[0], MISSING[1]), (MISSING[1], MISSING[0])] {
+        let flight = Flight {
+            heading_deg,
+            track_deg,
+            turn_rate_deg_s: is(-3.0),
+            ..Flight::UNKNOWN
+        };
+        let seen = seen(&flight);
+        let inside = |[a, b]: &[At; 2]| [a, b].iter().all(|at| HEADING.contains(pt(at[0], at[1])));
+        let cross = lines(&seen, RED, 2.0).into_iter().filter(inside);
+        assert_eq!(cross.count(), 2);
+        assert!(only(&seen, BLACK, "HDG")[0] > HEADING.right());
+        // Nothing can be read: no letter on the card, no figure in the box, no track.
+        assert!(texts(&seen, WHITE).is_empty() && texts(&seen, MAGENTA).is_empty());
+        assert!(magenta(&seen, 4).is_empty() && magenta(&seen, 3).is_empty());
+        assert_eq!(turn_and_lubber(&seen), 0);
+        let still: Vec<f32> = (0..36).map(|one| one as f32 * 10.0).collect();
+        assert!(all_same(&ticks(&seen, 2.4, [194.0, 215.0]), &still));
+        assert_eq!(ticks(&seen, 3.4, [220.0, 242.0]).len(), 6);
+    }
+}
+
+/// [3: PFD-145]
+#[test]
+fn without_a_rate_of_turn_there_are_neither_its_arc_nor_its_ticks() {
+    for turn_rate_deg_s in MISSING {
+        let seen = seen(&Flight {
+            turn_rate_deg_s,
+            ..at(78.0)
+        });
+        let arc = |one: &Seen| matches!(one.shape, Shape::Arc(..)) && one.colour == MAGENTA;
+        assert!(!seen.iter().any(arc));
+        // What is left is the lubber line.
+        assert_eq!(turn_and_lubber(&seen), 1);
+    }
+}
+
+/// [3: PFD-146]
+#[test]
+fn without_a_track_there_is_no_diamond() {
+    for track_deg in MISSING {
+        assert!(
+            magenta(
+                &seen(&Flight {
+                    track_deg,
+                    ..at(78.0)
+                }),
+                4
+            )
+            .is_empty()
+        );
+    }
 }
