@@ -10,11 +10,11 @@ use sim_glass::{Canvas, FaceId, LayerId, Point, Rect, Rgba8, Text, polar, pt};
 use sim5000_avionics::flight::Flight;
 use sim5000_avionics::scales::{Mark, Scale};
 
-use super::{SCREEN, Scales};
+use super::{MIDDLE, SCREEN, Scales};
 use crate::colours::{BLACK, GROUND, GROUND_FAR, SHADED, SKY, SKY_LOW, WHITE};
 
 /// Where the nose points: the horizon passes here in level flight, and all of it turns about here.
-const NOSE: Point = pt(960.0, 410.5);
+const NOSE: Point = pt(960.0, MIDDLE);
 /// Units for a degree of pitch.
 const PITCH: f32 = 23.2;
 /// Degrees from the horizon over which sky and ground change their colour.

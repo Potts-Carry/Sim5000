@@ -2,7 +2,9 @@
 // Copyright (C) 2026 Fang Luo
 //! The flight display of either pilot in Full Mode.
 
+mod airspeed;
 mod attitude;
+mod tape;
 
 use sim_glass::{CanvasBuffers, Faces, Keep, LayerId, Rect, SceneSlot, Sheet, Theme, UnitFrame};
 use sim5000_avionics::flight::Flight;
@@ -14,11 +16,15 @@ use crate::DisplayError;
 /// The whole screen, in units of the original.
 const SCREEN: Rect = Rect::new(0.0, 0.0, WIDTH as f32, HEIGHT as f32);
 
-/// A flight display, with the memory it draws in.
+/// How high on the screen the nose points and the pointers of the tapes stand.
+const MIDDLE: f32 = 410.5;
+
+/// A flight display, with the memory it draws in and what it remembers from picture to picture.
 #[derive(Debug, Clone)]
 pub struct FlightDisplay {
     buffers: CanvasBuffers,
     scales: Scales,
+    mach: airspeed::Mach,
 }
 
 impl FlightDisplay {
@@ -28,6 +34,7 @@ impl FlightDisplay {
         Ok(Self {
             buffers: CanvasBuffers::new(Faces::load()?),
             scales: Scales(scales()?.collect::<Result<_, _>>()?),
+            mach: airspeed::Mach::default(),
         })
     }
 
@@ -35,10 +42,12 @@ impl FlightDisplay {
     /// the host's choice.
     pub fn frame(&mut self, flight: &Flight) -> Result<UnitFrame, DisplayError> {
         let scales = &self.scales;
+        let mach = self.mach.shown(flight.mach.valid());
         let ground = self.buffers.scene(|canvas| {
             canvas.layer(LayerId::Background);
             canvas.fill(SCREEN, Theme::BLACK);
             attitude::draw(canvas, scales, flight);
+            airspeed::draw(canvas, scales, flight.airspeed_kt.valid(), mach);
         })?;
         let instruments = Sheet {
             maps: Vec::new(),

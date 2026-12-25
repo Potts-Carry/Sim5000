@@ -23,3 +23,10 @@ pub const SKY_LOW: Rgba8 = Rgba8::rgb(103, 137, 233);
 pub const GROUND_FAR: Rgba8 = Rgba8::rgb(160, 96, 1);
 /// The ground well below the horizon.
 pub const GROUND: Rgba8 = Rgba8::rgb(84, 53, 9);
+/// Over sky and ground, beneath a tape: 02537-03a#fig-2-59. How dense it is is assumed, and here it is
+/// even, while the original is graded.
+pub const FILM: Rgba8 = Rgba8::rgba(0, 0, 0, 89);
+/// The edge of a tape: 02537-03a#fig-7-18.
+pub const TAPE_EDGE: Rgba8 = Rgba8::rgba(110, 150, 198, 128);
+/// Figures on a tape, paler than those of a pointer: 02537-03a#fig-7-18.
+pub const TAPE_FIGURE: Rgba8 = Rgba8::rgb(206, 220, 240);
