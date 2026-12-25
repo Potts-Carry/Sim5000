@@ -13,7 +13,15 @@ SYS-224	the table says of some that they add and remove, of the others only that
 SYS-243	as in Full Mode; the table prints for the metres the text of the softkey above it, so its meaning is taken from the table of Full Mode
 SYS-260	the table gives what the window goes through; that the label has the same words follows from the description of softkeys with several choices
 SYS-261	as in Full Mode
-SYS-292	the table prints these softkeys on the level of the softkey that by its own text leads to them; the steps for the gyro in chapter 2 press that softkey first
-SYS-295	the table prints these softkeys on the level of the softkey that by its own text leads to them; the steps for the gyro in chapter 2 press that softkey first
+SYS-291	the original has the unit for it as an option; that this deck has it as standard is our choice
+SYS-292	the original has the unit for it as an option; that this deck has it as standard is our choice; the table prints these softkeys on the level of the softkey that by its own text leads to them; the steps for the gyro in chapter 2 press that softkey first
+SYS-293	the original has the unit for it as an option; that this deck has it as standard is our choice
+SYS-294	the original has the unit for it as an option; that this deck has it as standard is our choice
+SYS-295	the original has the unit for it as an option; that this deck has it as standard is our choice; the table prints these softkeys on the level of the softkey that by its own text leads to them; the steps for the gyro in chapter 2 press that softkey first
+SYS-296	the original has the unit for it as an option; that this deck has it as standard is our choice
+SYS-297	the original has the unit for it as an option; that this deck has it as standard is our choice
+SYS-298	the original has the unit for it as an option; that this deck has it as standard is our choice
+SYS-299	the original has the unit for it as an option; that this deck has it as standard is our choice
+SYS-300	the original has the unit for it as an option; that this deck has it as standard is our choice
 SYS-303	chapter 2 gives these choices without naming a mode; the table of Split Mode has others and the table of Full Mode none, so they are taken for Full Mode
 SYS-304	as for the choices of the same softkey

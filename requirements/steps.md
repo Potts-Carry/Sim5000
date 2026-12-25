@@ -4,6 +4,6 @@ The rows each step of the work shows on the screens and thereby closes. A row st
 
 ## `3.1`: 305 rows
 
-std: SYS 001-193, 210-281, 301-304 (269)
+std: SYS 001-193, 210-281, 291-304 (279)
 
-opt: SYS 194-209, 282-300, 305 (36)
+opt: SYS 194-209, 282-290, 305 (26)

@@ -125,9 +125,8 @@ pub const PAGES: [Page; 17] = [
         "SYS-292",
         Level::HeadingMode,
         &same::heading_mode("SYS-297", &["Sync", "Free"]),
-    )
-    .with(Device::GyroMode),
-    page("SYS-293", Level::HeadingSync, &same::HEADING_SYNC).with(Device::GyroMode),
+    ),
+    page("SYS-293", Level::HeadingSync, &same::HEADING_SYNC),
     page("SYS-221", Level::AttitudeSource, &same::ATTITUDE_SOURCE),
     page("SYS-222", Level::Radar, &same::RADAR),
     page("SYS-223", Level::RadarFeatures, &same::RADAR_FEATURES),

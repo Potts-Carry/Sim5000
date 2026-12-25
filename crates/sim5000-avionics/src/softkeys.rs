@@ -72,8 +72,6 @@ pub enum Level {
 /// A device that not every aircraft has.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Device {
-    /// An attitude and heading unit that can run as a gyro.
-    GyroMode,
     /// The lightning detector.
     LightningDetector,
     /// The weather of the satellite radio.
@@ -86,7 +84,6 @@ impl Device {
     /// Its name in the column `gear` of the requirements.
     pub fn name(self) -> &'static str {
         match self {
-            Self::GyroMode => "attitude and heading unit with gyro mode",
             Self::LightningDetector => "lightning detector",
             Self::SatelliteRadioWeather => "satellite radio weather",
             Self::SatelliteTelephone => "satellite telephone",
@@ -112,13 +109,13 @@ pub enum Kind {
     Acts,
 }
 
-/// The device without which a softkey is not there.
+/// What a softkey has that is not in the list of its level: a requirement of its own.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Needs {
+pub struct Own {
     /// The requirement that says where the softkey stands.
     pub row: &'static str,
-    /// The device.
-    pub device: Device,
+    /// The device without which the softkey is not there, or `None` if it is always there.
+    pub device: Option<Device>,
 }
 
 /// A softkey.
@@ -128,8 +125,8 @@ pub struct Softkey {
     pub label: &'static str,
     /// Its kind.
     pub kind: Kind,
-    /// The device that it needs, or `None` if it is always there.
-    pub needs: Option<Needs>,
+    /// The requirement of its own, or `None` if that of the level lists it. Then it is always there.
+    pub own: Option<Own>,
     /// Whether its place is that of the softkey before it in the list. One of the two is there; the
     /// source of the weather decides which.
     pub shares: bool,
@@ -140,7 +137,7 @@ impl Softkey {
         Self {
             label,
             kind,
-            needs: None,
+            own: None,
             shares: false,
         }
     }
@@ -166,8 +163,17 @@ impl Softkey {
     }
 
     const fn with(self, device: Device, row: &'static str) -> Self {
+        let device = Some(device);
         Self {
-            needs: Some(Needs { row, device }),
+            own: Some(Own { row, device }),
+            ..self
+        }
+    }
+
+    const fn always(self, row: &'static str) -> Self {
+        let device = None;
+        Self {
+            own: Some(Own { row, device }),
             ..self
         }
     }
@@ -183,7 +189,7 @@ impl Softkey {
 /// The softkeys of one level.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Page {
-    /// The requirement that lists the softkeys, but not those of them that need a device.
+    /// The requirement that lists the softkeys, but not those that have one of their own.
     pub row: &'static str,
     /// The mode of the flight display.
     pub mode: Mode,
@@ -191,8 +197,6 @@ pub struct Page {
     pub level: Level,
     /// The softkeys in the order of the original, without [`BACK`].
     pub keys: &'static [Softkey],
-    /// The device without which the level is not there, or `None` if it always is.
-    pub needs: Option<Device>,
 }
 
 impl Page {
@@ -202,14 +206,6 @@ impl Page {
             mode,
             level,
             keys,
-            needs: None,
-        }
-    }
-
-    const fn with(self, device: Device) -> Self {
-        Self {
-            needs: Some(device),
-            ..self
         }
     }
 
