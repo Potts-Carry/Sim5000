@@ -5,7 +5,8 @@ use sim5000_avionics::unit::FlightUnit;
 
 use super::*;
 use crate::FlightDisplay;
-use crate::seen::{At, Seen, between, is, lines, of, seen, texts};
+use crate::flight_display::Instrument;
+use crate::seen::{At, Seen, between, is, lines, on, seen, texts};
 
 /// Where the airspeed has its place, across.
 const COLUMN: [f32; 2] = [470.0, 604.0];
@@ -116,7 +117,7 @@ fn the_mach_number_comes_at_450_and_goes_below_400() {
         let picture = display.picture(&unit).unwrap();
         // A second picture of the same step is the same one.
         assert_eq!(display.picture(&unit).unwrap(), picture);
-        let shown = texts(&of(&picture.frame), WHITE);
+        let shown = texts(&on(Instrument::Airspeed, &picture.frame), WHITE);
         let shown = shown.iter().find(|(text, _)| text.starts_with('M'));
         assert_eq!(shown.map(|(text, _)| text.as_str()), wanted, "{mach}");
         // Below the tape.
@@ -124,7 +125,7 @@ fn the_mach_number_comes_at_450_and_goes_below_400() {
     }
     unit.step(&Flight::UNKNOWN);
     let gone = display.picture(&unit).unwrap().frame;
-    assert!(texts(&of(&gone), WHITE).is_empty());
+    assert!(texts(&on(Instrument::Airspeed, &gone), WHITE).is_empty());
 }
 
 #[test]

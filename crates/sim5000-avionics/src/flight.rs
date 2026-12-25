@@ -34,6 +34,16 @@ pub struct Flight {
     pub turn_rate_deg_s: Reading<f64>,
     /// The altimeter setting of the crew, if it is known.
     pub setting: Option<Setting>,
+    /// True airspeed in knots.
+    pub true_airspeed_kt: Reading<f64>,
+    /// Speed over the ground in knots.
+    pub ground_speed_kt: Reading<f64>,
+    /// How much warmer the air outside is than in the standard atmosphere, in degrees Celsius.
+    pub above_standard_c: Reading<f64>,
+    /// Coordinated universal time, in seconds since midnight.
+    pub utc_s: Reading<f64>,
+    /// What the timer of the crew has counted, in whole seconds.
+    pub timer_s: u32,
 }
 
 impl Flight {
@@ -50,6 +60,11 @@ impl Flight {
         track_deg: Reading::NO_DATA,
         turn_rate_deg_s: Reading::NO_DATA,
         setting: None,
+        true_airspeed_kt: Reading::NO_DATA,
+        ground_speed_kt: Reading::NO_DATA,
+        above_standard_c: Reading::NO_DATA,
+        utc_s: Reading::NO_DATA,
+        timer_s: 0,
     };
 }
 
