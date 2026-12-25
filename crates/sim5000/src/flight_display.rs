@@ -5,6 +5,7 @@
 mod airspeed;
 mod altitude;
 mod attitude;
+mod compass;
 mod tape;
 mod vertical_speed;
 
@@ -51,6 +52,7 @@ impl FlightDisplay {
             attitude::draw(canvas, scales, flight);
             airspeed::draw(canvas, scales, flight.airspeed_kt.valid(), mach);
             altitude::draw(canvas, scales, flight);
+            compass::draw(canvas, scales, flight);
             vertical_speed::draw(canvas, scales, flight.vertical_speed_fpm.valid());
         })?;
         let instruments = Sheet {

@@ -1,0 +1,186 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Fang Luo
+//! The compass with the heading at its top, the track over the ground on it, and the rate of turn above
+//! it.
+//!
+//! Places and sizes are derived: measured in 02537-03a#fig-2-31, #fig-2-30, #fig-2-27, #fig-2-24 and
+//! #fig-2-1, to about a unit. What is assumed says so.
+
+use sim_glass::{Canvas, FaceId, LayerId, Point, Rect, Text, polar, pt};
+use sim5000_avionics::flight::Flight;
+use sim5000_avionics::scales::{Mark, Scale};
+
+use super::Scales;
+use crate::colours::{BLACK, CARD, MAGENTA, WHITE};
+
+/// The middle of the compass.
+const CENTRE: Point = pt(960.8, 862.5);
+/// Radius of the card.
+const RADIUS: f32 = 215.0;
+/// Radius on which the letters and figures stand.
+const LETTERS: f32 = 178.0;
+/// The box with the heading.
+const HEADING: Rect = Rect::new(897.5, 583.0, 126.0, 51.0);
+/// Degrees to each side over which the scale of the turn goes.
+const TURN_END: f32 = 25.0;
+/// Radius and width of the arc of the turn.
+const TREND: f32 = 222.0;
+const TREND_WIDTH: f32 = 7.5;
+/// Seconds that the arc looks ahead: 02537-03a#s2-1-turn-rate-indicator.
+const AHEAD: f32 = 6.0;
+/// The rate in degrees a second above which the arc stays and ends in an arrowhead, from the same place.
+const FASTEST: f32 = 4.0;
+/// Degrees that the arrowhead goes on beyond the end of the arc.
+const HEAD: f32 = 5.5;
+
+/// Draws the compass, as far as the heading, the track and the turn are known.
+pub(super) fn draw(canvas: &mut Canvas<'_>, scales: &Scales, flight: &Flight) {
+    let heading = flight.heading_deg.valid().map(|heading| heading as f32);
+    canvas.layer(LayerId::Tapes);
+    canvas.disc(CENTRE, RADIUS, CARD);
+    scales.ticks(Scale::CompassEdge, [-180.0, 180.0], |angle, _| {
+        // The lubber line stands there.
+        if angle != 0.0 {
+            tick(canvas, angle, [220.0, 242.0], 3.4);
+        }
+    });
+    let Some(heading) = heading else {
+        // The ticks stand still, without letters, and nothing says where the aircraft turns to:
+        // 02537-03a#fig-2-29.
+        card(canvas, scales, 0.0);
+        canvas.layer(LayerId::Guidance);
+        frame(canvas);
+        return;
+    };
+    card(canvas, scales, heading);
+    letters(canvas, scales, heading);
+    // From below: the scale of the turn, the track, the triangle under the box.
+    turn_scale(canvas, scales);
+    if let Some(track) = flight.track_deg.valid() {
+        diamond(canvas, track as f32 - heading);
+    }
+    canvas.layer(LayerId::Guidance);
+    if let Some(rate) = flight.turn_rate_deg_s.valid() {
+        trend(canvas, rate as f32);
+    }
+    lubber_line(canvas);
+    number(canvas, heading);
+}
+
+/// The box above the compass with `degrees` in it.
+fn number(canvas: &mut Canvas<'_>, degrees: f32) {
+    frame(canvas);
+    let style = Text::new(FaceId::Flight, 34.0, WHITE);
+    let words = format!("{:03}°", whole_degrees(degrees));
+    canvas.text(HEADING.centre(), style, &words);
+}
+
+/// The box above the compass, empty.
+fn frame(canvas: &mut Canvas<'_>) {
+    canvas.rounded(HEADING, 3.0, Some(BLACK), Some((1.0, WHITE)));
+}
+
+/// The heading as it is read out: from 1 to 360, since north is 360.
+fn whole_degrees(heading: f32) -> u16 {
+    match heading.round().rem_euclid(360.0) as u16 {
+        0 => 360,
+        degrees => degrees,
+    }
+}
+
+/// A white line outwards at `angle` degrees from the top.
+fn tick(canvas: &mut Canvas<'_>, angle: f32, [from, to]: [f32; 2], width: f32) {
+    let at = |radius: f32| polar(CENTRE, radius, angle.to_radians());
+    canvas.line(at(from), at(to), width, WHITE);
+}
+
+/// One turn, without its end, which is its beginning.
+const ROUND: [f32; 2] = [0.0, 359.0];
+
+/// The ticks that turn with the heading.
+fn card(canvas: &mut Canvas<'_>, scales: &Scales, heading: f32) {
+    scales.ticks(Scale::Compass, ROUND, |value, mark| {
+        let (from, width) = if mark == Mark::Major {
+            (194.0, 2.4)
+        } else {
+            (204.0, 2.9)
+        };
+        tick(canvas, value - heading, [from, RADIUS], width);
+    });
+}
+
+/// The letters and figures that turn with it.
+fn letters(canvas: &mut Canvas<'_>, scales: &Scales, heading: f32) {
+    let style = Text::new(FaceId::FlightBold, 22.0, WHITE);
+    for marks in scales.of(Scale::Compass, Mark::Label) {
+        for value in marks.between(ROUND[0], ROUND[1]) {
+            let angle = (value - heading).to_radians();
+            canvas.placed(polar(CENTRE, LETTERS, angle), angle, |canvas| {
+                canvas.edged_text(pt(0.0, 0.0), style, BLACK, &name(value));
+            });
+        }
+    }
+}
+
+/// How the compass names a heading.
+fn name(heading: f32) -> String {
+    match heading as u16 {
+        0 => "N".to_owned(),
+        90 => "E".to_owned(),
+        180 => "S".to_owned(),
+        270 => "W".to_owned(),
+        degrees => (degrees / 10).to_string(),
+    }
+}
+
+/// The track, `angle` degrees from the top: 02537-03a#fig-2-27. In #fig-2-28 the lubber line lies over it.
+fn diamond(canvas: &mut Canvas<'_>, angle: f32) {
+    let angle = angle.to_radians();
+    canvas.placed(polar(CENTRE, 212.5, angle), angle, |canvas| {
+        let corners = [pt(0.0, -15.5), pt(7.2, 0.0), pt(0.0, 15.5), pt(-7.2, 0.0)];
+        canvas.edged_polygon(&corners, MAGENTA, 1.0, BLACK);
+    });
+}
+
+/// The ground above the card with the marks for half the standard rate and for the standard rate.
+fn turn_scale(canvas: &mut Canvas<'_>, scales: &Scales) {
+    let (inner, outer) = (RADIUS, 246.0);
+    let sweep = [-TURN_END.to_radians(), 2.0 * TURN_END.to_radians()];
+    canvas.arc(CENTRE, (inner + outer) / 2.0, sweep, outer - inner, CARD);
+    scales.ticks(Scale::Turn, [-TURN_END, TURN_END], |angle, _| {
+        // The lubber line stands at zero. The mark for the standard rate is the longer one.
+        if angle != 0.0 {
+            let long = if angle.abs() > 9.0 { 24.0 } else { 17.0 };
+            tick(canvas, angle, [219.0, 219.0 + long], 3.4);
+        }
+    });
+}
+
+/// The arc from the lubber line to the heading in six seconds.
+fn trend(canvas: &mut Canvas<'_>, rate: f32) {
+    let end = rate.clamp(-FASTEST, FASTEST) * AHEAD;
+    if end == 0.0 {
+        return;
+    }
+    let sweep = [end.min(0.0).to_radians(), end.abs().to_radians()];
+    canvas.arc(CENTRE, TREND, sweep, TREND_WIDTH, MAGENTA);
+    if rate.abs() > FASTEST {
+        let at = |out: f32, angle: f32| polar(CENTRE, TREND + out, angle.to_radians());
+        let tip = at(0.0, end + HEAD.copysign(end));
+        canvas.polygon(&[tip, at(10.0, end), at(-10.0, end)], MAGENTA);
+    }
+}
+
+/// The triangle under the box of the heading.
+fn lubber_line(canvas: &mut Canvas<'_>) {
+    let foot = HEADING.bottom();
+    let corners = [
+        pt(CENTRE.x, CENTRE.y - 200.0),
+        pt(CENTRE.x + 11.0, foot),
+        pt(CENTRE.x - 11.0, foot),
+    ];
+    canvas.polygon(&corners, WHITE);
+}
+
+#[cfg(test)]
+mod tests;
