@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Fang Luo
+//! What the files in `requirements/` have to keep and the program `rows` does not look at.
+
+#[cfg(test)]
+mod options;
+#[cfg(test)]
+mod read;
+#[cfg(test)]
+mod words;

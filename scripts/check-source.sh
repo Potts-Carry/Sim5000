@@ -10,6 +10,8 @@ args=(--root . --words scripts/foreign-words.txt)
 while IFS=$'\t' read -r crate layer _; do
     [ "$layer" = logic ] && args+=(--logic "crates/$crate")
 done < <(grep -v '^#' scripts/layers.tsv)
+# Its first column is what the deck must not show. The rows themselves have our names already.
+args+=(--words-exempt requirements/words.tsv)
 # Where links are turned off, git writes one as a file that holds its target, and nothing shows that
 # it is a link elsewhere.
 links="$(git -c core.quotePath=false ls-files -s | grep '^120000 ' || true)"
