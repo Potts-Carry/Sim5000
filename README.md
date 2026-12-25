@@ -4,7 +4,24 @@ A simulated integrated flight deck for a business jet, in Rust, on the shared
 [avionics-core](https://github.com/luofang34/avionics-core).
 
 **In development, and for simulation only.** It is not approved for flight, navigation or training credit,
-and must not be used for them. There is no code here yet: it begins when the core has the parts it stands on.
+and must not be used for them. So far there are only the checks that every change has to pass.
+The navigation, the autopilot and the other parts that flight decks share come from the core.
+
+## Check a change
+
+```bash
+scripts/ci.sh
+```
+
+It needs stable Rust with the target `thumbv7em-none-eabihf`, `cargo-deny` and `jq`, and on Windows Git Bash.
+The first run fetches and builds the check programs that `scripts/tool.sh` names. `scripts/coverage.sh`
+records the coverage of the pure logic.
+
+## Where things are
+
+- `crates/`: the product. `scripts/layers.tsv` says which crate may stand on which.
+- `tools/`: what only the checks use.
+- `scripts/tool.sh`: the one place that says from which revision the check programs of all flight decks come.
 
 ## Licence
 

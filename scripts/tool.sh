@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Fang Luo
+# scripts/tool.sh NAME ARGUMENTS..: runs a check program that all flight decks share. Its source is
+# in one repository and is not copied; here stands which revision this deck uses, and nowhere else.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+repository=https://github.com/SokolySystems/Sim1000
+revision=e5f732a619e5e3ce11ac8835a9a5c2d8339cfd6c
+
+# A branch or a short revision can mean something else tomorrow.
+[[ "$revision" =~ ^[0-9a-f]{40}$ ]] || {
+    echo "tool: $revision is no full revision" >&2
+    exit 1
+}
+name="$1"
+shift
+# A new revision gets a new folder, so no program of an older one is run.
+root="target/tools/$revision"
+program="$root/bin/$name"
+if [ ! -x "$program" ] && [ ! -x "$program.exe" ]; then
+    cargo install --quiet --locked --git "$repository" --rev "$revision" --root "$root" "$name" >&2
+fi
+exec "$program" "$@"

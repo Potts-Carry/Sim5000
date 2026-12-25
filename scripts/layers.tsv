@@ -1,0 +1,4 @@
+# One crate on a line: its name, its layer, and every crate that may stand below it, itself aside.
+# Layers: logic (no std, no allocation, bounded loops), tool (not part of the product; `*`: anything).
+sim5000-avionics	logic	-
+no-alloc	tool	*
