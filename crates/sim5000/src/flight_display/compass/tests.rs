@@ -374,3 +374,38 @@ fn the_ground_of_the_scale_of_the_turn_ends_straight() {
     });
     assert_eq!(ends.count(), 4);
 }
+
+/// [3: PFD-152]
+#[test]
+fn a_white_aircraft_stands_in_the_middle_with_its_nose_up() {
+    let mut shapes = Vec::new();
+    let by_track = Flight {
+        track_deg: is(200.0),
+        ..Flight::UNKNOWN
+    };
+    for flight in [at(0.0), at(123.0), by_track, Flight::UNKNOWN] {
+        // Nothing else that is white and filled lies wholly within forty units of the middle.
+        let mut parts = areas(&seen(&flight), WHITE);
+        parts.retain(|part| part.iter().all(|corner| place(*corner).1 < 40.0));
+        assert!(!parts.is_empty());
+        let all: Vec<At> = parts.iter().flatten().copied().collect();
+        let reach = |axis: usize, sign: f32| {
+            let middle = [960.8, 862.5][axis];
+            let out = all.iter().map(|corner| (corner[axis] - middle) * sign);
+            out.fold(f32::MIN, f32::max)
+        };
+        // As wide to the left as to the right, and its widest part, the wings, before its tail.
+        assert!((reach(0, 1.0) - reach(0, -1.0)).abs() < 0.1);
+        let wide = |corner: &&At| corner[0] - 960.8 > reach(0, 1.0) - 0.1;
+        assert!(all.iter().filter(wide).all(|corner| corner[1] < 870.0));
+        // The foremost corners are the narrow nose, the hindmost ones the broader tail.
+        let half = |down: f32| {
+            let at_end = all.iter().filter(|c| (c[1] - 862.5 - down).abs() < 0.1);
+            at_end.map(|c| (c[0] - 960.8).abs()).fold(0.0, f32::max)
+        };
+        assert!(half(-reach(1, -1.0)) < 2.0 && half(reach(1, 1.0)) > 8.0);
+        shapes.push(parts);
+    }
+    // It does not turn.
+    assert!(shapes.iter().all(|one| Some(one) == shapes.first()));
+}

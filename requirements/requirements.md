@@ -530,6 +530,7 @@ Where the original is not at one with itself, or leaves something open:
 | PFD-062 | 02537-03a#s2-1-horizontal-situation-indicator-hsi, 02537-03a#fig-2-31 | The compass turns so that the present heading is at the top. It has letters for the cardinal points and labels every 30°, in tens ('3' for 30°). | std | sourced | high |
 | PFD-063 | 02537-03a#s2-1-horizontal-situation-indicator-hsi | Compass: major ticks every 10°, minor ticks every 5°. | std | sourced | high |
 | PFD-129 | 02537-03a#fig-2-22, 02537-03a#fig-2-34, 02537-03a#fig-2-23 | Around the compass are white marks that stand still, 45°, 90° and 135° to each side of the top. With 'HSI Map' they are white triangles, 45° and 90° to each side. | std | sourced | medium |
+| PFD-152 | 02537-03a#fig-2-22, 02537-03a#fig-2-31, 02537-03a#s1-3-annunciations | In the middle of the compass stands a white symbol of the aircraft from above, its nose up. It is there without a heading too. | std | sourced | medium |
 | PFD-064 | 02537-03a#s2-1-horizontal-situation-indicator-hsi, 02537-03a#fig-2-24 | The present heading stands above the compass in three figures ('360°'). | std | sourced | high |
 | PFD-065 | 02537-03a#s2-1-horizontal-situation-indicator-hsi | A magenta diamond on the compass is the present track over the ground. | std | sourced | high |
 | PFD-066 | 02537-03a#s2-1-horizontal-situation-indicator-hsi, 02537-03a#fig-2-24 | The selected heading is a cyan bug on the compass, and stands in cyan after 'HDG' at the upper left of it. | std | sourced | high |
