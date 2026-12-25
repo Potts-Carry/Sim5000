@@ -26,9 +26,13 @@ const FAR: f32 = 1_300.0;
 /// marks and figures: 02537-03a#fig-2-9, and #fig-2-8, where only the feet of a figure are left. That the
 /// lower one does the same, just above the heading, is assumed.
 const PITCH_WINDOW: Rect = Rect::new(0.0, 183.5, SCREEN.w, 392.0);
-/// How far from [`NOSE`] a mark can stand, along the upright axis of the horizon. Assumed: as far as the
-/// arc of the roll scale, so that in a steep bank the marks do not run over the tapes.
-const PITCH_REACH: f32 = ROLL;
+/// How far from [`NOSE`] a mark of the pitch scale and its figures can reach. Assumed: not to the arc of the
+/// roll scale, so that neither cuts the other in a bank and the marks do not run over the tapes. No figure
+/// shows a mark that would come that far.
+const PITCH_REACH: f32 = ROLL - LINE;
+/// Height of the figures of the pitch scale, and from the end of a mark to its figure.
+const PITCH_FIGURE: f32 = 21.2;
+const PITCH_GAP: f32 = 10.0;
 /// The greatest pitch, straight up. The scale ends there and straight down.
 const ZENITH: f32 = 90.0;
 /// Radius of the arc of the roll scale.
@@ -121,21 +125,37 @@ fn pitch_scale(canvas: &mut Canvas<'_>, scales: &Scales, pitch: f32) {
         Mark::Major => 40.0,
         _ => 20.5,
     };
+    let style = Text::new(FaceId::FlightBold, PITCH_FIGURE, WHITE);
+    // Whether a mark that goes `out` to each side, with its figures, stays within reach.
+    let fits = |value: f32, out: f32| {
+        let up = up(value).abs() + PITCH_FIGURE / 2.0;
+        out.hypot(up) < PITCH_REACH
+    };
+    let with_figure = |canvas: &mut Canvas<'_>, value: f32| {
+        let wide = canvas.width(style, &format!("{}", value.abs()));
+        half(value, Mark::Major) + PITCH_GAP + wide
+    };
     scales.ticks(Scale::Pitch, view, |value, mark| {
-        // The horizon stands there.
-        if value != 0.0 {
+        let out = match mark {
+            Mark::Major => with_figure(canvas, value),
+            _ => half(value, mark),
+        };
+        // The horizon stands at zero.
+        if value != 0.0 && fits(value, out) {
             let (half, y) = (half(value, mark), up(value));
             canvas.edged_line(pt(-half, y), pt(half, y), 2.7, WHITE);
         }
     });
-    let style = Text::new(FaceId::FlightBold, 21.2, WHITE);
     for marks in scales.of(Scale::Pitch, Mark::Label) {
         for value in marks
             .between(view[0], view[1])
             .filter(|value| *value != 0.0)
         {
+            if !fits(value, with_figure(canvas, value)) {
+                continue;
+            }
             let figure = format!("{}", value.abs());
-            let (out, y) = (half(value, Mark::Major) + 10.0, up(value));
+            let (out, y) = (half(value, Mark::Major) + PITCH_GAP, up(value));
             canvas.edged_text(pt(-out, y), style.right(), BLACK, &figure);
             canvas.edged_text(pt(out, y), style.left(), BLACK, &figure);
         }

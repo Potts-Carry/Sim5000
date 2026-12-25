@@ -298,3 +298,39 @@ fn without_pitch_or_bank_there_is_no_horizon_and_without_a_force_no_bar() {
     let top = |bar: &Vec<At>| bar.len() == 4 && (bar[0][1] - 167.0).abs() < 0.1;
     assert!(!bars.iter().any(top));
 }
+
+#[test]
+fn the_pitch_scale_does_not_touch_the_arc_of_the_roll_scale() {
+    let faces = sim_glass::Faces::load().unwrap();
+    let inside = |[x, y]: At| (x - 960.0).hypot(y - 410.5) < ROLL - LINE / 2.0;
+    for (pitch, bank) in [
+        (0.0, 0.0),
+        (8.0, 25.0),
+        (8.0, -25.0),
+        // The mark for twenty degrees and the near ends of its figures are clear of the arc, the far ends not.
+        (9.3, 25.0),
+        (-9.3, -60.0),
+        (-12.5, 60.0),
+        (40.0, 180.0),
+    ] {
+        let seen = attitude(pitch, bank, 0.0);
+        let marks = lines(&seen, WHITE, 2.7);
+        assert!(!marks.is_empty());
+        for end in marks.into_iter().flatten() {
+            assert!(inside(end), "{pitch} {bank}: {end:?}");
+        }
+        let (sin, cos) = (-(bank as f32).to_radians()).sin_cos();
+        for (figure, [x, y]) in texts(&seen, WHITE) {
+            // Its place is the middle of its left end.
+            let wide = faces.width(FaceId::FlightBold, 21.2, &figure).unwrap();
+            for (along, down) in [(0.0, -10.6), (wide, -10.6), (wide, 10.6), (0.0, 10.6)] {
+                let corner = [x + along * cos - down * sin, y + along * sin + down * cos];
+                assert!(inside(corner), "{pitch} {bank} {figure}: {corner:?}");
+            }
+        }
+    }
+    // What is well inside stays: in this climbing turn fifteen degrees with both figures.
+    let climb = figures(8.0, 25.0);
+    let shown = |wanted: &str| climb.iter().filter(|(text, _)| text == wanted).count();
+    assert_eq!([shown("15"), shown("20")], [2, 0]);
+}
