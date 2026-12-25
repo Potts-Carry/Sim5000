@@ -1,0 +1,81 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Fang Luo
+//! What a flight display is told about the flight.
+//!
+//! Every value comes from a unit of the aircraft or from the crew. Whoever fills it in takes sensor
+//! data only: the display has no other way to the flight, and none to the truth of a simulator.
+
+use core::fmt;
+
+use crate::reading::Reading;
+
+/// What a flight display is told about the flight.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Flight {
+    /// Pitch in degrees, nose up above zero.
+    pub pitch_deg: Reading<f64>,
+    /// Bank in degrees, to the right above zero.
+    pub bank_deg: Reading<f64>,
+    /// Specific force to the right along the wings, in g. It is zero in a coordinated turn.
+    pub side_force_g: Reading<f64>,
+    /// Indicated airspeed in knots.
+    pub airspeed_kt: Reading<f64>,
+    /// Mach number.
+    pub mach: Reading<f64>,
+    /// Altitude in feet, worked out with [`Self::setting`].
+    pub altitude_ft: Reading<f64>,
+    /// Vertical speed in feet a minute, a climb above zero.
+    pub vertical_speed_fpm: Reading<f64>,
+    /// Heading in degrees, against the north that the compass shows.
+    pub heading_deg: Reading<f64>,
+    /// Track over the ground in degrees, against the same north.
+    pub track_deg: Reading<f64>,
+    /// Rate of turn in degrees a second, to the right above zero.
+    pub turn_rate_deg_s: Reading<f64>,
+    /// The altimeter setting of the crew, if it is known.
+    pub setting: Option<Setting>,
+}
+
+impl Flight {
+    /// Nothing is known yet.
+    pub const UNKNOWN: Self = Self {
+        pitch_deg: Reading::NO_DATA,
+        bank_deg: Reading::NO_DATA,
+        side_force_g: Reading::NO_DATA,
+        airspeed_kt: Reading::NO_DATA,
+        mach: Reading::NO_DATA,
+        altitude_ft: Reading::NO_DATA,
+        vertical_speed_fpm: Reading::NO_DATA,
+        heading_deg: Reading::NO_DATA,
+        track_deg: Reading::NO_DATA,
+        turn_rate_deg_s: Reading::NO_DATA,
+        setting: None,
+    };
+}
+
+/// The altimeter setting that the crew chose. It prints as the display shows it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Setting {
+    /// Standard pressure.
+    Standard,
+    /// Hundredths of an inch of mercury.
+    Inches(u16),
+    /// Whole hectopascals.
+    Hectopascals(u16),
+}
+
+impl fmt::Display for Setting {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Standard => f.write_str("STD BARO"),
+            Self::Inches(hundredths) => {
+                let (whole, rest) = (hundredths / 100, hundredths % 100);
+                write!(f, "{whole}.{rest:02}IN")
+            }
+            Self::Hectopascals(whole) => write!(f, "{whole}HPA"),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;
