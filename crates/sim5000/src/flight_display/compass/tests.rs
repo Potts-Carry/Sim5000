@@ -4,7 +4,8 @@ use sim5000_avionics::reading::Reading;
 
 use super::*;
 use crate::colours::RED;
-use crate::seen::{At, Seen, Shape, areas, is, lines, near, seen, texts};
+use crate::flight_display::Instrument;
+use crate::seen::{At, Seen, Shape, areas, is, lines, near, seen, seen_on, texts};
 
 fn at(heading: f64) -> Flight {
     Flight {
@@ -302,7 +303,7 @@ fn without_heading_and_track_a_red_cross_lies_in_the_box_and_the_card_has_no_let
             turn_rate_deg_s: is(-3.0),
             ..Flight::UNKNOWN
         };
-        let seen = seen(&flight);
+        let seen = seen_on(Instrument::Compass, &flight);
         let inside = |[a, b]: &[At; 2]| [a, b].iter().all(|at| HEADING.contains(pt(at[0], at[1])));
         let cross = lines(&seen, RED, 2.0).into_iter().filter(inside);
         assert_eq!(cross.count(), 2);

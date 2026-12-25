@@ -41,6 +41,11 @@ fn a_picture_with_everything_in_it_has_room_in_every_attitude() {
             heading_deg: is(part * 10.0),
             track_deg: is(360.0 - part * 10.0),
             turn_rate_deg_s: is(part / 3.0 - 6.0),
+            true_airspeed_kt: is(part * 15.0),
+            ground_speed_kt: is(540.0 - part * 15.0),
+            above_standard_c: is(part - 18.0),
+            utc_s: is(part * 2_300.0),
+            timer_s: step * 9_999,
             ..Flight::UNKNOWN
         };
         unit.step(&flight);

@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Fang Luo
 use super::*;
-use crate::seen::{At, Seen, Shape, areas, between, is, lines, near, seen, texts};
+use crate::flight_display::Instrument;
+use crate::seen::{At, Seen, Shape, areas, between, is, lines, near, seen, seen_on, texts};
 
 fn attitude(pitch: f64, bank: f64, force: f64) -> Vec<Seen> {
-    seen(&Flight {
+    let flight = Flight {
         pitch_deg: is(pitch),
         bank_deg: is(bank),
         side_force_g: is(force),
         ..Flight::UNKNOWN
-    })
+    };
+    seen_on(Instrument::Attitude, &flight)
 }
 
 /// The horizon: the only line that crosses the whole screen.

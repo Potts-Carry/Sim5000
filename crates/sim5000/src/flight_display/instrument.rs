@@ -7,13 +7,15 @@ use sim_glass::{Canvas, LayerId};
 use sim5000_avionics::unit::FlightUnit;
 
 use super::missing::Missing;
-use super::{Scales, airspeed, altitude, attitude, compass, vertical_speed};
+use super::{Scales, airspeed, altitude, attitude, compass, lower_edge, vertical_speed};
 
 /// An instrument of the flight display.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Instrument {
     /// Sky and ground, pitch, bank and slip.
     Attitude,
+    /// The strip along the lower edge with speeds, temperature and time.
+    LowerEdge,
     /// The tape of the airspeed with the Mach number.
     Airspeed,
     /// The tape of the altitude with the altimeter setting.
@@ -25,9 +27,11 @@ pub enum Instrument {
 }
 
 impl Instrument {
-    /// Every one, the lowest first: the box of the heading lies over the field of the attitude.
-    pub(super) const ALL: [Self; 5] = [
+    /// Every one, the lowest first: the box of the heading lies over the field of the attitude, and the
+    /// compass reaches into the strip along the lower edge.
+    pub(crate) const ALL: [Self; 6] = [
         Self::Attitude,
+        Self::LowerEdge,
         Self::Airspeed,
         Self::Altitude,
         Self::VerticalSpeed,
@@ -38,6 +42,7 @@ impl Instrument {
         let flight = unit.flight();
         match self {
             Self::Attitude => attitude::draw(canvas, scales, flight),
+            Self::LowerEdge => lower_edge::draw(canvas, flight),
             Self::Airspeed => airspeed::draw(canvas, scales, flight, unit.shown_mach()),
             Self::Altitude => altitude::draw(canvas, scales, flight),
             Self::VerticalSpeed => {
@@ -52,6 +57,7 @@ impl Instrument {
     pub(super) fn cross_out(self, canvas: &mut Canvas<'_>) {
         let (field, look) = match self {
             Self::Attitude => (attitude::FIELD, Missing::Red),
+            Self::LowerEdge => (lower_edge::WHOLE, Missing::Amber),
             Self::Airspeed => (airspeed::WHOLE, Missing::Red),
             Self::Altitude => (altitude::WHOLE, Missing::Red),
             Self::VerticalSpeed => (vertical_speed::WHOLE, Missing::Amber),

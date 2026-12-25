@@ -15,7 +15,7 @@ use crate::colours::{AMBER, BLACK, RED, WHITE};
 pub(super) enum Missing {
     /// Over attitude, airspeed, altitude and heading.
     Red,
-    /// Over the vertical speed.
+    /// Over the vertical speed and the values of the lower edge.
     Amber,
 }
 
