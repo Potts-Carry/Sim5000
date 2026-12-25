@@ -3,8 +3,10 @@
 //! The flight display of either pilot in Full Mode.
 
 mod airspeed;
+mod altitude;
 mod attitude;
 mod tape;
+mod vertical_speed;
 
 use sim_glass::{CanvasBuffers, Faces, Keep, LayerId, Rect, SceneSlot, Sheet, Theme, UnitFrame};
 use sim5000_avionics::flight::Flight;
@@ -48,6 +50,8 @@ impl FlightDisplay {
             canvas.fill(SCREEN, Theme::BLACK);
             attitude::draw(canvas, scales, flight);
             airspeed::draw(canvas, scales, flight.airspeed_kt.valid(), mach);
+            altitude::draw(canvas, scales, flight);
+            vertical_speed::draw(canvas, scales, flight.vertical_speed_fpm.valid());
         })?;
         let instruments = Sheet {
             maps: Vec::new(),
