@@ -6,6 +6,7 @@ use indicate_instrument_scene::{Cmd, HAlign, PaintMode, SceneCmds};
 use sim_glass::{Rgba8, UnitFrame};
 use sim5000_avionics::flight::Flight;
 use sim5000_avionics::reading::Reading;
+use sim5000_avionics::unit::FlightUnit;
 
 use crate::FlightDisplay;
 
@@ -57,7 +58,9 @@ pub(crate) fn is(value: f64) -> Reading<f64> {
 
 /// Everything that the display shows of `flight`, the lowest first.
 pub(crate) fn seen(flight: &Flight) -> Vec<Seen> {
-    let frame = FlightDisplay::new().unwrap().frame(flight).unwrap();
+    let mut unit = FlightUnit::START;
+    unit.step(flight);
+    let frame = FlightDisplay::new().unwrap().frame(&unit).unwrap();
     of(&frame)
 }
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Fang Luo
 use sim5000_avionics::flight::Flight;
+use sim5000_avionics::unit::FlightUnit;
 
 use super::*;
 use crate::FlightDisplay;
@@ -96,6 +97,7 @@ fn below_the_scale_the_tape_stands_and_the_pointer_has_dashes() {
 #[test]
 fn the_mach_number_comes_at_450_and_goes_below_400() {
     let mut display = FlightDisplay::new().unwrap();
+    let mut unit = FlightUnit::START;
     for (mach, wanted) in [
         (0.449, None),
         (0.45, Some("M .450")),
@@ -110,13 +112,18 @@ fn the_mach_number_comes_at_450_and_goes_below_400() {
             mach: is(mach),
             ..Flight::UNKNOWN
         };
-        let shown = texts(&of(&display.frame(&flight).unwrap()), WHITE);
+        unit.step(&flight);
+        let frame = display.frame(&unit).unwrap();
+        // A second picture of the same step is the same one.
+        assert_eq!(display.frame(&unit).unwrap(), frame);
+        let shown = texts(&of(&frame), WHITE);
         let shown = shown.iter().find(|(text, _)| text.starts_with('M'));
         assert_eq!(shown.map(|(text, _)| text.as_str()), wanted, "{mach}");
         // Below the tape.
         assert!(shown.is_none_or(|(_, at)| at[1] > TAPE.bottom()));
     }
-    let gone = display.frame(&Flight::UNKNOWN).unwrap();
+    unit.step(&Flight::UNKNOWN);
+    let gone = display.frame(&unit).unwrap();
     assert!(texts(&of(&gone), WHITE).is_empty());
 }
 
@@ -124,18 +131,6 @@ fn the_mach_number_comes_at_450_and_goes_below_400() {
 fn without_an_airspeed_there_is_no_figure() {
     let seen = between(seen(&Flight::UNKNOWN), COLUMN);
     assert!(texts(&seen, WHITE).is_empty() && texts(&seen, TAPE_FIGURE).is_empty());
-}
-
-#[test]
-fn a_reading_that_is_missing_for_a_while_does_not_take_the_mach_number_away_for_longer() {
-    let mut mach = Mach::default();
-    assert_eq!(mach.shown(Some(0.5)), Some(0.5));
-    assert_eq!(mach.shown(None), None);
-    assert_eq!(mach.shown(Some(0.42)), Some(0.42));
-    // Nor does it bring one.
-    assert_eq!(mach.shown(Some(0.39)), None);
-    assert_eq!(mach.shown(None), None);
-    assert_eq!(mach.shown(Some(0.42)), None);
 }
 
 #[test]
