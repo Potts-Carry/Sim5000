@@ -65,7 +65,7 @@ fn a_level_has_the_softkeys_of_its_row_in_their_order() {
     }
 }
 
-/// [3: SYS-282, 283, 284, 287, 288, 289, 290, 291, 294]
+/// [3: SYS-282, 283, 284, 287, 288, 289, 290, 291, 294, 306]
 #[test]
 fn a_softkey_with_a_row_of_its_own_stands_where_that_says() {
     let mut seen = BTreeSet::new();
@@ -94,7 +94,7 @@ fn a_softkey_with_a_row_of_its_own_stands_where_that_says() {
             seen.insert(own.row);
         }
     }
-    assert_eq!(seen.len(), 9);
+    assert_eq!(seen.len(), 10);
 }
 
 #[test]
