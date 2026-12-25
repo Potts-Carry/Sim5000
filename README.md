@@ -20,7 +20,8 @@ records the coverage of the pure logic.
 
 ## Where things are
 
-- `crates/`: the product. `scripts/layers.tsv` says which crate may stand on which.
+- `crates/`: the product. `sim5000-avionics` is its logic, `sim5000` draws its screens as scenes.
+  `scripts/layers.tsv` says which crate may stand on which.
 - `requirements/`: one row for each behaviour, with the place in the original that asks for it. A test names
   the rows it proves: `/// [3: SYS-001]`.
 - `tools/`: what only the checks use.

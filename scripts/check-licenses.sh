@@ -15,13 +15,21 @@ if [ -n "$other" ]; then
 fi
 here="$(here)"
 all="$(cargo tree --locked --workspace --all-features --target all -e all --prefix none --format '{p}: {l}' | slashes)"
+# The repository of Indicate names no licence. The owner of this project knows that and chose to go on.
+# This holds for these crates, from this address at this revision, and for nothing else: another
+# revision has to be looked at again. deny.toml names the same crates.
+indicate='(https://github.com/SokolySystems/Indicate?rev=2d16c8e8f56be723b4d5df51b1c5c14d245de57b#2d16c8e8):'
+without=' indicate-alerts indicate-frames indicate-instrument-glyphs indicate-instrument-scene indicate-instrument-state indicate-sha256 '
 # A crate whose manifest names no licence: what its files say is for a person to read.
-silent="$(grep -E ': *(\(\*\))?$' <<< "$all" | sort -u || true)"
+silent="$({ grep -E ': *(\(\*\))?$' <<< "$all" || true; } | sort -u |
+    awk -v from="$indicate" -v names="$without" '!($3 == from && index(names, " " $1 " "))')"
 if [ -n "$silent" ]; then
     echo "check-licenses: no licence in the manifest: $silent" >&2
     exit 1
 fi
-foreign="$(grep AGPL <<< "$all" | grep -vF "($here/" | sort -u || true)"
+# The shared core is ours as well. Its address stands here whole, so a namesake elsewhere is not.
+core='(https://github.com/luofang34/avionics-core?rev='
+foreign="$(grep AGPL <<< "$all" | grep -vF -e "($here/" -e "$core" | sort -u || true)"
 if [ -n "$foreign" ]; then
     echo "check-licenses: AGPL, but not ours: $foreign" >&2
     exit 1
