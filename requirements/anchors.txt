@@ -56,6 +56,7 @@
 02537-03a#fig-2-64
 02537-03a#fig-2-8
 02537-03a#fig-2-9
+02537-03a#fig-2-62
 02537-03a#fig-3-10
 02537-03a#fig-3-12
 02537-03a#fig-6-109
@@ -125,6 +126,7 @@
 02537-03a#s2-2-flight-path-angle-reference
 02537-03a#s2-2-wind-data
 02537-03a#s2-4-altitude-alerting
+02537-03a#s2-4-comparator-annunciations
 02537-03a#s2-4-minimum-altitude-alerting
 02537-03a#s2-4-radio-altimeter-optional
 02537-03a#s2-4-setting-the-minimum-altitude-alert-and-bug
@@ -141,4 +143,5 @@
 02537-03a#tab-2-1
 02537-03a#tab-2-3
 02537-03a#tab-2-4
+02537-03a#tab-2-6
 02537-03a#tab-7-4

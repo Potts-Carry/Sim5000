@@ -5,10 +5,12 @@
 //! Places and sizes are derived: measured in 02537-03a#fig-7-18, #fig-2-3 and #fig-2-1, to about a
 //! unit. What is assumed says so.
 
-use sim_glass::{Canvas, FaceId, LayerId, Rect, Text, pt};
+use sim_glass::{Canvas, FaceId, LayerId, Rect, Rgba8, Text, pt};
+use sim5000_avionics::flight::Flight;
 use sim5000_avionics::rolling::{higher, lowest};
 use sim5000_avionics::scales::{Mark, Scale};
 
+use super::missing::{self, Missing};
 use super::tape::{HIGHER, Outer, Window, film, plate, pointer};
 use super::{MIDDLE, Scales};
 use crate::colours::{BLACK, TAPE_FIGURE, WHITE};
@@ -43,18 +45,24 @@ impl Mach {
     }
 }
 
-/// Draws the airspeed in knots, as far as it is known.
-pub(super) fn draw(
-    canvas: &mut Canvas<'_>,
-    scales: &Scales,
-    airspeed: Option<f64>,
-    mach: Option<f64>,
-) {
+/// Draws the airspeed and the Mach number, or what stands in their place.
+pub(super) fn draw(canvas: &mut Canvas<'_>, scales: &Scales, flight: &Flight, mach: Option<f64>) {
+    let airspeed = flight.airspeed_kt.valid();
+    let mach_is_lost = airspeed.is_some() && flight.mach.valid().is_none();
     canvas.layer(LayerId::Tapes);
-    film(canvas, &plate(TAPE, Outer::Left, [true, mach.is_none()]));
+    film(
+        canvas,
+        &plate(TAPE, Outer::Left, [true, mach.is_none() && !mach_is_lost]),
+    );
     if let Some(airspeed) = airspeed {
         canvas.clipped(TAPE, |canvas| scale(canvas, scales, airspeed as f32));
         number(canvas, scales, airspeed);
+    } else {
+        without(canvas, scales);
+    }
+    if mach_is_lost {
+        Missing::Red.field(canvas, MACH);
+        Missing::Red.cross(canvas, MACH);
     }
     if let Some(mach) = mach {
         canvas.polygon(&plate(MACH, Outer::Left, [false, true]), BLACK);
@@ -65,6 +73,38 @@ pub(super) fn draw(
     }
 }
 
+/// The crossed-out tape. Its ticks stand where they do at a full ten knots.
+fn without(canvas: &mut Canvas<'_>, scales: &Scales) {
+    let look = Missing::Red;
+    look.field(canvas, TAPE);
+    let half = TAPE.h / 2.0 / KNOT;
+    let still = lowest_mark(scales) + 80.0;
+    canvas.clipped(TAPE, |canvas| {
+        ticks(
+            canvas,
+            scales,
+            still,
+            [still - half, still + half],
+            look.over(WHITE),
+        );
+    });
+    look.cross(canvas, TAPE);
+    missing::on_tape(canvas, pt(510.0, 455.0), "IAS");
+}
+
+/// The ticks of the part `view` while the pointer is at `airspeed`.
+fn ticks(canvas: &mut Canvas<'_>, scales: &Scales, airspeed: f32, view: [f32; 2], colour: Rgba8) {
+    scales.ticks(Scale::Airspeed, view, |value, _| {
+        let y = height(airspeed, value);
+        canvas.line(pt(573.0, y), pt(599.0, y), 3.0, colour);
+    });
+}
+
+/// Where `value` stands while the pointer is at `airspeed`.
+fn height(airspeed: f32, value: f32) -> f32 {
+    MIDDLE + (airspeed - value) * KNOT
+}
+
 fn scale(canvas: &mut Canvas<'_>, scales: &Scales, airspeed: f32) {
     let half = scales
         .of(Scale::Airspeed, Mark::View)
@@ -73,14 +113,15 @@ fn scale(canvas: &mut Canvas<'_>, scales: &Scales, airspeed: f32) {
     // Where the scale begins the tape stops, and only the pointer goes on.
     let airspeed = airspeed.max(lowest_mark(scales));
     let view = [airspeed - half, airspeed + half];
-    let y = |value: f32| MIDDLE + (airspeed - value) * KNOT;
-    scales.ticks(Scale::Airspeed, view, |value, _| {
-        canvas.line(pt(573.0, y(value)), pt(599.0, y(value)), 3.0, WHITE);
-    });
+    ticks(canvas, scales, airspeed, view, WHITE);
     let style = Text::new(FaceId::Flight, 26.7, TAPE_FIGURE).right();
     for marks in scales.of(Scale::Airspeed, Mark::Label) {
         for value in marks.between(view[0], view[1]) {
-            canvas.text(pt(559.0, y(value)), style, &format!("{value}"));
+            canvas.text(
+                pt(559.0, height(airspeed, value)),
+                style,
+                &format!("{value}"),
+            );
         }
     }
 }

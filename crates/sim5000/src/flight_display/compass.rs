@@ -6,12 +6,13 @@
 //! Places and sizes are derived: measured in 02537-03a#fig-2-31, #fig-2-30, #fig-2-27, #fig-2-24 and
 //! #fig-2-1, to about a unit. What is assumed says so.
 
-use sim_glass::{Canvas, FaceId, LayerId, Point, Rect, Text, polar, pt};
+use sim_glass::{Canvas, FaceId, LayerId, Point, Rect, Rgba8, Text, polar, pt};
 use sim5000_avionics::flight::Flight;
 use sim5000_avionics::scales::{Mark, Scale};
 
 use super::Scales;
-use crate::colours::{BLACK, CARD, MAGENTA, WHITE};
+use super::missing::{Missing, named};
+use crate::colours::{BLACK, BOX, CARD, MAGENTA, WHITE};
 
 /// The middle of the compass.
 const CENTRE: Point = pt(960.8, 862.5);
@@ -33,9 +34,18 @@ const FASTEST: f32 = 4.0;
 /// Degrees that the arrowhead goes on beyond the end of the arc.
 const HEAD: f32 = 5.5;
 
-/// Draws the compass, as far as the heading, the track and the turn are known.
+/// The plate that says that the heading is missing, and its letters: 02537-03a#fig-2-27.
+const NO_HEADING: Rect = Rect::new(1035.5, 583.0, 68.5, 28.0);
+const NO_HEADING_LETTERS: f32 = 21.7;
+/// The box that says that the compass turns by the track.
+const BY_TRACK: Rect = Rect::new(841.5, 581.0, 53.5, 39.0);
+/// The part of the box of the heading that is crossed out: 02537-03a#fig-2-29.
+const CROSSED: Rect = Rect::new(907.5, 584.0, 106.0, 49.0);
+
+/// Draws the compass. It turns by the heading, without one by the track, and without both it stands still.
 pub(super) fn draw(canvas: &mut Canvas<'_>, scales: &Scales, flight: &Flight) {
     let heading = flight.heading_deg.valid().map(|heading| heading as f32);
+    let track = flight.track_deg.valid().map(|track| track as f32);
     canvas.layer(LayerId::Tapes);
     canvas.disc(CENTRE, RADIUS, CARD);
     scales.ticks(Scale::CompassEdge, [-180.0, 180.0], |angle, _| {
@@ -44,33 +54,51 @@ pub(super) fn draw(canvas: &mut Canvas<'_>, scales: &Scales, flight: &Flight) {
             tick(canvas, angle, [220.0, 242.0], 3.4);
         }
     });
-    let Some(heading) = heading else {
-        // The ticks stand still, without letters, and nothing says where the aircraft turns to:
-        // 02537-03a#fig-2-29.
-        card(canvas, scales, 0.0);
-        canvas.layer(LayerId::Guidance);
-        frame(canvas);
-        return;
-    };
-    card(canvas, scales, heading);
-    letters(canvas, scales, heading);
+    let top = heading.or(track);
+    card(canvas, scales, top.unwrap_or_default());
+    // Without a rate its ticks alone would say that there is no turn.
+    let rate = heading.and(flight.turn_rate_deg_s.valid());
     // From below: the scale of the turn, the track, the triangle under the box.
-    turn_scale(canvas, scales);
-    if let Some(track) = flight.track_deg.valid() {
-        diamond(canvas, track as f32 - heading);
+    if rate.is_some() {
+        turn_scale(canvas, scales);
     }
-    canvas.layer(LayerId::Guidance);
-    if let Some(rate) = flight.turn_rate_deg_s.valid() {
-        trend(canvas, rate as f32);
+    if let Some(top) = top {
+        letters(canvas, scales, top);
+        if let Some(track) = track {
+            diamond(canvas, track - top);
+        }
     }
-    lubber_line(canvas);
-    number(canvas, heading);
+    match (heading, track) {
+        (Some(heading), _) => {
+            canvas.layer(LayerId::Guidance);
+            if let Some(rate) = rate {
+                trend(canvas, rate as f32);
+            }
+            lubber_line(canvas);
+            number(canvas, heading, WHITE);
+        }
+        (None, Some(track)) => {
+            number(canvas, track, MAGENTA);
+            canvas.fill(BY_TRACK, BOX);
+            let style = Text::new(FaceId::Flight, 17.6, MAGENTA);
+            canvas.text(BY_TRACK.centre(), style, "TRK");
+            named(canvas, NO_HEADING, NO_HEADING_LETTERS, "HDG");
+        }
+        (None, None) => {
+            canvas.layer(LayerId::Guidance);
+            frame(canvas);
+            Missing::Red.field(canvas, CROSSED);
+            Missing::Red.cross(canvas, CROSSED);
+            named(canvas, NO_HEADING, NO_HEADING_LETTERS, "HDG");
+        }
+    }
 }
 
 /// The box above the compass with `degrees` in it.
-fn number(canvas: &mut Canvas<'_>, degrees: f32) {
+fn number(canvas: &mut Canvas<'_>, degrees: f32, colour: Rgba8) {
+    canvas.layer(LayerId::Guidance);
     frame(canvas);
-    let style = Text::new(FaceId::Flight, 34.0, WHITE);
+    let style = Text::new(FaceId::Flight, 34.0, colour);
     let words = format!("{:03}°", whole_degrees(degrees));
     canvas.text(HEADING.centre(), style, &words);
 }

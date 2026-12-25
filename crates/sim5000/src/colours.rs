@@ -36,3 +36,10 @@ pub const CYAN: Rgba8 = Rgba8::rgb(0, 255, 255);
 pub const MAGENTA: Rgba8 = Rgba8::rgb(255, 0, 255);
 /// Over the ground, beneath the compass: 02537-03a#fig-2-29. How dense it is is assumed.
 pub const CARD: Rgba8 = Rgba8::rgba(27, 27, 27, 107);
+/// The ground of a box over the instruments, which lets a little through: 02537-03a#fig-2-59. How much is
+/// assumed.
+pub const BOX: Rgba8 = Rgba8::rgba(23, 28, 36, 222);
+/// The cross over a value without which the aircraft cannot be flown by the display.
+pub const RED: Rgba8 = Rgba8::rgb(255, 0, 0);
+/// The cross over any other value.
+pub const AMBER: Rgba8 = Rgba8::rgb(255, 255, 0);

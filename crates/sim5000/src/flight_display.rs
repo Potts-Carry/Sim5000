@@ -6,6 +6,7 @@ mod airspeed;
 mod altitude;
 mod attitude;
 mod compass;
+mod missing;
 mod tape;
 mod vertical_speed;
 
@@ -50,7 +51,7 @@ impl FlightDisplay {
             canvas.layer(LayerId::Background);
             canvas.fill(SCREEN, Theme::BLACK);
             attitude::draw(canvas, scales, flight);
-            airspeed::draw(canvas, scales, flight.airspeed_kt.valid(), mach);
+            airspeed::draw(canvas, scales, flight, mach);
             altitude::draw(canvas, scales, flight);
             compass::draw(canvas, scales, flight);
             vertical_speed::draw(canvas, scales, flight.vertical_speed_fpm.valid());
