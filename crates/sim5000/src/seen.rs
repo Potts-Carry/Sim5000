@@ -8,7 +8,8 @@ use sim5000_avionics::flight::Flight;
 use sim5000_avionics::reading::Reading;
 use sim5000_avionics::unit::FlightUnit;
 
-use crate::FlightDisplay;
+use crate::flight_display::Instrument;
+use crate::{FlightDisplay, Picture};
 
 /// A place on the screen.
 pub(crate) type At = [f32; 2];
@@ -58,12 +59,33 @@ pub(crate) fn is(value: f64) -> Reading<f64> {
 
 /// Everything that the display shows of `flight`, the lowest first.
 pub(crate) fn seen(flight: &Flight) -> Vec<Seen> {
+    of(&picture(flight).frame)
+}
+
+/// What `instrument` alone shows of `flight`, the lowest first.
+pub(crate) fn seen_on(instrument: Instrument, flight: &Flight) -> Vec<Seen> {
+    on(instrument, &picture(flight).frame)
+}
+
+/// What `instrument` alone shows in `frame`, the lowest first.
+pub(crate) fn on(instrument: Instrument, frame: &UnitFrame) -> Vec<Seen> {
+    let mut frame = frame.clone();
+    let [instruments, _] = &mut frame.sheets;
+    // The ground of the screen lies below the instruments, in a scene of its own.
+    assert_eq!(instruments.scenes.len(), 1 + Instrument::ALL.len());
+    let place = Instrument::ALL.iter().position(|one| *one == instrument);
+    let scene = instruments.scenes.swap_remove(1 + place.unwrap());
+    instruments.scenes = vec![scene];
+    of(&frame)
+}
+
+fn picture(flight: &Flight) -> Picture {
     let mut unit = FlightUnit::START;
     unit.step(flight);
     let picture = FlightDisplay::new().unwrap().picture(&unit).unwrap();
     // What cannot be drawn has a test of its own.
     assert_eq!(picture.failed, []);
-    of(&picture.frame)
+    picture
 }
 
 /// Everything in `frame`, the lowest first.

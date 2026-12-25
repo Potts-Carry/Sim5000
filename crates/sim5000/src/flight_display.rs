@@ -7,6 +7,7 @@ mod altitude;
 mod attitude;
 mod compass;
 mod instrument;
+mod lower_edge;
 mod missing;
 mod tape;
 mod vertical_speed;

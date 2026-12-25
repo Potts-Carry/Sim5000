@@ -3,13 +3,15 @@
 use sim5000_avionics::flight::Flight;
 
 use super::*;
-use crate::seen::{At, Seen, Shape, areas, is, lines, seen, texts};
+use crate::flight_display::Instrument;
+use crate::seen::{At, Seen, Shape, areas, is, lines, seen, seen_on, texts};
 
 fn at(rate: f64) -> Vec<Seen> {
-    seen(&Flight {
+    let flight = Flight {
         vertical_speed_fpm: is(rate),
         ..Flight::UNKNOWN
-    })
+    };
+    seen_on(Instrument::VerticalSpeed, &flight)
 }
 
 /// The height of the pointer and what stands in it.

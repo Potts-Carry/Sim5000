@@ -24,13 +24,13 @@ Not yet here from the same places:
 - the units behind the displays: audio, radios, sensors, servos, radar, data links
 - softkeys that only a later chapter names: two for the air data computers, and more for the radar
 - the autopilot controller, which has a chapter of its own
-- which values the attitude and heading unit still gives when one of its inputs fails, and the receivers for satellite navigation; what the flight display shows without a value is in PFD-136 to PFD-151
+- which values the attitude and heading unit still gives when one of its inputs fails, and the receivers for satellite navigation; what the flight display shows without a value is in PFD-136 to PFD-151 and PFD-155
 
 Not yet here from chapter 2:
 
 - vertical deviation, glideslope, glidepath and the marks for vertical navigation
 - angle of attack, pitch limit, flight path marker, headings on the horizon and synthetic vision
-- the altimeter setting for zero at the airport (QFE), the target for the engines on `Speed Bugs`, the timer
+- the altimeter setting for zero at the airport (QFE), the target for the engines on `Speed Bugs`, how the timer is worked, and the time of day in another form than `UTC`
 - marker beacons, the warning for a low altitude, differences between two sensors (black on amber), the plate `VDI`, how these plates and those of PFD-140 flash when they are new, reversion of sensors, dead reckoning, and what an unusual attitude takes away and adds: the red chevrons, and the band of sky or ground at the edge of the screen, whose height no figure shows
 - when the deviation scale of the flight plan changes between phases of flight and on an approach, and when the source changes by itself
 
@@ -431,6 +431,7 @@ Where the original is not at one with itself, or leaves something open:
 | PFD-002 | 02537-03a#fig-2-1 | Full Mode, lower edge above the softkeys: at the left 'TAS' with 'GS' below it; at the right 'TMR' with 'UTC' below it, and 'ISA' left of 'UTC'. | std | sourced | medium |
 | PFD-003 | 02537-03a#fig-2-1, 02537-03a#s2 | 'TAS' is the true airspeed and 'GS' the ground speed, both in knots ('226KT', '225KT'). | std | sourced | high |
 | PFD-004 | 02537-03a#fig-2-1, 02537-03a#s2, 02537-03a#s2-5-unusual-attitudes | 'ISA' is the difference between the outside temperature and that of the standard atmosphere, in degrees Celsius with its sign ('+0°C'). | std | sourced | medium |
+| PFD-154 | 02537-03a#fig-2-1 | 'UTC' and 'TMR' show hours, minutes and seconds with ':' between them ('14:21:51', '0:00:00'). The hours of 'TMR' have no zero before them, those of 'UTC' have two figures. | std | derived | medium |
 | PFD-132 | 02537-03a#fig-6-109, 02537-03a#fig-1-16 | Split Mode: the pane has 39 % of the width of the display, the part with the flight instruments the rest. | std | derived | medium |
 | PFD-133 | 02537-03a#s1-3-normal-operation, 02537-03a#fig-6-109, 02537-03a#fig-1-21 | Split Mode: the instruments have the size and the height above the lower edge that they have in Full Mode, and move sideways together. From airspeed to vertical speed they take 57 % of the width of the display, the compass 27 %. | std | derived | medium |
 | PFD-134 | 02537-03a#fig-6-109, 02537-03a#fig-1-16 | Split Mode: attitude and compass have their middle at 46 % of the width of the part with the flight instruments, from its left edge. This holds for both flight displays: the right one is no mirror image of the left one. | std | derived | medium |
@@ -532,6 +533,7 @@ Where the original is not at one with itself, or leaves something open:
 | PFD-063 | 02537-03a#s2-1-horizontal-situation-indicator-hsi | Compass: major ticks every 10°, minor ticks every 5°. | std | sourced | high |
 | PFD-129 | 02537-03a#fig-2-22, 02537-03a#fig-2-34, 02537-03a#fig-2-23 | Around the compass are white marks that stand still, 45°, 90° and 135° to each side of the top. With 'HSI Map' they are white triangles, 45° and 90° to each side. | std | sourced | medium |
 | PFD-152 | 02537-03a#fig-2-22, 02537-03a#fig-2-31, 02537-03a#s1-3-annunciations | In the middle of the compass stands a white symbol of the aircraft from above, its nose up. It is there without a heading too. | std | sourced | medium |
+| PFD-155 | 02537-03a#s1-3-annunciations | Without a valid value 'TAS', 'GS', 'ISA' and 'UTC' keep their names, and a dark amber field with an amber X stands where the figures would be. | std | assumed | medium |
 | PFD-064 | 02537-03a#s2-1-horizontal-situation-indicator-hsi, 02537-03a#fig-2-24 | The present heading stands above the compass in three figures ('360°'). | std | sourced | high |
 | PFD-065 | 02537-03a#s2-1-horizontal-situation-indicator-hsi | A magenta diamond on the compass is the present track over the ground. | std | sourced | high |
 | PFD-066 | 02537-03a#s2-1-horizontal-situation-indicator-hsi, 02537-03a#fig-2-24 | The selected heading is a cyan bug on the compass, and stands in cyan after 'HDG' at the upper left of it. | std | sourced | high |

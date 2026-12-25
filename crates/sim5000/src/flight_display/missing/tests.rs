@@ -28,6 +28,10 @@ fn whole() -> Flight {
         heading_deg: is(78.0),
         track_deg: is(80.0),
         turn_rate_deg_s: is(1.0),
+        true_airspeed_kt: is(300.0),
+        ground_speed_kt: is(310.0),
+        above_standard_c: is(5.0),
+        utc_s: is(43_200.0),
         ..Flight::UNKNOWN
     }
 }
