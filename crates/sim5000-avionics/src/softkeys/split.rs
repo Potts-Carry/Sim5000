@@ -88,9 +88,8 @@ pub const PAGES: [Page; 20] = [
         "SYS-295",
         Level::HeadingMode,
         &same::heading_mode("SYS-298", &["Slave", "Free"]),
-    )
-    .with(Device::GyroMode),
-    page("SYS-296", Level::HeadingSync, &same::HEADING_SYNC).with(Device::GyroMode),
+    ),
+    page("SYS-296", Level::HeadingSync, &same::HEADING_SYNC),
     page("SYS-234", Level::AttitudeSource, &same::ATTITUDE_SOURCE),
     page(
         "SYS-235",

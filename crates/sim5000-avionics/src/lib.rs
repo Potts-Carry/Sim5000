@@ -6,5 +6,7 @@
 //! loop in it has a limit. Time comes in from the caller, so equal inputs give equal outputs.
 #![no_std]
 
+pub mod scales;
 pub mod screens;
 pub mod softkeys;
+pub mod table;

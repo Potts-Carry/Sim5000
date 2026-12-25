@@ -4,9 +4,13 @@
 //! tables of this deck against the rows.
 
 #[cfg(test)]
+mod groups;
+#[cfg(test)]
 mod options;
 #[cfg(test)]
 mod read;
+#[cfg(test)]
+mod scales;
 #[cfg(test)]
 mod screens;
 #[cfg(test)]

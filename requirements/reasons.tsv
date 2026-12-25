@@ -1,5 +1,28 @@
 # Why a row of requirements.md is not `sourced`: what the original says, and which part is ours.
 row	why
+PFD-026	the second chapter says 4 kt below VMO, the table of the seventh has the reference for a change of flight level go up to VMO; the row follows the second chapter, and says nothing of a Mach number, which has no such limit there
+PFD-035	the original has the function for takeoff and landing data as an option; that this deck has it as standard is our choice
+PFD-042	the original names 100 and 10 metres after the two steps in feet; that they go with these in the same order is an inference
+PFD-075	the picture has the X in red; the first chapter gives an amber one for a failed magnetometer in the air; the row follows the picture
+PFD-076	the original has the unit for it as an option; that this deck has it as standard is our choice
+PFD-077	the original has the unit for it as an option; that this deck has it as standard is our choice
+PFD-078	the original has the unit for it as an option; that this deck has it as standard is our choice
+PFD-079	the original gives 18° for the standard rate; the 9° for half of it is worked out
+PFD-088	the text ties the arrow to a station that is received; that a localizer has none is seen in figures 2-33 and 2-34, and that the flight plan has one in 2-32
+PFD-089	the text gives the condition for the compass without the map; figure 2-23 has the distance with a deviation beyond the scale, figures 2-2 and 2-38 have none within it
+PFD-090	the text joins the deviation with the sign for to and from without naming a source; a diamond has no direction
+PFD-092	the text has the course magenta with the flight plan as source, figure 2-38 has it cyan; that this deck follows the text is our choice
+PFD-096	the second chapter has the name in amber and names the condition; the fourth has the deviation in amber as well and no condition; the row takes both
+PFD-104	the text takes pointer and source away; the picture of the full flight display still has the source and the small pointer below the compass; the row takes from the text what both allow
+PFD-110	the text says cyan above 100 ft without an upper end, the heading over the picture says within 2500 ft; the row follows the text
+PFD-115	the original gives the conditions twice; the second time only the power and an approach that is activated; the row follows the first, longer list
+PFD-119	the text lists the frequency before the distance, the picture has it after; the picture has 'DME1' and an 'H' after the frequency in place of a tuning mode; the row takes the order from the picture and the rest from the text
+PFD-123	the original shows the choice without a mark; that it goes with the radio altimeter follows from the section that has the altimeter as an option
+PFD-124	only two pictures show it, one well above and one below that height; whether it is white in between, as a minimum by pressure is, is not said
+PFD-132	measured in figure 6-109; the small figure 1-16 agrees for both flight displays; no text gives it
+PFD-133	measured in figures 1-21, 2-2 and 6-109, which agree within one per cent; the text says only that the flight display gets condensed
+PFD-134	measured in figure 6-109 and for both flight displays in the small figure 1-16; no text gives it
+PFD-135	figure 1-16 has it so, as far as so small a picture can be read; figure 6-109 has 'UTC' above 'TMR' and no 'ISA'; the row follows the one that agrees with Full Mode
 SYS-008	the list of units names two without calling them an option and their own section calls them optional; that this deck has them follows the list
 SYS-020	the guide only excepts them from the labels that change; that they act at once follows from their descriptions
 SYS-069	the original has the unit for it as an option; that this deck has it as standard is our choice
@@ -13,7 +36,16 @@ SYS-224	the table says of some that they add and remove, of the others only that
 SYS-243	as in Full Mode; the table prints for the metres the text of the softkey above it, so its meaning is taken from the table of Full Mode
 SYS-260	the table gives what the window goes through; that the label has the same words follows from the description of softkeys with several choices
 SYS-261	as in Full Mode
-SYS-292	the table prints these softkeys on the level of the softkey that by its own text leads to them; the steps for the gyro in chapter 2 press that softkey first
-SYS-295	the table prints these softkeys on the level of the softkey that by its own text leads to them; the steps for the gyro in chapter 2 press that softkey first
+SYS-291	the original has the unit for it as an option; that this deck has it as standard is our choice
+SYS-292	the original has the unit for it as an option; that this deck has it as standard is our choice; the table prints these softkeys on the level of the softkey that by its own text leads to them; the steps for the gyro in chapter 2 press that softkey first
+SYS-293	the original has the unit for it as an option; that this deck has it as standard is our choice
+SYS-294	the original has the unit for it as an option; that this deck has it as standard is our choice
+SYS-295	the original has the unit for it as an option; that this deck has it as standard is our choice; the table prints these softkeys on the level of the softkey that by its own text leads to them; the steps for the gyro in chapter 2 press that softkey first
+SYS-296	the original has the unit for it as an option; that this deck has it as standard is our choice
+SYS-297	the original has the unit for it as an option; that this deck has it as standard is our choice
+SYS-298	the original has the unit for it as an option; that this deck has it as standard is our choice
+SYS-299	the original has the unit for it as an option; that this deck has it as standard is our choice
+SYS-300	the original has the unit for it as an option; that this deck has it as standard is our choice
 SYS-303	chapter 2 gives these choices without naming a mode; the table of Split Mode has others and the table of Full Mode none, so they are taken for Full Mode
 SYS-304	as for the choices of the same softkey
+SYS-306	the steps of the second chapter press this softkey on this level, the tables of softkeys do not have it; its place and its kind are not given and are our choice

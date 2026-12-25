@@ -3,7 +3,8 @@
 use std::collections::BTreeSet;
 
 use sim5000_avionics::screens::{
-    Display, Engines, HEIGHT, Instruments, KEYS, Mode, Place, SCREENS, Screen, WIDTH, screen,
+    COMPASS, Display, Engines, HEIGHT, INSTRUMENTS, Instruments, KEYS, Mode, Place, SCREENS,
+    SPLIT_MIDDLE, SPLIT_PANE, Screen, WIDTH, screen,
 };
 
 use crate::read::rows;
@@ -91,6 +92,42 @@ fn split_mode_has_its_pane_on_the_outer_side() {
         assert_eq!(split.instruments, Some(Instruments::Narrow));
         assert_eq!(split.panes, [side]);
     }
+}
+
+#[test]
+fn split_mode_has_the_widths_of_the_requirements() {
+    for (row, says_so) in [
+        (
+            "PFD-132",
+            format!("the pane has {SPLIT_PANE} % of the width of the display"),
+        ),
+        (
+            "PFD-133",
+            format!(
+                "they take {INSTRUMENTS} % of the width of the display, the compass {COMPASS} %."
+            ),
+        ),
+        (
+            "PFD-134",
+            format!("have their middle at {SPLIT_MIDDLE} % of"),
+        ),
+    ] {
+        assert!(says(row).contains(&says_so), "{row}: {says_so}");
+    }
+}
+
+/// The three measures come from pictures. Together they must leave each instrument on its part.
+#[test]
+fn the_instruments_fit_beside_the_pane() {
+    let part = 100 - SPLIT_PANE;
+    assert!(INSTRUMENTS <= part);
+    let middle = part * SPLIT_MIDDLE;
+    let half = 100 * INSTRUMENTS / 2;
+    // The altimeter and the vertical speed take more room than the airspeed, so the middle of the
+    // attitude is left of the middle of their part.
+    assert!(middle < 100 * part / 2);
+    assert!(100 * part - middle > half);
+    assert!(middle > 100 * COMPASS / 2);
 }
 
 /// [3: SYS-004, 152]

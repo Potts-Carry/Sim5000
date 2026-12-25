@@ -2,8 +2,14 @@
 
 The rows each step of the work shows on the screens and thereby closes. A row stands in one step. The names of the steps are labels. `SYS 044-048` are five rows; the number of rows is in brackets.
 
-## `3.1`: 305 rows
+## `3.1`: 306 rows
 
-std: SYS 001-193, 210-281, 301-304 (269)
+std: SYS 001-193, 210-281, 291-304, 306 (280)
 
-opt: SYS 194-209, 282-300, 305 (36)
+opt: SYS 194-209, 282-290, 305 (26)
+
+## `3.2`: 135 rows
+
+std: PFD 001-118, 129-135 (125)
+
+opt: PFD 119-128 (10)

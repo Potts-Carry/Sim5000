@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Fang Luo
 //! Softkeys that are the same in both modes of a flight display.
-use super::{Device, Level, Softkey};
+use super::{Level, Softkey};
 
 pub const ACTIVE_NAV: Softkey = Softkey::choice("Active NAV", "SYS-244", &["FMS", "VOR1", "VOR2"]);
 pub const DETAIL: Softkey =
@@ -48,7 +48,7 @@ pub const RADAR_FEATURES: [Softkey; 2] = [
 /// The level of the sensors; `row` puts the gyro mode there.
 pub const fn sensors(row: &'static str) -> [Softkey; 2] {
     [
-        Softkey::opens("HDG Mode", Level::HeadingMode).with(Device::GyroMode, row),
+        Softkey::opens("HDG Mode", Level::HeadingMode).always(row),
         Softkey::opens("ATT/HDG Settings", Level::AttitudeSource),
     ]
 }

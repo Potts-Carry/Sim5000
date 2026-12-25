@@ -2,7 +2,7 @@
 
 One row is one behaviour that can be tested. The program `rows` reads this file, `steps.md` (which step closes a row), `done.txt` (which steps are finished), `anchors.txt` (which places of the original a row may cite) and `reasons.tsv` (why a row is not `sourced`); `scripts/check-rows.sh` runs it.
 
-- `id`: a group and a number, never used again for something else. SYS system, displays and controllers.
+- `id`: a group and a number, never used again for something else. SYS system, displays and controllers; PFD flight instruments.
 - `source`: where the original says it, as `<document>#<anchor>`, several with a comma between. The document is the maker's number without the leading `190-`, with its revision in lower case. The anchor is a section (`s1-2-button-types`), a figure (`fig-1-7`) or a table (`tab-1-4`), the smallest that holds it. No page numbers. An anchor cited for the first time is added to `anchors.txt`.
 - `requirement`: words in single quotes stand on the screen or on the face of a control. Where the original shows a name of a maker, a product or a unit, the row already has ours; `words.tsv` says which is which.
 - `gear`: `std`, or `opt: <device>` for what exists only with that device.
@@ -11,11 +11,13 @@ One row is one behaviour that can be tested. The program `rows` reads this file,
 
 ## What is here
 
-The rows are written part by part. Here are the displays, the controllers, their controls, the softkeys with all their levels, the first screens and the panes: of chapter 1 of 02537-03a the two headings about the system and its controls, and of the third power-on with the alignment, the normal operation, the reversion, the failure of a touchscreen controller and the annunciations.
+The rows are written part by part. Here are the displays, the controllers, their controls, the softkeys with all their levels, the first screens and the panes: of chapter 1 of 02537-03a the two headings about the system and its controls, and of the third power-on with the alignment, the normal operation, the reversion, the failure of a touchscreen controller and the annunciations. Of chapter 2 they are the flight instruments: attitude, airspeed with the speed bugs, altitude with its alerts, the altimeter setting, vertical speed, compass, turn rate, course deviation, bearing pointers, wind, temperature and minimums.
 
 The two tables of softkeys say which level a softkey stands on, and in which order, but not at which place below the screen. Pictures show places: of the two top levels, and figure 6-111 of one lower level, where the softkeys follow each other from the first place on and `Back` comes after them (SYS-305). The rows of the other levels give the order alone.
 
 Some softkeys and choices are without the mark of an option although a device behind them is one. `Data Link Settings`, `Data Link`, `Weather Legend` and `METAR` serve every supplier of weather, each of which is a different option, and a row can name one device only. The names of the suppliers and `ADF` are choices of a softkey that is always there. For none of them does the original say that it is missing without its device.
+
+The gyro mode of the heading (SYS-291 to 300) is an option in the original. This deck has it as standard, so these rows are `assumed`.
 
 Not yet here from the same places:
 
@@ -24,7 +26,17 @@ Not yet here from the same places:
 - the autopilot controller, which has a chapter of its own
 - what the attitude and heading unit does when an input fails, and the receivers for satellite navigation
 
-Of the other chapters only the places that the rows cite have been read: the setting and the units of the altimeter, the reference angle of the flight path and the gyro modes, in the third the display of the crew alerts and the reversion, and the page of figure 6-111.
+Not yet here from chapter 2:
+
+- vertical deviation, glideslope, glidepath and the marks for vertical navigation
+- angle of attack, pitch limit, flight path marker, headings on the horizon and synthetic vision
+- the altimeter setting for zero at the airport (QFE), the target for the engines on `Speed Bugs`, the timer
+- marker beacons, the warning for a low altitude, differences between sensors, reversion of sensors, dead reckoning, and what goes at an unusual attitude
+- when the deviation scale of the flight plan changes between phases of flight and on an approach, and when the source changes by itself
+
+The boxes in the pictures of the flight display that belong to radios, autopilot and flight plan come with those chapters. The pictures of chapter 2 show Full Mode. Split Mode is in figures 1-16 and 6-109, and no text says where its instruments are: PFD-132 to PFD-135 are measured there.
+
+Of the other chapters only the places that the rows cite have been read: in the third the display of the crew alerts and the reversion, and the page of figure 6-111.
 
 Where the original is not at one with itself, or leaves something open:
 
@@ -34,7 +46,24 @@ Where the original is not at one with itself, or leaves something open:
 - The level of the radar in Split Mode has seven softkeys (SYS-237), as many as there are places (SYS-016), yet every level below the top has `Back` (SYS-024). Where `Back` stands then is not said.
 - `DG` has `Sync` in the table of Full Mode, `Slave` in that of Split Mode and in chapter 2. Chapter 2 also has other names for `HDG Sync` and `TRK Sync`. The rows follow the tables.
 - The page of figure 6-111 calls the second choice of `Display` `Map`, the tables call it `Ground`, and it lists other choices for `WX Overlay`. The rows follow the tables.
-
+- `HSI Track`: the steps in chapter 2 press a softkey of this name on the level of `Map Layout`. Neither table has it. SYS-306 adds it to that level, which Full Mode has; its place there and that it switches on and off are ours. Split Mode has no level of that name, and none of its rows has the softkey.
+- `CRS` with the flight plan as source: the text has it in magenta, figure 2-38 in cyan. PFD-092 follows the text. `DTK` is magenta in the text and in the pictures except figure 2-57, where it is cyan; PFD-068 follows the text.
+- Bearing on an instrument landing system: the text takes source and pointer away, figure 2-2 still has `ILS`, `NAV1` and the small pointer below the compass. PFD-104 speaks of the pointer on the compass alone.
+- Bearing pointers: figure 2-31 also has the bearing in degrees beside the station. The text does not list it, and no row has it.
+- Distance by radio: the text lists a tuning mode and the frequency before the distance; figure 2-2 has `DME1`, the distance, and the frequency with an `H` after it. PFD-119 takes the order from the figure.
+- Wind: figure 2-43 has `KT` in one of the three forms, though all are in knots. The steps name the three softkeys by what they show, the tables `Option 1` to `Option 3` (SYS-218, SYS-231).
+- Minimums: figure 2-55 is headed cyan within 2500 ft, the text has cyan from 100 ft up without an end (PFD-110). What takes a minimum away is said twice and not alike (PFD-115). The text sets it in a window for references, the steps and figure 2-56 on `Minimums`; the rows follow the steps.
+- Free heading going back to the magnetometer: figure 2-64 has the figures in amber and an amber `HDG` beside them. The text says neither, and PFD-078 leaves both open.
+- Highest airspeed that the pilot can set: 4 kt below VMO in chapter 2, VMO itself in table 7-4. PFD-026 follows chapter 2.
+- Distance from the course: figure 2-32 has 1.25 NM beyond the second dot at `RNP 2.00`, where table 2-3 has that dot at 2.0 NM. PFD-094 follows the table.
+- Figure 2-34 says that the second VOR is chosen and shows `LOC2`.
+- Same source on both flight displays: chapter 2 turns its name amber, chapter 4 the deviation as well. PFD-096 takes both.
+- Airport signs get their identifier at about 9 nautical miles in the tables of softkeys and at about 8 in chapter 2. SYS-255 follows the tables.
+- Lower edge of Split Mode: figure 6-109 has `UTC` above `TMR`, no `ISA`, and `DIS` and `ETE` beside the compass; figure 1-16 has it as in Full Mode and the leg of the flight plan in a box below the altimeter. PFD-135 follows figure 1-16.
+- Figure 6-109 has `CAS Up` and `CAS Dn`, subdued, at places 6 and 7 of the top level in Split Mode. Figure 1-5 has nothing there, and SYS-028 follows it.
+- X in place of the heading: figure 2-29 has it in red, the first chapter calls it amber for a failed magnetometer. PFD-075 follows the picture.
+- Two fields of `Avionics Settings` have other names in the steps than in the pictures: PFD-011 and PFD-072 follow figures 2-10 and 2-26.
+- Airspeed has no minor ticks, neither in the text nor in the pictures. That the labels of the vertical speed have long ticks, and that zero has none, is seen in the pictures alone (figure 2-14).
 
 ## Standard
 
@@ -274,7 +303,7 @@ Where the original is not at one with itself, or leaves something open:
 | id | source | requirement | gear | basis | level |
 |---|---|---|---|---|---|
 | SYS-180 | 02537-03a#s1-3-normal-operation | Full Mode of a flight display: the instruments and their softkeys have the whole screen. | std | sourced | high |
-| SYS-181 | 02537-03a#s1-3-normal-operation, 02537-03a#fig-1-16 | Split Mode of a flight display: the instruments are narrower and one pane stands on the outer side, at the left on the left display and at the right on the right one. | std | sourced | high |
+| SYS-181 | 02537-03a#s1-3-normal-operation, 02537-03a#fig-1-16 | Split Mode of a flight display: the part with the instruments is narrower and one pane stands on the outer side, at the left on the left display and at the right on the right one. | std | sourced | high |
 | SYS-182 | 02537-03a#s1-3-normal-operation | The pedestal has a display format knob for each flight display, which switches it between Full Mode and Split Mode. | std | sourced | high |
 | SYS-183 | 02537-03a#s1-3-normal-operation | The engine indications are at the left of the multi-function display, the panes at the right of them. | std | sourced | high |
 | SYS-184 | 02537-03a#s1-3-normal-operation | Full Mode and Half Mode of the multi-function display are chosen on either touchscreen controller. | std | sourced | medium |
@@ -307,6 +336,10 @@ Where the original is not at one with itself, or leaves something open:
 | SYS-222 | 02537-03a#tab-1-1 | Full Mode, level of 'WX Radar Controls': 'Mode', 'Display', 'Tilt Down', 'Tilt Up', 'Gain -', 'Gain +', 'Features'. | std | sourced | medium |
 | SYS-223 | 02537-03a#tab-1-1 | Full Mode, level of 'Features': 'Altitude COMP Tilt', 'Stabilizer'. | std | sourced | medium |
 | SYS-224 | 02537-03a#tab-1-1, 02537-03a#s1-2-pfd-controls | Full Mode, softkeys for on and off: 'Weather Legend', 'Traffic', 'METAR', 'Synthetic Terrain', 'Horizon Heading', 'Airport Signs', 'FPM Enable', 'SVS Traffic', 'Meters', 'Altitude COMP Tilt', 'Stabilizer'. | std | derived | medium |
+| SYS-291 | 02537-03a#tab-1-1, 02537-03a#s2-5-directional-gyro-dg-modes | Full Mode, level of 'Sensors', before 'ATT/HDG Settings': 'HDG Mode'. | std | assumed | medium |
+| SYS-292 | 02537-03a#tab-1-1, 02537-03a#s2-5-directional-gyro-dg-modes | Full Mode, level of 'HDG Mode': 'DG', 'HDG-', 'HDG+', 'Sync To'. | std | assumed | medium |
+| SYS-293 | 02537-03a#tab-1-1 | Full Mode, level of 'Sync To': 'HDG Sync', 'TRK Sync'. | std | assumed | medium |
+| SYS-306 | 02537-03a#s2-1-manually-selecting-hsi-track | Full Mode, level of 'Map Layout', after 'HSI Traffic': 'HSI Track'. It switches the track for the compass on and off. | std | assumed | medium |
 
 ### Levels of softkeys, Split Mode
 
@@ -331,6 +364,9 @@ Where the original is not at one with itself, or leaves something open:
 | SYS-241 | 02537-03a#tab-1-3 | Split Mode, level of 'More': 'METAR', 'Detail', 'Weather Legend', 'Traffic'. | std | sourced | medium |
 | SYS-242 | 02537-03a#tab-1-3 | Split Mode: without the map in the compass, 'Map Range -', 'Map Range +' and 'Map Overlays' cannot be used. | std | sourced | medium |
 | SYS-243 | 02537-03a#tab-1-3, 02537-03a#s1-2-pfd-controls | Split Mode, softkeys for on and off: 'Airport Signs', 'SVS Traffic', 'Synthetic Terrain', 'Horizon Heading', 'FPM Enable', 'Meters', 'Altitude COMP Tilt', 'Stabilizer', 'METAR', 'Weather Legend', 'Traffic'. | std | derived | medium |
+| SYS-294 | 02537-03a#tab-1-3, 02537-03a#s2-5-directional-gyro-dg-modes | Split Mode, level of 'Sensors', before 'ATT/HDG Settings': 'HDG Mode'. | std | assumed | medium |
+| SYS-295 | 02537-03a#tab-1-3, 02537-03a#s2-5-directional-gyro-dg-modes | Split Mode, level of 'HDG Mode': 'DG', 'HDG-', 'HDG+', 'Sync To'. | std | assumed | medium |
+| SYS-296 | 02537-03a#tab-1-3 | Split Mode, level of 'Sync To': 'HDG Sync', 'TRK Sync'. | std | assumed | medium |
 
 ### What the softkeys of the lower levels do
 
@@ -366,6 +402,10 @@ Where the original is not at one with itself, or leaves something open:
 | SYS-271 | 02537-03a#tab-1-1, 02537-03a#tab-1-3 | 'Altitude COMP Tilt' lets the tilt of the antenna follow the altitude; 'Stabilizer' holds the antenna steady. | std | sourced | medium |
 | SYS-303 | 02537-03a#s2-2-flight-path-angle-reference, 02537-03a#tab-1-1 | Full Mode, 'FPA' chooses when the reference line is there and who sets its angle: 'Off', 'Manual', 'Auto'. | std | derived | medium |
 | SYS-304 | 02537-03a#s2-2-flight-path-angle-reference | Full Mode: a press on '-1', '-0.1', '+0.1' or '+1' brings 'FPA' to 'Manual'. | std | derived | medium |
+| SYS-297 | 02537-03a#tab-1-1 | Full Mode, 'DG' chooses whether the heading follows the magnetometer: 'Sync', 'Free'. | std | assumed | high |
+| SYS-298 | 02537-03a#tab-1-3 | Split Mode, 'DG' chooses whether the heading follows the magnetometer: 'Slave', 'Free'. | std | assumed | high |
+| SYS-299 | 02537-03a#tab-1-1, 02537-03a#tab-1-3, 02537-03a#s2-5-directional-gyro-dg-modes | 'HDG-' turns the heading to the left and 'HDG+' to the right, but only while 'DG' is at 'Free'. | std | assumed | medium |
+| SYS-300 | 02537-03a#tab-1-1, 02537-03a#tab-1-3 | 'HDG Sync' makes the heading equal to the selected one, 'TRK Sync' to the present track. | std | assumed | medium |
 
 ### Power-on and alignment
 
@@ -382,28 +422,205 @@ Where the original is not at one with itself, or leaves something open:
 | SYS-280 | 02537-03a#s1-3-annunciations | Some instruments are still invalid after power-on, while their units start. Within a minute every field works. | std | sourced | medium |
 | SYS-281 | 02537-03a#fig-1-26 | A flight display has 'MSG' in its upper left corner when the system has a message. | std | sourced | high |
 
+### Places of the flight instruments
+
+| id | source | requirement | gear | basis | level |
+|---|---|---|---|---|---|
+| PFD-001 | 02537-03a#fig-2-1 | Full Mode: airspeed is left of the centre, the altimeter right of it with the vertical speed at its right edge, the compass below the centre. The attitude fills the ground behind them. | std | sourced | medium |
+| PFD-002 | 02537-03a#fig-2-1 | Full Mode, lower edge above the softkeys: at the left 'TAS' with 'GS' below it; at the right 'TMR' with 'UTC' below it, and 'ISA' left of 'UTC'. | std | sourced | medium |
+| PFD-003 | 02537-03a#fig-2-1, 02537-03a#s2 | 'TAS' is the true airspeed and 'GS' the ground speed, both in knots ('226KT', '225KT'). | std | sourced | high |
+| PFD-004 | 02537-03a#fig-2-1, 02537-03a#s2, 02537-03a#s2-5-unusual-attitudes | 'ISA' is the difference between the outside temperature and that of the standard atmosphere, in degrees Celsius with its sign ('+0°C'). | std | sourced | medium |
+| PFD-132 | 02537-03a#fig-6-109, 02537-03a#fig-1-16 | Split Mode: the pane has 39 % of the width of the display, the part with the flight instruments the rest. | std | derived | medium |
+| PFD-133 | 02537-03a#s1-3-normal-operation, 02537-03a#fig-6-109, 02537-03a#fig-1-21 | Split Mode: the instruments have the size and the height above the lower edge that they have in Full Mode, and move sideways together. From airspeed to vertical speed they take 57 % of the width of the display, the compass 27 %. | std | derived | medium |
+| PFD-134 | 02537-03a#fig-6-109, 02537-03a#fig-1-16 | Split Mode: attitude and compass have their middle at 46 % of the width of the part with the flight instruments, from its left edge. This holds for both flight displays: the right one is no mirror image of the left one. | std | derived | medium |
+| PFD-135 | 02537-03a#fig-1-16, 02537-03a#fig-6-109 | Split Mode, lower edge above the softkeys: 'TAS' with 'GS' below it at the left, 'TMR' with 'UTC' below it at the right, and 'ISA' left of 'UTC', as in Full Mode. | std | derived | medium |
+
+### Attitude
+
+| id | source | requirement | gear | basis | level |
+|---|---|---|---|---|---|
+| PFD-005 | 02537-03a#s2-1-attitude-indicator | The sky is blue, the ground brown, and a white line between them is the horizon. It is the zero of the pitch scale. | std | sourced | high |
+| PFD-006 | 02537-03a#s2-1-attitude-indicator, 02537-03a#fig-2-8 | Pitch scale: a major mark every 5°, with its figure at both ends. The figures below the horizon have no sign. | std | sourced | high |
+| PFD-007 | 02537-03a#s2-1-attitude-indicator | Pitch scale: a minor mark every 2.5° from 20° below to 20° above the horizon. | std | sourced | high |
+| PFD-008 | 02537-03a#s2-1-attitude-indicator | Roll scale: a white triangle that points down at zero. Each side has major marks at 30° and 60° and minor marks at 10°, 20° and 45°. | std | sourced | high |
+| PFD-009 | 02537-03a#s2-1-attitude-indicator, 02537-03a#fig-2-9 | The roll scale and its triangle stand still. The pointer below turns with the horizon and points at the bank. | std | sourced | high |
+| PFD-010 | 02537-03a#s2-1-attitude-indicator, 02537-03a#fig-2-9 | Slip and skid: a white bar below the roll pointer goes round with it. When the flight is not coordinated it leaves the pointer sideways, in a slip into the turn and in a skid out of it. | std | sourced | high |
+| PFD-011 | 02537-03a#s2-1-attitude-indicator, 02537-03a#s2-1-changing-the-flight-director-aircraft-symbol-format, 02537-03a#fig-2-10 | The symbol of the aircraft has two forms, 'Single Cue' and 'Dual Cue'. They are chosen in 'Avionics Settings', tab 'System', field 'Flight Director', for both flight displays together. | std | sourced | medium |
+
+### Airspeed
+
+| id | source | requirement | gear | basis | level |
+|---|---|---|---|---|---|
+| PFD-012 | 02537-03a#s2-1-airspeed-indicator | Airspeed is a moving tape with rolling figures in the pointer. Tape: labels and major ticks every 10 kt. | std | sourced | high |
+| PFD-013 | 02537-03a#s2-1-airspeed-indicator | Airspeed: the scale starts at 40 kt; 80 kt of it are in view. | std | sourced | high |
+| PFD-014 | 02537-03a#s2-1-airspeed-indicator, 02537-03a#fig-2-3 | The airspeed pointer is black with white figures. It is red from the maximum operating speed on, which is an airspeed (VMO) or a Mach number (MMO), and in the range of low speed. | std | sourced | high |
+| PFD-015 | 02537-03a#s2-1-airspeed-indicator, 02537-03a#fig-2-3 | The Mach number stands below the tape as 'M' and three decimals without a zero before the point ('M .668'). It comes at Mach 0.450 and goes below Mach 0.4. | std | sourced | high |
+| PFD-016 | 02537-03a#s2-1-airspeed-indicator | The Mach number has the colour of the airspeed pointer. | std | sourced | high |
+| PFD-017 | 02537-03a#s2-1-airspeed-indicator | Above the maximum operating speed, which is VMO or MMO depending on the altitude, the tape has a strip striped in red and white. | std | sourced | high |
+| PFD-018 | 02537-03a#s2-1-airspeed-indicator | A tone sounds when the airspeed goes beyond the maximum. | std | sourced | high |
+| PFD-019 | 02537-03a#s2-1-airspeed-indicator, 02537-03a#fig-2-3 | Range of low speed: a solid red strip up to 1.1 times the stall speed VS1, which the angle of attack computer keeps up to date. It comes two seconds after takeoff. | std | sourced | high |
+| PFD-020 | 02537-03a#s2-1-airspeed-indicator, 02537-03a#fig-2-3 | Approach speed cue: a green ring at the edge of the tape, for about 1.3 times the present stall speed. It comes two seconds after takeoff. | std | sourced | high |
+| PFD-021 | 02537-03a#s2-1-airspeed-indicator | Airspeed trend: a magenta line beside the tape, at its right, from the tip of the pointer to about the airspeed that is expected in six seconds. | std | sourced | high |
+| PFD-022 | 02537-03a#s2-1-airspeed-indicator | The airspeed trend is not there on the ground, at a constant speed, or when data for it are missing. | std | sourced | high |
+| PFD-023 | 02537-03a#s2-1-airspeed-indicator | When the airspeed trend crosses the maximum operating speed, the airspeed or the Mach number turns amber. | std | sourced | high |
+| PFD-024 | 02537-03a#s2-1-airspeed-indicator | The airspeed reference stands above the tape, magenta when the flight plan sets it and cyan when the pilot does, and the tape has a bug at that speed. | std | sourced | high |
+| PFD-025 | 02537-03a#fig-2-3 | The bug of a reference set by the pilot is solid cyan, that of the flight plan a hollow magenta triangle. Both can be on the tape at the same time. | std | sourced | medium |
+| PFD-026 | 02537-03a#s2-1-airspeed-indicator, 02537-03a#tab-7-4 | A reference set by the pilot is an airspeed of at most VMO less 4 kt. | std | derived | high |
+| PFD-027 | 02537-03a#s2-1-airspeed-indicator | A reference set by the pilot that lies outside the part of the tape in view has its bug at the nearer end. | std | sourced | medium |
+
+### Speed bugs
+
+| id | source | requirement | gear | basis | level |
+|---|---|---|---|---|---|
+| PFD-028 | 02537-03a#s2-1-airspeed-indicator, 02537-03a#tab-2-1 | The speed bugs that are on stand at the right of the airspeed tape at their speeds: takeoff '1', 'R', '2' and 'ENR', landing 'RF' and 'AP'. | std | sourced | medium |
+| PFD-029 | 02537-03a#tab-2-1 | A speed bug whose value the crew gave is cyan on black. | std | sourced | medium |
+| PFD-030 | 02537-03a#s2-1-airspeed-indicator | The start of the system resets the values of the speed bugs and puts the bugs off. | std | sourced | medium |
+| PFD-031 | 02537-03a#s2-1-airspeed-indicator | The takeoff bugs go when the airspeed is above 200 kt. | std | sourced | medium |
+| PFD-032 | 02537-03a#s2-1-airspeed-indicator | 'Speed Bugs' has the tabs 'Takeoff' and 'Landing'. It opens on the ground with the first and in the air with the second. | std | sourced | medium |
+| PFD-033 | 02537-03a#s2-1-airspeed-indicator | 'Speed Bugs': a speed without a value has cyan dashes ('---'), its button is subdued and its bug is not on the tape. | std | sourced | medium |
+| PFD-034 | 02537-03a#s2-1-airspeed-indicator | 'Speed Bugs': a value that the crew entered is cyan and has a pencil beside it. Where a takeoff speed cannot be lower than another one, the system enters the lowest possible value itself, in cyan too. | std | sourced | medium |
+| PFD-035 | 02537-03a#s2-1-airspeed-indicator | 'Speed Bugs': values that the system worked out as takeoff and landing data are magenta. | std | assumed | medium |
+| PFD-036 | 02537-03a#s2-1-enabling-disabling-all-takeoff-or-landing-vspeed-bugs, 02537-03a#s2-1-restoring-all-vspeed-defaults | 'Speed Bugs': 'All On' and 'All Off' act on every bug of the open tab. 'Restore All Defaults' resets the values of both tabs and puts every bug off. | std | sourced | medium |
+
+### Altitude
+
+| id | source | requirement | gear | basis | level |
+|---|---|---|---|---|---|
+| PFD-037 | 02537-03a#s2-1-altimeter | Altitude is a moving tape with rolling figures in a black pointer. Tape: labels and major ticks every 500 ft, and a minor tick every 100 ft. | std | sourced | high |
+| PFD-038 | 02537-03a#s2-1-altimeter | Altitude: 1100 ft of the scale are in view. | std | sourced | high |
+| PFD-039 | 02537-03a#s2-1-altimeter | Altitude trend: a magenta line along the left edge of the tape to about the altitude that is expected in six seconds. It is not there at a constant altitude or when data for it are missing. | std | sourced | high |
+| PFD-040 | 02537-03a#s2-1-selected-altitude, 02537-03a#fig-2-14 | The selected altitude stands above the tape beside the symbol of its bug. The cyan bug is at that altitude on the tape, or at the nearer end when that part is not in view. | std | sourced | high |
+| PFD-041 | 02537-03a#s2-1-setting-the-selected-altitude | Knob 'ALT': a turn changes the selected altitude in steps of 1000 ft, held down it does so in steps of 100 ft. | std | sourced | high |
+| PFD-042 | 02537-03a#s2-1-setting-the-selected-altitude | With the boxes in metres on, knob 'ALT' stops at steps of 100 m too, and held down at steps of 10 m. | std | derived | medium |
+| PFD-043 | 02537-03a#s2-1-setting-the-selected-altitude | The minimum altitude, when one is set, is also a value that the selected altitude can take. | std | sourced | medium |
+| PFD-044 | 02537-03a#s2-1-selected-altitude, 02537-03a#fig-2-15 | Boxes in metres: the selected altitude in cyan ('390M') below the one in feet, the present altitude in white ('473M') above the pointer. | std | sourced | medium |
+| PFD-045 | 02537-03a#s2-4-altitude-alerting, 02537-03a#fig-2-53 | At 1000 ft from the selected altitude, the selected altitude turns to black on cyan and flashes for five seconds. | std | sourced | high |
+| PFD-046 | 02537-03a#s2-4-altitude-alerting, 02537-03a#fig-2-53 | At 200 ft from the selected altitude, the selected altitude turns to cyan on black and flashes for five seconds. | std | sourced | high |
+| PFD-047 | 02537-03a#s2-4-altitude-alerting, 02537-03a#fig-2-53 | More than 200 ft away again after the selected altitude was reached: a tone, and the selected altitude turns to black on amber and flashes for five seconds. | std | sourced | high |
+| PFD-048 | 02537-03a#s2-4-altitude-alerting | A change of the selected altitude starts the altitude alerts anew. | std | sourced | high |
+
+### Altimeter setting
+
+| id | source | requirement | gear | basis | level |
+|---|---|---|---|---|---|
+| PFD-049 | 02537-03a#fig-2-14, 02537-03a#fig-2-15 | The altimeter setting stands in cyan below the altitude tape, in inches of mercury with two decimals ('29.92IN') or in whole hectopascals ('1013HPA'). | std | sourced | high |
+| PFD-050 | 02537-03a#s2-1-altimeter-setting, 02537-03a#fig-2-12 | Standard pressure is 29.92 inches of mercury. While it is set, 'STD BARO' stands in place of the figures. | std | sourced | high |
+| PFD-051 | 02537-03a#s2-1-altimeter-setting, 02537-03a#fig-2-11 | A turn of knob 'BARO' while standard pressure is set prepares another setting. It stands with 'PRE' above 'STD BARO' ('PRE 29.91IN'), 'PRE' in white and the value in grey, and does not act yet. | std | sourced | high |
+| PFD-052 | 02537-03a#s2-1-altimeter-setting, 02537-03a#s2-1-selecting-the-altimeter-barometric-pressure-setting | A push of knob 'BARO' makes the prepared setting the one in use. | std | sourced | high |
+| PFD-053 | 02537-03a#s2-1-changing-altimeter-barometric-pressure-setting-units, 02537-03a#fig-2-13 | The altimeter setting is amber while those of the two flight displays differ. | std | sourced | high |
+| PFD-054 | 02537-03a#s2-1-syncing-altimeter-baro-pressure | 'Avionics Settings', tab 'System', button 'Sync Altimeter BARO Pressure Settings': with 'On' both flight displays have one altimeter setting. | std | sourced | high |
+| PFD-055 | 02537-03a#s2-1-syncing-altimeter-baro-pressure | When either display controller fails, the right side takes the altimeter setting of the left. | std | sourced | high |
+| PFD-056 | 02537-03a#s2-1-barometric-transition-altitude-alert, 02537-03a#s1-5-configuring-the-baro-transition-alerts | The altimeter setting flashes in cyan when the aircraft climbs through the transition altitude and standard pressure is not set, or descends through it and standard pressure is still set. | std | sourced | high |
+| PFD-057 | 02537-03a#s2-1-setting-the-baro-transition-alert, 02537-03a#s1-5-configuring-the-baro-transition-alerts, 02537-03a#fig-2-16 | 'Avionics Settings', tab 'Alerts': 'BARO Transition ALT Climb' and 'BARO Transition LVL Descent' each switch the alert for one direction, and the field beside each holds its altitude. | std | sourced | medium |
+| PFD-058 | 02537-03a#s2-1-setting-the-baro-transition-alert, 02537-03a#fig-2-16 | The keypad for the transition altitude has 'Revert to Published'. After 'OK' the published value is back. | std | sourced | medium |
+
+### Vertical speed
+
+| id | source | requirement | gear | basis | level |
+|---|---|---|---|---|---|
+| PFD-059 | 02537-03a#s2-1-vertical-speed-indicator-vsi, 02537-03a#fig-2-14 | Vertical speed is a scale that stands still, with labels and long ticks at 2000, 4000 and 6000 fpm up and down and minor ticks every 1000 fpm. The labels are in thousands without a sign ('2', '4', '6'). Zero has no mark. | std | sourced | high |
+| PFD-060 | 02537-03a#s2-1-vertical-speed-indicator-vsi, 02537-03a#fig-2-14 | The pointer of the vertical speed has the rate in feet a minute inside when it is greater than 100 fpm, a descent with a minus ('-800'). | std | sourced | high |
+| PFD-061 | 02537-03a#s2-1-vertical-speed-indicator-vsi | A climb or descent of more than 6000 fpm leaves the pointer at the end of the scale, with the rate inside. | std | sourced | high |
+
+### Compass
+
+| id | source | requirement | gear | basis | level |
+|---|---|---|---|---|---|
+| PFD-062 | 02537-03a#s2-1-horizontal-situation-indicator-hsi, 02537-03a#fig-2-31 | The compass turns so that the present heading is at the top. It has letters for the cardinal points and labels every 30°, in tens ('3' for 30°). | std | sourced | high |
+| PFD-063 | 02537-03a#s2-1-horizontal-situation-indicator-hsi | Compass: major ticks every 10°, minor ticks every 5°. | std | sourced | high |
+| PFD-129 | 02537-03a#fig-2-22, 02537-03a#fig-2-34, 02537-03a#fig-2-23 | Around the compass are white marks that stand still, 45°, 90° and 135° to each side of the top. With 'HSI Map' they are white triangles, 45° and 90° to each side. | std | sourced | medium |
+| PFD-064 | 02537-03a#s2-1-horizontal-situation-indicator-hsi, 02537-03a#fig-2-24 | The present heading stands above the compass in three figures ('360°'). | std | sourced | high |
+| PFD-065 | 02537-03a#s2-1-horizontal-situation-indicator-hsi | A magenta diamond on the compass is the present track over the ground. | std | sourced | high |
+| PFD-066 | 02537-03a#s2-1-horizontal-situation-indicator-hsi, 02537-03a#fig-2-24 | The selected heading is a cyan bug on the compass, and stands in cyan after 'HDG' at the upper left of it. | std | sourced | high |
+| PFD-067 | 02537-03a#s2-1-adjusting-the-selected-heading | Knob 'HDG': a turn sets the selected heading of both flight displays, a push makes it equal to the present heading. | std | sourced | high |
+| PFD-068 | 02537-03a#s2-1-horizontal-situation-indicator-hsi, 02537-03a#fig-2-34 | At the upper right of the compass stands 'DTK' with the desired track in magenta when the flight plan is the source, and 'CRS' with the selected course in green when it is a VOR or a localizer. | std | sourced | high |
+| PFD-069 | 02537-03a#s2-1-adjusting-the-selected-course, 02537-03a#s7-4-changing-the-selected-course-while-in-a-navigation-mode | Knob 'CRS': a turn sets the selected course of the flight display of its side. A push makes the course equal to the bearing of the station or active waypoint, which centres the deviation. | std | sourced | high |
+| PFD-070 | 02537-03a#s2-1-horizontal-situation-indicator-hsi, 02537-03a#fig-2-23 | With 'HSI Map' the compass is an arc of 210° with the map in it. A bug of the selected heading that would be outside the arc stands at its edge. | std | sourced | medium |
+| PFD-071 | 02537-03a#s2-1-adjusting-the-selected-course, 02537-03a#s2-1-changing-the-navigation-angle-setting, 02537-03a#fig-2-25 | Headings, tracks, courses and bearings are magnetic or true. True ones have a 'T' after the sign for degrees ('360°T'). | std | sourced | high |
+| PFD-072 | 02537-03a#s2-1-changing-the-navigation-angle-setting, 02537-03a#fig-2-26 | The north is set in 'Avionics Settings', tab 'Units', field 'NAV Angle': 'Magnetic ( ° )' or 'True ( °T )'. | std | sourced | medium |
+| PFD-073 | 02537-03a#s2-1-hsi-track, 02537-03a#fig-2-27 | When the magnetometer has failed and the satellites still give the track, the compass turns by the track. 'TRK' and the figures above the compass are magenta, and 'HDG' in black on white at their right says that the heading is missing. The white triangle and the ticks of the turn rate are not there. | std | sourced | high |
+| PFD-074 | 02537-03a#s2-1-hsi-track, 02537-03a#s2-1-manually-selecting-hsi-track, 02537-03a#fig-2-28 | The pilot can also choose the track for the compass with the softkey 'HSI Track'. The track is then at the top, with 'TRK' and its figures in magenta, and the white triangle moves to the present heading. The ticks of the turn rate stay. | std | sourced | high |
+| PFD-075 | 02537-03a#fig-2-29, 02537-03a#fig-2-27, 02537-03a#s1-3-magnetometer-failure | Without heading and track a red X lies in place of the figures above the compass. 'HDG' stands in black on white at their right. The white triangle and the ticks of the turn rate are not there. | std | derived | high |
+| PFD-076 | 02537-03a#s2-5-directional-gyro-dg-modes, 02537-03a#fig-2-64 | While the heading follows the magnetometer its figures are white, or amber when the magnetometer is not reliable or missing. | std | assumed | high |
+| PFD-077 | 02537-03a#s2-5-directional-gyro-dg-modes, 02537-03a#fig-2-64 | While the heading runs free 'FREE' stands beside it in white. The figures are cyan without a reliable magnetometer and amber with one. | std | assumed | high |
+| PFD-078 | 02537-03a#s2-5-directional-gyro-dg-modes, 02537-03a#fig-2-64 | While a free heading goes back to the magnetometer 'ALN' stands beside it. The figures are white when it is done. | std | assumed | high |
+
+### Turn rate
+
+| id | source | requirement | gear | basis | level |
+|---|---|---|---|---|---|
+| PFD-079 | 02537-03a#s2-1-turn-rate-indicator, 02537-03a#fig-2-30 | Turn rate: above the compass are ticks for half the standard rate (9°) and for the standard rate (18°), left and right of the lubber line. | std | derived | high |
+| PFD-080 | 02537-03a#s2-1-turn-rate-indicator, 02537-03a#fig-2-30 | A magenta arc from the lubber line shows the turn rate. It ends at the heading that is expected in six seconds. | std | sourced | high |
+| PFD-081 | 02537-03a#s2-1-turn-rate-indicator, 02537-03a#fig-2-30 | At more than 4° a second the arc of the turn rate ends in an arrowhead, and its end is no heading any more. | std | sourced | high |
+
+### Course deviation
+
+| id | source | requirement | gear | basis | level |
+|---|---|---|---|---|---|
+| PFD-082 | 02537-03a#s2-1-horizontal-situation-indicator-hsi, 02537-03a#fig-2-33 | The course pointer is an arrow over the compass in the direction of the course: a single line for the flight plan, 'VOR1' and 'LOC1', a double line for 'VOR2' and 'LOC2'. | std | sourced | high |
+| PFD-083 | 02537-03a#s2-1-course-deviation-indicator-cdi, 02537-03a#fig-2-32 | Between the two ends of the course pointer a bar moves sideways along a scale with two dots on each side and shows how far off the course the aircraft is. | std | sourced | high |
+| PFD-084 | 02537-03a#s2-1-course-deviation-indicator-cdi | The name of the source, the course pointer and the bar are magenta for the flight plan and green for a VOR or a localizer. | std | sourced | high |
+| PFD-085 | 02537-03a#s2-1-course-deviation-indicator-cdi | The bar is not there while the deviation is not valid. | std | sourced | high |
+| PFD-086 | 02537-03a#s2-1-course-deviation-indicator-cdi | With a VOR or a localizer the first dot is a deviation of 5° and the second one of 10°. | std | sourced | high |
+| PFD-087 | 02537-03a#s2-1-course-deviation-indicator-cdi, 02537-03a#fig-2-32 | With the flight plan as source and the bar beyond the second dot, 'XTK' and the distance from the course stand below the symbol of the aircraft ('1.25NM'). | std | sourced | high |
+| PFD-088 | 02537-03a#s2-1-horizontal-situation-indicator-hsi, 02537-03a#fig-2-32, 02537-03a#fig-2-33, 02537-03a#fig-2-34 | A small arrow on the course pointer says whether the course leads to or from the station or waypoint. It is there with the flight plan and with a VOR that is received, not with a localizer. Past the station it turns over and points to the tail of the aircraft. | std | derived | high |
+| PFD-089 | 02537-03a#s2-1-horizontal-situation-indicator-hsi, 02537-03a#s2-1-course-deviation-indicator-cdi, 02537-03a#fig-2-23, 02537-03a#fig-2-2 | With 'HSI Map' the scale of the deviation is above the present heading, between the name of the source and the phase of flight. With the flight plan as source and a deviation beyond the second dot, the distance from the course stands in the middle of the scale ('1.44NM'). | std | derived | high |
+| PFD-090 | 02537-03a#s2-1-horizontal-situation-indicator-hsi | With 'HSI Map' the deviation is an arrowhead for the flight plan and a VOR and a diamond for a localizer. The arrowhead also says to or from. | std | derived | high |
+| PFD-091 | 02537-03a#s2-1-fms-gps-cdi-scaling, 02537-03a#tab-2-3 | With the flight plan as source the compass names the phase of flight in magenta ('RNP 1.00', 'LNAV'), in amber when there is reason for caution. PFD-131 says when a value of the pilot stands there. | std | sourced | high |
+| PFD-130 | 02537-03a#s2-1-fms-gps-cdi-scaling | On a leg of the flight plan that is a heading, 'HDG LEG' stands in magenta below the symbol of the aircraft. | std | sourced | high |
+| PFD-092 | 02537-03a#s2-1-obs-mode, 02537-03a#s2-1-horizontal-situation-indicator-hsi, 02537-03a#fig-2-38 | With the flight plan as source 'OBS' can be switched on. 'OBS' then stands at the lower right of the symbol of the aircraft, or with 'HSI Map' at the right of the compass, and the course box says 'CRS' in place of 'DTK', in magenta too. | std | assumed | medium |
+| PFD-093 | 02537-03a#s2-1-enabling-disabling-obs-mode-while-navigating-a-gps-flight, 02537-03a#fig-2-39 | Past the missed approach point the waypoints do not follow each other by themselves. 'SUSP' stands at the lower right of the symbol of the aircraft, and on the softkey in place of 'OBS'; a press of it lets them go on. | std | sourced | high |
+| PFD-094 | 02537-03a#tab-2-3, 02537-03a#s2-1-course-deviation-indicator-cdi | Second dot with the flight plan as source, as the system sets it: 0.3 NM for departure and missed approach, 1.0 NM in the terminal area, 2.0 NM enroute, 4.0 NM over the ocean. | std | sourced | high |
+| PFD-131 | 02537-03a#s2-1-changing-the-selected-fms-cdi-setting, 02537-03a#s2-1-fms-gps-cdi-scaling | 'FMS Sensors', tab 'RNP/EPE', field 'RNP': the pilot can enter 0.30 to 2.00 NM for the second dot, but no more than the phase of flight allows. A value smaller than that of the system for enroute or the terminal area takes its place, on the scale and in the name of the phase of flight. | std | sourced | high |
+| PFD-095 | 02537-03a#s2-1-course-deviation-indicator-cdi, 02537-03a#fig-2-33 | With the flight plan as source, the course of an active approach by localizer or VOR is shown beforehand as a dashed grey pointer. The name of the receiver and the course stand below the symbol of the aircraft, in grey too ('LOC1 190°'). | std | sourced | medium |
+| PFD-096 | 02537-03a#s2-1-changing-navigation-sources, 02537-03a#s4-3-nav-radio-selection-and-activation | When both flight displays have the same VOR or localizer as source and are not kept equal, its name and the deviation are amber on both. | std | derived | high |
+| PFD-097 | 02537-03a#s2-1-synchronizing-the-cdis, 02537-03a#s2-1-changing-navigation-sources | 'Avionics Settings', tab 'System', field 'Sync CDI': with 'On' both flight displays have the same source and deviation. The choice is kept without power. | std | sourced | medium |
+
+### Bearing pointers
+
+| id | source | requirement | gear | basis | level |
+|---|---|---|---|---|---|
+| PFD-098 | 02537-03a#s2-1-bearing-pointers, 02537-03a#fig-2-31 | Two bearing pointers can lie on the compass, both cyan: the first a single line, the second a double one. | std | sourced | medium |
+| PFD-099 | 02537-03a#s2-1-bearing-pointers, 02537-03a#fig-2-31 | While a bearing pointer is there, a white ring keeps it apart from the course deviation, which it never covers. | std | sourced | medium |
+| PFD-100 | 02537-03a#s2-1-bearing-pointers, 02537-03a#fig-2-31 | For each bearing pointer the source, a small picture of the pointer, the station or waypoint and its distance stand below the compass, the first at the left and the second at the right. | std | sourced | medium |
+| PFD-101 | 02537-03a#s2-1-bearing-pointers | A receiver as source of a bearing gives its frequency, and the identifier of the station in place of it when the station is within range. | std | sourced | medium |
+| PFD-102 | 02537-03a#s2-1-bearing-pointers | No signal of the station, or no active waypoint: the bearing pointer goes, and dashes stand in place of frequency or identifier. | std | sourced | high |
+| PFD-103 | 02537-03a#s2-1-bearing-pointers | Dashes stand for the distance of a bearing source when the satellites do not give it. | std | sourced | medium |
+| PFD-104 | 02537-03a#s2-1-bearing-pointers | With a receiver on the frequency of an instrument landing system its bearing pointer is not there. | std | derived | high |
+
+### Wind
+
+| id | source | requirement | gear | basis | level |
+|---|---|---|---|---|---|
+| PFD-105 | 02537-03a#s2-2-wind-data, 02537-03a#fig-2-43 | The wind has a box, left of the compass near its top, and is in knots. Its arrows are relative to the heading. | std | sourced | medium |
+| PFD-106 | 02537-03a#s2-2-displaying-wind-data, 02537-03a#fig-2-43 | The box of the wind has one of three forms: two arrows for the parts along and across the heading, each with its speed; one arrow and the speed; one arrow, the direction in degrees and the speed. | std | sourced | medium |
+| PFD-107 | 02537-03a#s2-2-wind-data, 02537-03a#fig-2-43 | Without valid wind the box says 'NO WIND DATA'. | std | sourced | medium |
+
+### Minimums
+
+| id | source | requirement | gear | basis | level |
+|---|---|---|---|---|---|
+| PFD-108 | 02537-03a#s2-4-minimum-altitude-alerting, 02537-03a#fig-2-2 | A minimum altitude that is set stands at the lower left of the altimeter after 'BARO MIN', or 'COMP MIN' when it is corrected for temperature ('257FT'). | std | sourced | high |
+| PFD-109 | 02537-03a#s2-4-minimum-altitude-alerting, 02537-03a#fig-2-55 | The minimum altitude has a bug on the altitude tape when that part is in view. | std | sourced | high |
+| PFD-110 | 02537-03a#s2-4-minimum-altitude-alerting | More than 100 ft above the minimum altitude its figures are cyan. The bug is cyan too, or magenta for 'COMP MIN'. | std | derived | high |
+| PFD-111 | 02537-03a#s2-4-minimum-altitude-alerting, 02537-03a#fig-2-55 | From 100 ft above the minimum altitude on, figures and bug are white. | std | sourced | high |
+| PFD-112 | 02537-03a#s2-4-minimum-altitude-alerting, 02537-03a#fig-2-55 | At the minimum altitude figures and bug turn amber, and a voice says "Minimums, Minimums". | std | sourced | high |
+| PFD-113 | 02537-03a#s2-4-minimum-altitude-alerting | There is no alert of the minimum altitude on the ground, nor before the aircraft has been 150 ft above it. | std | sourced | high |
+| PFD-114 | 02537-03a#s2-4-minimum-altitude-alerting | After the minimum altitude was reached, a climb to 50 ft above it ends its alerts. | std | sourced | high |
+| PFD-115 | 02537-03a#s2-4-minimum-altitude-alerting | The minimum altitude is taken away when an approach is loaded, also if there was none before, when the approach is deleted and when the power goes off. | std | derived | high |
+| PFD-116 | 02537-03a#s2-4-setting-the-minimum-altitude-alert-and-bug, 02537-03a#fig-2-56 | 'Minimums' has a button for the source, which opens 'Minimums Source' with 'Off', 'Baro' and 'Temp Comp', and a keypad for 0 to 16,000 ft. 'Off' is chosen at first. | std | sourced | medium |
+| PFD-117 | 02537-03a#s2-4-setting-the-minimum-altitude-alert-and-bug | The choice of another source leaves the value of a minimum altitude as it was, until the power goes off. | std | sourced | medium |
+| PFD-118 | 02537-03a#s2-4-setting-the-minimum-altitude-alert-and-bug | 'Temp Comp' also asks for a temperature. The flight displays show such a minimum when the active flight plan has an airport. | std | sourced | medium |
+
 ## Options
+
+
 
 ### ADS-B reception
 
 | id | source | requirement | gear | basis | level |
 |---|---|---|---|---|---|
 | SYS-194 | 02537-03a#s1-2-setup-screen | 'ADS-B Status' leads to the state of ADS-B reception. | opt: ADS-B reception | sourced | low |
-
-### Attitude and heading unit with gyro mode
-
-| id | source | requirement | gear | basis | level |
-|---|---|---|---|---|---|
-| SYS-291 | 02537-03a#tab-1-1, 02537-03a#s2-5-directional-gyro-dg-modes | Full Mode, level of 'Sensors', before 'ATT/HDG Settings': 'HDG Mode'. | opt: attitude and heading unit with gyro mode | sourced | medium |
-| SYS-292 | 02537-03a#tab-1-1, 02537-03a#s2-5-directional-gyro-dg-modes | Full Mode, level of 'HDG Mode': 'DG', 'HDG-', 'HDG+', 'Sync To'. | opt: attitude and heading unit with gyro mode | derived | medium |
-| SYS-293 | 02537-03a#tab-1-1 | Full Mode, level of 'Sync To': 'HDG Sync', 'TRK Sync'. | opt: attitude and heading unit with gyro mode | sourced | medium |
-| SYS-294 | 02537-03a#tab-1-3, 02537-03a#s2-5-directional-gyro-dg-modes | Split Mode, level of 'Sensors', before 'ATT/HDG Settings': 'HDG Mode'. | opt: attitude and heading unit with gyro mode | sourced | medium |
-| SYS-295 | 02537-03a#tab-1-3, 02537-03a#s2-5-directional-gyro-dg-modes | Split Mode, level of 'HDG Mode': 'DG', 'HDG-', 'HDG+', 'Sync To'. | opt: attitude and heading unit with gyro mode | derived | medium |
-| SYS-296 | 02537-03a#tab-1-3 | Split Mode, level of 'Sync To': 'HDG Sync', 'TRK Sync'. | opt: attitude and heading unit with gyro mode | sourced | medium |
-| SYS-297 | 02537-03a#tab-1-1 | Full Mode, 'DG' chooses whether the heading follows the magnetometer: 'Sync', 'Free'. | opt: attitude and heading unit with gyro mode | sourced | high |
-| SYS-298 | 02537-03a#tab-1-3 | Split Mode, 'DG' chooses whether the heading follows the magnetometer: 'Slave', 'Free'. | opt: attitude and heading unit with gyro mode | sourced | high |
-| SYS-299 | 02537-03a#tab-1-1, 02537-03a#tab-1-3, 02537-03a#s2-5-directional-gyro-dg-modes | 'HDG-' turns the heading to the left and 'HDG+' to the right, but only while 'DG' is at 'Free'. | opt: attitude and heading unit with gyro mode | sourced | medium |
-| SYS-300 | 02537-03a#tab-1-1, 02537-03a#tab-1-3 | 'HDG Sync' makes the heading equal to the selected one, 'TRK Sync' to the present track. | opt: attitude and heading unit with gyro mode | sourced | medium |
 
 ### Company data link
 
@@ -413,12 +630,32 @@ Where the original is not at one with itself, or leaves something open:
 | SYS-196 | 02537-03a#s1-2-weather-selection-screen | 'Weather Selection' has 'ACARS Settings', which leads to the settings of the weather from that source. | opt: company data link | sourced | medium |
 | SYS-197 | 02537-03a#s1-2-services-screen | 'Services' has 'ACARS' at the first place of the second row. | opt: company data link | sourced | medium |
 
+### Distance measuring equipment
+
+| id | source | requirement | gear | basis | level |
+|---|---|---|---|---|---|
+| PFD-119 | 02537-03a#s2-1-dme-information-window-optional, 02537-03a#fig-2-2 | A box above that of the first bearing gives the distance measured by radio: 'DME', the way it is tuned ('NAV1', 'NAV2', 'HOLD'), the distance and the frequency, in this order. | opt: distance measuring equipment | derived | medium |
+| PFD-120 | 02537-03a#s2-1-dme-information-window-optional | '_ _ _ NM' stands in place of the measured distance without a valid signal. | opt: distance measuring equipment | sourced | medium |
+
 ### Lightning detector
 
 | id | source | requirement | gear | basis | level |
 |---|---|---|---|---|---|
 | SYS-198 | 02537-03a#s1-2-weather-selection-screen | 'Weather Selection' has 'Lightning Detector'. | opt: lightning detector | sourced | medium |
 | SYS-282 | 02537-03a#tab-1-1 | Full Mode, level of 'PFD Map Settings', after 'Traffic': 'Lightning Detector'. It switches the strokes on the map on and off. | opt: lightning detector | sourced | medium |
+
+### Radio altimeter
+
+| id | source | requirement | gear | basis | level |
+|---|---|---|---|---|---|
+| PFD-121 | 02537-03a#s2-4-radio-altimeter-optional, 02537-03a#fig-2-57 | From 0 to 2500 ft above the ground the height by radio stands after 'RA' at the upper right of the compass. | opt: radio altimeter | sourced | high |
+| PFD-122 | 02537-03a#s2-4-radio-altimeter-optional, 02537-03a#tab-2-4 | The height by radio is given to the nearest 5 ft up to 200 ft, 10 ft up to 1500 ft and 50 ft above that. | opt: radio altimeter | sourced | high |
+| PFD-123 | 02537-03a#s2-4-setting-the-minimum-altitude-alert-and-bug, 02537-03a#s2-4-radio-altimeter-optional, 02537-03a#fig-2-56 | 'Minimums Source' also has 'Radio Alt', for a minimum of 0 to 2500 ft above the ground. | opt: radio altimeter | derived | medium |
+| PFD-124 | 02537-03a#fig-2-57, 02537-03a#fig-2-59 | A minimum by radio stands at the lower left of the altimeter after 'RA MIN' ('285FT'), in cyan above that height and in amber from it on. Its bug on the altitude tape is then amber too. | opt: radio altimeter | derived | high |
+| PFD-125 | 02537-03a#s2-4-radio-altimeter-optional, 02537-03a#fig-2-57, 02537-03a#fig-2-58 | With a minimum by radio the height by radio turns from white to amber at that height and stays so below it. | opt: radio altimeter | sourced | high |
+| PFD-126 | 02537-03a#s2-4-radio-altimeter-optional, 02537-03a#fig-2-59 | On the altitude tape a line with slanting stripes below it is the ground, as the radio altimeter measures it. | opt: radio altimeter | sourced | high |
+| PFD-127 | 02537-03a#s2-4-radio-altimeter-optional, 02537-03a#fig-2-60 | 'RA FAIL' in amber stands in place of the height by radio when its data are not valid. | opt: radio altimeter | sourced | high |
+| PFD-128 | 02537-03a#s2-4-radio-altimeter-optional | During the test of the radio altimeter 'RA TEST' stands above its box. | opt: radio altimeter | sourced | medium |
 
 ### Satellite radio
 

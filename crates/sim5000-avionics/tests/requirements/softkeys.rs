@@ -29,9 +29,9 @@ fn labels<'a>(keys: impl Iterator<Item = &'a Softkey>) -> Vec<&'a str> {
     keys.map(|key| key.label).collect()
 }
 
-/// The softkeys of a level that are there on every aircraft that has the level.
-fn always(page: &Page) -> impl Iterator<Item = &Softkey> {
-    page.keys.iter().filter(|key| key.needs.is_none())
+/// The softkeys that the row of the level lists.
+fn listed(page: &Page) -> impl Iterator<Item = &Softkey> {
+    page.keys.iter().filter(|key| key.own.is_none())
 }
 
 fn name(mode: Mode) -> &'static str {
@@ -59,23 +59,23 @@ fn a_level_has_the_softkeys_of_its_row_in_their_order() {
     for page in pages() {
         let row = row(page.row);
         let (_, list) = quoted(&row.text);
-        assert_eq!(labels(always(page)), list, "{}", row.id);
+        assert_eq!(labels(listed(page)), list, "{}", row.id);
         assert!(row.text.starts_with(name(page.mode)), "{}", row.id);
-        assert_eq!(row.gear, gear(page.needs), "{}", row.id);
+        assert_eq!(row.gear, "std", "{}", row.id);
     }
 }
 
-/// [3: SYS-282, 283, 284, 287, 288, 289, 290, 291, 294]
+/// [3: SYS-282, 283, 284, 287, 288, 289, 290, 291, 294, 306]
 #[test]
-fn a_softkey_that_needs_a_device_stands_where_its_row_says() {
+fn a_softkey_with_a_row_of_its_own_stands_where_that_says() {
     let mut seen = BTreeSet::new();
     for page in pages() {
         for (at, key) in page.keys.iter().enumerate() {
-            let Some(needs) = key.needs else { continue };
-            let row = row(needs.row);
-            assert_eq!(row.gear, gear(Some(needs.device)), "{}", row.id);
+            let Some(own) = key.own else { continue };
+            let row = row(own.row);
+            assert_eq!(row.gear, gear(own.device), "{}", row.id);
             assert!(row.text.starts_with(name(page.mode)), "{}", row.id);
-            let same = |key: &&Softkey| key.needs == Some(needs);
+            let same = |key: &&Softkey| key.own == Some(own);
             let (head, list) = quoted(&row.text);
             assert_eq!(labels(page.keys.iter().filter(same)), list, "{}", row.id);
             let [opener, beside] = head[..] else {
@@ -83,7 +83,7 @@ fn a_softkey_that_needs_a_device_stands_where_its_row_says() {
             };
             assert_eq!(openers(page)[0].1.label, opener, "{}", row.id);
             let (before, after) = page.keys.split_at(at);
-            let free = |key: &&Softkey| key.needs.is_none();
+            let free = |key: &&Softkey| key.own.is_none();
             let neighbour = if row.text.contains(", after '") {
                 before.iter().rfind(free)
             } else {
@@ -91,10 +91,10 @@ fn a_softkey_that_needs_a_device_stands_where_its_row_says() {
                 after.iter().find(free)
             };
             assert_eq!(neighbour.map(|key| key.label), Some(beside), "{}", row.id);
-            seen.insert(needs.row);
+            seen.insert(own.row);
         }
     }
-    assert_eq!(seen.len(), 9);
+    assert_eq!(seen.len(), 10);
 }
 
 #[test]
@@ -105,13 +105,17 @@ fn one_softkey_opens_each_level_below_the_top() {
             assert!(openers.is_empty(), "{page:?}");
             continue;
         }
-        let [(on, opener)] = openers[..] else {
+        let [(_, opener)] = openers[..] else {
             panic!("{} is opened by {openers:?}", page.row);
         };
         let row = row(page.row);
         assert_eq!(quoted(&row.text).0, [opener.label], "{}", row.id);
-        let needs = opener.needs.map(|needs| needs.device).or(on.needs);
-        assert_eq!(page.needs, needs, "{}", row.id);
+        let needs = opener.own.and_then(|own| own.device);
+        assert_eq!(
+            needs, None,
+            "{}: a level is there on every aircraft",
+            row.id
+        );
     }
 }
 
@@ -175,7 +179,7 @@ fn the_softkeys_for_on_and_off_are_those_of_the_row() {
         let below = pages().filter(|page| page.mode == mode && page.level != Level::Top);
         let switch = |key: &&Softkey| key.kind == Kind::Switch;
         let have: BTreeSet<_> = below
-            .flat_map(|page| labels(always(page).filter(switch)))
+            .flat_map(|page| labels(listed(page).filter(switch)))
             .collect();
         let row = row(id);
         let list: BTreeSet<_> = quoted(&row.text).1.into_iter().collect();
@@ -183,8 +187,8 @@ fn the_softkeys_for_on_and_off_are_those_of_the_row() {
     }
     let needing = pages().flat_map(|page| page.keys);
     for key in needing.filter(|key| key.kind == Kind::Switch) {
-        if let Some(needs) = key.needs {
-            assert!(row(needs.row).text.contains("on and off"), "{key:?}");
+        if let Some(own) = key.own {
+            assert!(row(own.row).text.contains("on and off"), "{key:?}");
         }
     }
 }
@@ -207,7 +211,7 @@ fn the_softkeys_for_lightning_share_one_place() {
         assert!(!page.keys.iter().take(1).any(|key| key.shares), "{page:?}");
         for pair in page.keys.windows(2).filter(|pair| pair[1].shares) {
             for (one, other) in [(pair[0], pair[1]), (pair[1], pair[0])] {
-                let text = row(one.needs.unwrap_or_else(|| panic!("{one:?}")).row).text;
+                let text = row(one.own.unwrap_or_else(|| panic!("{one:?}")).row).text;
                 let (_, after) = text.split_once("'. ").unwrap_or_else(|| panic!("{text}"));
                 assert!(after.contains("the same place"), "{text}");
                 assert!(after.contains(&format!("'{}'", other.label)), "{text}");
