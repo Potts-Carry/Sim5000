@@ -16,6 +16,7 @@ use sim_glass::{
     Canvas, CanvasBuffers, Faces, GlassError, Keep, LayerId, Rect, SceneSlot, Sheet, Theme,
     UnitFrame,
 };
+use sim5000_avionics::reading::Reading;
 use sim5000_avionics::scales::{Mark, Marks, Scale, scales};
 use sim5000_avionics::screens::{HEIGHT, WIDTH};
 use sim5000_avionics::unit::FlightUnit;
@@ -97,6 +98,16 @@ pub struct Picture {
     pub frame: UnitFrame,
     /// The instruments that are crossed out in it because they could not be drawn, and why.
     pub failed: Vec<(Instrument, GlassError)>,
+}
+
+/// One turn, in degrees.
+const TURN: f64 = 360.0;
+
+/// The angle of `reading` in degrees, if it goes no farther than `greatest` to either side. Beyond that it is
+/// none, and on the way to the numbers of a scene it could become an angle that looks right.
+fn angle(reading: Reading<f64>, greatest: f64) -> Option<f32> {
+    let degrees = reading.valid()?;
+    (degrees.abs() <= greatest).then_some(degrees as f32)
 }
 
 /// A scene over the whole screen.

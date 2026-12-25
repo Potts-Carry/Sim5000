@@ -10,8 +10,8 @@ use sim_glass::{Canvas, FaceId, LayerId, Point, Rect, Rgba8, Text, polar, pt};
 use sim5000_avionics::flight::Flight;
 use sim5000_avionics::scales::{Mark, Scale};
 
-use super::Scales;
 use super::missing::{Missing, named};
+use super::{Scales, TURN, angle};
 use crate::colours::{BLACK, BOX, CARD, MAGENTA, WHITE};
 
 /// All of it, with the box of the heading.
@@ -48,8 +48,8 @@ const CROSSED: Rect = Rect::new(907.5, 584.0, 106.0, 49.0);
 
 /// Draws the compass. It turns by the heading, without one by the track, and without both it stands still.
 pub(super) fn draw(canvas: &mut Canvas<'_>, scales: &Scales, flight: &Flight) {
-    let heading = flight.heading_deg.valid().map(|heading| heading as f32);
-    let track = flight.track_deg.valid().map(|track| track as f32);
+    let heading = angle(flight.heading_deg, TURN);
+    let track = angle(flight.track_deg, TURN);
     canvas.layer(LayerId::Tapes);
     canvas.disc(CENTRE, RADIUS, CARD);
     scales.ticks(Scale::CompassEdge, [-180.0, 180.0], |angle, _| {

@@ -34,10 +34,14 @@ const FIGURES_ABOVE: f32 = 100.0;
 /// 02537-03a#fig-2-2, '950' in #fig-7-18 and '-800' in #fig-2-14; no text names a step.
 const STEP: f32 = 50.0;
 
+/// The greatest rate that has room in the pointer.
+const GREATEST: f64 = 99_950.0;
+
 /// Draws the scale with the pointer for `rate` in feet a minute, or what stands in its place.
 pub(super) fn draw(canvas: &mut Canvas<'_>, scales: &Scales, rate: Option<f64>) {
     canvas.layer(LayerId::Tapes);
     let end = scales.vertical_speed_end;
+    let rate = rate.filter(|rate| rate.abs() <= GREATEST);
     let Some(rate) = rate.map(|rate| rate as f32) else {
         without(canvas, scales, end);
         return;
