@@ -181,3 +181,28 @@ fn a_display_whose_supply_fails_goes_dark_and_the_other_goes_on() {
         assert_eq!(runs, wanted, "{volts:?}");
     }
 }
+
+#[test]
+fn the_keys_for_the_heading_work_with_the_next_step_and_a_copy_has_them_too() {
+    let mut set = Set::switched_on(&[], [None; 2]);
+    let selected = |set: &Set| {
+        let unit = set.unit(Display::RightFlight).unwrap().unit;
+        unit.flight().selected_heading_deg
+    };
+    let step = |set: &mut Set, millis| step_with(set, sim(millis), [works(millis); 2], &[]);
+    step(&mut set, 20);
+    set.press(PanelKey::HeadingRight);
+    set.press(PanelKey::HeadingRight);
+    assert_eq!(selected(&set), Some(360), "not before the step");
+    let mut copy = set.clone();
+    step(&mut set, 40);
+    assert_eq!(selected(&set), Some(2));
+    set.press(PanelKey::HeadingLeft);
+    step(&mut set, 60);
+    assert_eq!(selected(&set), Some(1));
+    set.press(PanelKey::HeadingSync);
+    step(&mut set, 80);
+    assert_eq!(selected(&set), Some(360), "it flies to the north");
+    step(&mut copy, 40);
+    assert_eq!(selected(&copy), Some(2));
+}

@@ -3,7 +3,7 @@
 use sim5000_avionics::reading::Reading;
 
 use super::*;
-use crate::colours::RED;
+use crate::colours::{CYAN, RED};
 use crate::flight_display::Instrument;
 use crate::seen::{At, Seen, Shape, areas, is, lines, near, seen, seen_on, texts};
 
@@ -409,4 +409,86 @@ fn a_white_aircraft_stands_in_the_middle_with_its_nose_up() {
     }
     // It does not turn.
     assert!(shapes.iter().all(|one| Some(one) == shapes.first()));
+}
+
+/// The middle of the cyan bug as angle and distance, if there is one.
+fn bug_at(seen: &[Seen]) -> Option<(f32, f32)> {
+    let bugs = areas(seen, CYAN);
+    let mut bugs = bugs.iter().filter(|area| area.len() == 7);
+    let bug = bugs.next()?;
+    assert_eq!(bugs.next(), None);
+    // Its two inner corners are as far from its middle as each other.
+    let [.., right, left] = bug[..] else {
+        return None;
+    };
+    Some(place([
+        (right[0] + left[0]) / 2.0,
+        (right[1] + left[1]) / 2.0,
+    ]))
+}
+
+/// [3: PFD-066]
+#[test]
+fn the_selected_heading_is_a_cyan_bug_and_stands_after_hdg_at_the_upper_left() {
+    for (heading, selected, wanted) in [
+        (0.0, 360, "360°"),
+        (17.0, 16, "016°"),
+        (290.0, 78, "078°"),
+        (355.0, 5, "005°"),
+    ] {
+        let seen = seen(&Flight {
+            selected_heading_deg: Some(selected),
+            ..at(heading)
+        });
+        let (angle, out) = bug_at(&seen).unwrap();
+        assert!(same(angle, f32::from(selected) - heading as f32), "{angle}");
+        assert!(out < RADIUS && out > RADIUS - 30.0, "{out}");
+        let (name, figures) = (only(&seen, WHITE, "HDG"), only(&seen, CYAN, wanted));
+        for [x, y] in [name, figures] {
+            assert!(SELECTED.contains(pt(x, y)));
+        }
+        assert!(name[0] < figures[0]);
+    }
+    assert!(SELECTED.right() < HEADING.x && SELECTED.bottom() < CENTRE.y - 150.0);
+}
+
+#[test]
+fn the_bug_lies_under_the_triangle_and_under_the_track() {
+    let seen = seen(&Flight {
+        selected_heading_deg: Some(78),
+        track_deg: is(78.0),
+        ..at(78.0)
+    });
+    let place = |colour: Rgba8, count: usize| {
+        let of = |one: &Seen| matches!(&one.shape, Shape::Area(at) if at.len() == count);
+        let last = seen.iter().rposition(|one| one.colour == colour && of(one));
+        last.unwrap()
+    };
+    assert!(place(CYAN, 7) < place(MAGENTA, 4));
+    assert!(place(CYAN, 7) < place(WHITE, 3));
+}
+
+#[test]
+fn without_a_heading_the_bug_goes_by_the_track_and_without_both_only_the_figures_stay() {
+    let by_track = Flight {
+        selected_heading_deg: Some(100),
+        track_deg: is(78.0),
+        ..Flight::UNKNOWN
+    };
+    let (angle, _) = bug_at(&seen(&by_track)).unwrap();
+    assert!(same(angle, 22.0));
+    let neither = Flight {
+        track_deg: MISSING[0],
+        ..by_track
+    };
+    let seen = seen(&neither);
+    assert_eq!(bug_at(&seen), None);
+    only(&seen, CYAN, "100°");
+}
+
+#[test]
+fn a_selected_heading_that_is_not_known_is_not_shown() {
+    let seen = seen_on(Instrument::Compass, &at(78.0));
+    assert_eq!(bug_at(&seen), None);
+    assert!(texts(&seen, CYAN).is_empty());
 }
