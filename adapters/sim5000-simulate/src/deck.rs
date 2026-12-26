@@ -4,9 +4,11 @@
 
 use avionics_base::step::{Clock, Event, Gate, OtherNumber, StepError};
 use avionics_base::time::Time;
-use sim5000_avionics::crew::{Act, Crew, Side};
+use sim5000_avionics::crew::{Act, Crew, Present, Side};
+use sim5000_avionics::flight::Flight;
 use sim5000_avionics::strip::EngineStrip;
 use sim5000_avionics::unit::FlightUnit;
+use sim5000_avionics::units::{Notice, notices};
 
 use crate::engines::strip;
 use crate::flight::{flight, present};
@@ -20,7 +22,7 @@ pub(crate) struct Deck {
     left: Place<FlightUnit>,
     right: Place<FlightUnit>,
     centre: Place<EngineStrip>,
-    /// Both displays show the same. The controller of the autopilot, where the knobs are, has no supply here
+    /// The controller of the autopilot, where the knobs are, has no supply here
     /// that is known, so it is kept while either display has power. Basis of that: assumed.
     crew: Crew,
 }
@@ -72,14 +74,31 @@ impl<U> Place<U> {
 }
 
 impl Place<FlightUnit> {
-    /// Takes a step at `now` with what the units of its `side` say.
-    fn fly_on(&mut self, now: Time, side: Side, sources: &Sources, crew: &Crew) {
+    /// Takes a step at `now` with what the units say that the display of `side` takes, and what it has to say of
+    /// those units.
+    fn fly_on(
+        &mut self,
+        now: Time,
+        side: Side,
+        sources: &Sources,
+        crew: &Crew,
+        notices: [Option<Notice>; 3],
+    ) {
         self.go_on(sources.has_power, |before| {
             let mut unit = before.unwrap_or(FlightUnit::START);
-            unit.step(&flight(now, side, sources, crew));
+            unit.step(&Flight {
+                notices,
+                ..flight(now, side, sources, crew)
+            });
             unit
         });
     }
+}
+
+/// What the crew sees on the two displays.
+fn seen(sensed: &Sensed, crew: &Crew) -> Present {
+    let [(_, left), (_, right)] = sensed.taken(crew.units());
+    present(sensed.now, [&left, &right], crew)
 }
 
 impl Deck {
@@ -88,21 +107,24 @@ impl Deck {
     pub(crate) fn go_on(&mut self, sensed: &Sensed, acts: &[Act]) -> Result<(), StepError> {
         self.clock.tick(sensed.now)?;
         if sensed.left.has_power || sensed.right.has_power {
-            let sides = [&sensed.left, &sensed.right];
             for act in acts {
-                // Another altimeter setting shows another altitude to whoever turns the next knob.
-                let seen = present(sensed.now, sides, &self.crew);
+                // Another setting or another unit shows another altitude to whoever turns the next knob.
+                let seen = seen(sensed, &self.crew);
                 self.crew.act(*act, &seen);
             }
-            let seen = present(sensed.now, sides, &self.crew);
+            let seen = seen(sensed, &self.crew);
             self.crew.step(sensed.now, &seen);
         } else {
             self.crew = Crew::default();
         }
+        let [(on_left, left), (on_right, right)] = sensed.taken(self.crew.units());
+        let others = |sources: &Sources, units| sources.has_power.then_some(units);
+        let said = notices(Side::Left, on_left, others(&right, on_right));
         self.left
-            .fly_on(sensed.now, Side::Left, &sensed.left, &self.crew);
+            .fly_on(sensed.now, Side::Left, &left, &self.crew, said);
+        let said = notices(Side::Right, on_right, others(&left, on_left));
         self.right
-            .fly_on(sensed.now, Side::Right, &sensed.right, &self.crew);
+            .fly_on(sensed.now, Side::Right, &right, &self.crew, said);
         self.centre
             .go_on(sensed.centre.has_power, |_| strip(sensed));
         Ok(())

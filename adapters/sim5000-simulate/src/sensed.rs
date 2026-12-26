@@ -16,6 +16,7 @@ use sim_avionics_bay::{InstalledAvionics, PanelKey, Readings, ServoDemand, Signa
 use sim_core::{TICKS_PER_SECOND, TickSpan};
 use sim5000_avionics::crew::{Act, Side};
 use sim5000_avionics::strip::MOST_TANKS;
+use sim5000_avionics::units::{Choice, Sides};
 
 use crate::Supply;
 use crate::engines::POWERPLANT;
@@ -79,7 +80,7 @@ pub(crate) struct Machinery {
     pub(crate) tanks: [Option<Message<Tank>>; MOST_TANKS],
 }
 
-/// What a flight display has of the units of its side. Each message has the instant at which its unit
+/// What the units of a side say, or those that a flight display takes. Each message has the instant at which its unit
 /// measured; one that is not there has never come.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Sources {
@@ -148,6 +149,35 @@ impl Sensors {
             right: Sources::among(&units, 2, right),
             centre: Machinery::among(&units, centre),
         }
+    }
+}
+
+impl Sensed {
+    /// What the left and the right display have when each takes the units that `choice` gives it, and which
+    /// those are.
+    pub(crate) fn taken(&self, choice: &Choice) -> [(Sides, Sources); 2] {
+        let gives = |sources: &Sources| {
+            let track = sources.track.map(|message| message.read_at(self.now));
+            track.is_some_and(|track| track.ground_speed.valid().is_some())
+        };
+        let [left, right] = choice.units([gives(&self.left), gives(&self.right)]);
+        let from = |side| match side {
+            Side::Left => &self.left,
+            Side::Right => &self.right,
+        };
+        let taken = |units: Sides, own: &Sources| Sources {
+            has_power: own.has_power,
+            attitude: from(units.attitude).attitude,
+            heading: from(units.attitude).heading,
+            air: from(units.air).air,
+            track: from(units.receiver).track,
+            variation: own.variation,
+            utc: from(units.receiver).utc,
+        };
+        [
+            (left, taken(left, &self.left)),
+            (right, taken(right, &self.right)),
+        ]
     }
 }
 
