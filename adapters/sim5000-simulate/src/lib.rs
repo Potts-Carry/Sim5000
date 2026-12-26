@@ -16,7 +16,7 @@
 //! on which frequencies the crew talks.
 //!
 //! The system messages can be opened on either controller, and both flight displays have the sign for a new
-//! one. The controller of each side has the timer of the flight display on its side.
+//! one. The controller of each side works the timer of the flight display on its side.
 //!
 //! It is not for a browser, where nobody can wait for the picture of a frame, and it shows no map: cameras
 //! aboard see the cockpit, and what they see is recorded.

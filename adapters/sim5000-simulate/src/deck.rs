@@ -63,6 +63,16 @@ struct Place<U> {
     steps: u64,
 }
 
+/// What a flight display is told that no sensor measures.
+#[derive(Debug, Clone, Copy)]
+struct Told {
+    /// What there is to say of the units that it takes.
+    notices: [Option<Notice>; 3],
+    message_sign: bool,
+    /// What its timer shows, in seconds.
+    timer_s: u32,
+}
+
 /// A display unit that has power.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Running<'a, U> {
@@ -100,8 +110,8 @@ impl<U> Place<U> {
 }
 
 impl Place<FlightUnit> {
-    /// Takes the step of `sensed` with what the units say that the display of `side` takes, and what it has to
-    /// say of those units.
+    /// Takes the step of `sensed` with what the units say that the display of `side` takes, and what else it is
+    /// `told`.
     fn fly_on(
         &mut self,
         sensed: &Sensed,
@@ -109,13 +119,14 @@ impl Place<FlightUnit> {
         sources: &Sources,
         crew: &Crew,
         references: &References,
-        (notices, message_sign): ([Option<Notice>; 3], bool),
+        told: Told,
     ) {
         self.go_on(sources.has_power, |before| {
             let mut unit = before.unwrap_or(FlightUnit::START);
             unit.step(&Flight {
-                notices,
-                message_sign,
+                notices: told.notices,
+                message_sign: told.message_sign,
+                timer_s: told.timer_s,
                 speed_bugs: references.speed_bugs,
                 minimum: references.minimums.in_use(),
                 on_ground: sensed.on_ground,
@@ -177,6 +188,12 @@ impl Deck {
         }
         let [(on_left, left), (on_right, right)] = sensed.taken(self.crew.units());
         let others = |sources: &Sources, units| sources.has_power.then_some(units);
+        let [of_left, of_right] = &self.timers;
+        let told = |notices, timer: &Timer| Told {
+            notices,
+            message_sign,
+            timer_s: timer.face().seconds,
+        };
         let said = notices(Side::Left, on_left, others(&right, on_right));
         self.left.fly_on(
             sensed,
@@ -184,7 +201,7 @@ impl Deck {
             &left,
             &self.crew,
             &self.references,
-            (said, message_sign),
+            told(said, of_left),
         );
         let said = notices(Side::Right, on_right, others(&left, on_left));
         self.right.fly_on(
@@ -193,7 +210,7 @@ impl Deck {
             &right,
             &self.crew,
             &self.references,
-            (said, message_sign),
+            told(said, of_right),
         );
         for (display, sources) in [(&mut self.left, &left), (&mut self.right, &right)] {
             if let Some(unit) = &mut display.unit {
