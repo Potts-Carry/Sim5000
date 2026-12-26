@@ -70,6 +70,8 @@ fn the_box_changes_and_flashes_at_a_thousand_feet_and_at_two_hundred() {
 }
 
 /// Of PFD-047 the tone is not here: nothing sounds yet.
+///
+/// [3: PFD-048]
 #[test]
 fn the_box_is_amber_when_the_altitude_is_left_again_until_another_is_selected() {
     let mut crew = Crew::default();

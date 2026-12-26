@@ -13,7 +13,7 @@ use sim5000_avionics::rolling::{higher, lowest};
 use sim5000_avionics::scales::{Mark, Scale};
 
 use super::tape::{HIGHER, Outer, Window, film, plate, pointer};
-use super::{MIDDLE, Scales, minimum};
+use super::{MIDDLE, Scales, minimum, trend};
 use crate::colours::{AMBER, BLACK, BOX, CYAN, GREY, TAPE_EDGE, TAPE_FIGURE, WHITE};
 use crate::missing::{self, Missing};
 
@@ -80,6 +80,11 @@ pub(super) fn draw(
             });
         }
         number(canvas, altitude);
+        let rate = flight.vertical_speed_fpm.valid();
+        if let Some(climb) = rate.and_then(trend::climb) {
+            let soon = (altitude + climb) as f32;
+            trend::draw(canvas, TAPE, TAPE.x, height(altitude as f32, soon));
+        }
         // It lies over the pointer, as in the original, and goes with its part of the tape.
         if let Some((feet, look)) = minimum {
             canvas.clipped(TAPE, |canvas| {
