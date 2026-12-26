@@ -9,6 +9,7 @@ use avionics_base::readings::Reading;
 use avionics_base::transponder::Code;
 
 use super::*;
+use crate::controller::Before;
 use crate::messages::Health;
 use crate::minimums::Source;
 use crate::reading::State;
@@ -69,6 +70,7 @@ fn after(page: Page, button: Button, messages: &Messages) -> Page {
         messages: &mut Messages::default(),
         timer: &mut Timer::default(),
         minimums: &mut Minimums::default(),
+        speed_bugs: &mut SpeedBugs::default(),
     };
     assert_eq!(controller.touch(button, NOW, works), None);
     controller.page
@@ -193,6 +195,11 @@ fn the_functions_stand_in_the_rows_of_the_guide() {
         &["Screen Cleaning", "Crew Profile", "Setup"],
     ];
     assert_eq!(labels(Screen::Utilities), utilities);
+    let performance: [&[&str]; 2] = [
+        &["Weight and Fuel", "Takeoff Data", "Active PERF"],
+        &["Landing Data", "Speed Bugs", "Flap Speeds"],
+    ];
+    assert_eq!(labels(Screen::Performance), performance);
 }
 
 /// [3: SYS-085, SYS-113, SYS-128]
@@ -206,9 +213,19 @@ fn only_a_function_with_a_screen_does_something() {
     for (screen, live) in [
         (
             Screen::Home,
-            &[(Function::Utilities, Screen::Utilities)][..],
+            &[
+                (Function::Utilities, Screen::Utilities),
+                (Function::Performance, Screen::Performance),
+            ][..],
         ),
         (Screen::Utilities, &of_utilities),
+        (
+            Screen::Performance,
+            &[(
+                Function::Of(Calculation::SpeedBugs),
+                Screen::SpeedBugs(Phase::Takeoff),
+            )],
+        ),
     ] {
         let page = Page::Of(screen);
         for function in functions(screen) {
@@ -262,6 +279,7 @@ fn a_touch_does_what_its_button_says_and_only_where_that_is() {
             messages: &mut messages,
             timer: &mut timer,
             minimums: &mut Minimums::default(),
+            speed_bugs: &mut SpeedBugs::default(),
         };
         let asks = controller.touch(button, NOW, works);
         assert_eq!(asks, None);
@@ -322,6 +340,7 @@ fn touch(controller: &mut Controller, button: Button) -> Option<Squawk> {
         messages: &mut one(),
         timer: &mut Timer::default(),
         minimums: &mut Minimums::default(),
+        speed_bugs: &mut SpeedBugs::default(),
     };
     controller.touch(button, NOW, works)
 }
@@ -346,4 +365,5 @@ fn the_keypad_of_the_time_needs_no_transponder_and_has_none_of_its_buttons() {
 }
 
 mod minimums;
+mod speeds;
 mod transponder;

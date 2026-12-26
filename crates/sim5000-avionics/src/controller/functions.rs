@@ -3,6 +3,7 @@
 //! The buttons on the screens that only lead further: the first one and 'Utilities'.
 
 use super::Screen;
+use crate::speed_bugs::Phase;
 
 /// What a button on such a screen is for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -61,6 +62,25 @@ pub enum Function {
     CrewProfile,
     /// The settings of the system.
     Setup,
+    /// One of those of 'PERF'.
+    Of(Calculation),
+}
+
+/// A function of 'PERF'.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Calculation {
+    /// The weights and the fuel.
+    WeightAndFuel,
+    /// The takeoff that is worked out.
+    TakeoffData,
+    /// How the flight goes against its plan.
+    ActivePerformance,
+    /// The landing that is worked out.
+    LandingData,
+    /// The speed bugs.
+    SpeedBugs,
+    /// The speeds for the flaps.
+    FlapSpeeds,
 }
 
 /// The first screen, row by row: 02537-03a#s1-2-home-screen.
@@ -112,6 +132,20 @@ const UTILITIES: [&[Function]; 4] = [
     ],
 ];
 
+/// 'PERF', row by row: 02537-03a#s1-2-perf-performance-screen.
+const PERFORMANCE: [&[Function]; 2] = [
+    &[
+        Function::Of(Calculation::WeightAndFuel),
+        Function::Of(Calculation::TakeoffData),
+        Function::Of(Calculation::ActivePerformance),
+    ],
+    &[
+        Function::Of(Calculation::LandingData),
+        Function::Of(Calculation::SpeedBugs),
+        Function::Of(Calculation::FlapSpeeds),
+    ],
+];
+
 impl Function {
     /// The rows of these buttons on `screen`, from above. Each row stands in the middle.
     #[must_use]
@@ -119,7 +153,8 @@ impl Function {
         match screen {
             Screen::Home => &HOME,
             Screen::Utilities => &UTILITIES,
-            Screen::Timer | Screen::Minimums => &[],
+            Screen::Performance => &PERFORMANCE,
+            Screen::Timer | Screen::Minimums | Screen::SpeedBugs(_) => &[],
         }
     }
 
@@ -130,6 +165,9 @@ impl Function {
             Self::Utilities => Some(Screen::Utilities),
             Self::Timer => Some(Screen::Timer),
             Self::Minimums => Some(Screen::Minimums),
+            Self::Performance => Some(Screen::Performance),
+            // In the air it is the other tab.
+            Self::Of(Calculation::SpeedBugs) => Some(Screen::SpeedBugs(Phase::Takeoff)),
             _ => None,
         }
     }
@@ -165,6 +203,12 @@ impl Function {
             Self::ScreenCleaning => &["Screen", "Cleaning"],
             Self::CrewProfile => &["Crew Profile"],
             Self::Setup => &["Setup"],
+            Self::Of(Calculation::WeightAndFuel) => &["Weight and", "Fuel"],
+            Self::Of(Calculation::TakeoffData) => &["Takeoff", "Data"],
+            Self::Of(Calculation::ActivePerformance) => &["Active PERF"],
+            Self::Of(Calculation::LandingData) => &["Landing", "Data"],
+            Self::Of(Calculation::SpeedBugs) => &["Speed Bugs"],
+            Self::Of(Calculation::FlapSpeeds) => &["Flap Speeds"],
         }
     }
 }
