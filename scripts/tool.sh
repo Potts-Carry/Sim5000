@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 repository=https://github.com/luofang34/avionics-core
-revision=5192cc74d651b4c17afb89a780311b6f0e45cafa
+revision=1f9ff13bc2d1fabc9435ceadae751ddefc77c8db
 
 # A branch or a short revision can mean something else tomorrow.
 [[ "$revision" =~ ^[0-9a-f]{40}$ ]] || {
