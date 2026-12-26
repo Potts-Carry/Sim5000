@@ -7,7 +7,7 @@ use sim5000_avionics::minimums::{Look, Source};
 use sim5000_avionics::speed_bugs::Speed;
 
 use super::*;
-use crate::sensed::Machinery;
+use crate::sensed::{Desk, Machinery};
 
 /// What a compass on one side says at `now` that works and has no heading.
 fn compass(now: Time, number: u8) -> Sources {
@@ -36,6 +36,10 @@ fn at(millis: u64) -> Sensed {
             tanks: [None; 5],
         },
         on_ground: None,
+        desk: Desk {
+            have_power: [true; 2],
+            transponder: None,
+        },
     }
 }
 
@@ -118,6 +122,24 @@ fn the_multi_function_display_has_power_of_its_own() {
     deck.go_on(&alone, &[]).unwrap();
     assert_eq!(steps(&deck), Some(2), "no count comes twice");
     assert_eq!(deck.flight_display(Side::Right), None);
+}
+
+#[test]
+fn each_controller_has_power_of_its_own() {
+    let mut deck = Deck::default();
+    let steps =
+        |deck: &Deck| [Side::Left, Side::Right].map(|side| Some(deck.controller(side)?.steps));
+    assert_eq!(steps(&deck), [None; 2]);
+    deck.go_on(&at(20), &[]).unwrap();
+    let mut without = at(40);
+    without.desk.have_power = [false, true];
+    deck.go_on(&without, &[]).unwrap();
+    assert_eq!(steps(&deck), [None, Some(2)]);
+    let mut without = dead(60);
+    (without.right.has_power, without.centre.has_power) = (false, false);
+    without.desk.have_power = [true, false];
+    deck.go_on(&without, &[]).unwrap();
+    assert_eq!(steps(&deck), [Some(2), None], "no count comes twice");
 }
 
 /// What both displays show as the selected heading, where they have power.

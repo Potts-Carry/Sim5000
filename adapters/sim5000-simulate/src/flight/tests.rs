@@ -57,7 +57,7 @@ fn shows(set: &Set) -> Flight {
 
 /// What the display knows after its first step.
 fn first(lies: Attitude, air: AirData) -> Flight {
-    let mut set = Set::switched_on(&[], [None; 3]);
+    let mut set = Set::switched_on(&[], [None; 5]);
     fly(&mut set, 20, Some(lies), Some(air));
     shows(&set)
 }
@@ -116,7 +116,7 @@ fn the_speeds_come_from_the_pressures() {
 
 #[test]
 fn a_steady_climb_is_shown_as_one() {
-    let mut set = Set::switched_on(&[], [None; 3]);
+    let mut set = Set::switched_on(&[], [None; 5]);
     for step in 1..=1_500_u32 {
         // 1,200 feet a minute.
         let altitude = Feet(5_000.0 + 0.4 * f64::from(step));
@@ -136,7 +136,7 @@ fn a_steady_climb_is_shown_as_one() {
 
 #[test]
 fn power_on_in_a_descent_shows_no_rate_and_then_a_right_one() {
-    let mut set = Set::switched_on(&[], [None; 3]);
+    let mut set = Set::switched_on(&[], [None; 5]);
     for millis in (20..=10_000_u32).step_by(20) {
         // 258 feet a minute down.
         let altitude = Feet(5_000.0 - 258.0 / 60_000.0 * f64::from(millis));
@@ -158,7 +158,7 @@ fn power_on_in_a_descent_shows_no_rate_and_then_a_right_one() {
 
 #[test]
 fn a_unit_that_falls_silent_has_no_data_and_then_has_failed() {
-    let mut set = Set::switched_on(&[], [None; 3]);
+    let mut set = Set::switched_on(&[], [None; 5]);
     fly(&mut set, 20, Some(LIES), Some(AIR));
     let mut after = |millis| {
         fly(&mut set, millis, None, None);
@@ -203,7 +203,7 @@ fn with_fix(set: &mut Set, millis: u64, fix: SatelliteFix) -> Flight {
 
 #[test]
 fn a_receiver_gives_the_speed_over_the_ground_and_the_time() {
-    let mut set = Set::switched_on(&[], [None; 3]);
+    let mut set = Set::switched_on(&[], [None; 5]);
     let seen = with_fix(&mut set, 500, fix(51_711.0));
     near(seen.ground_speed_kt, 194.38, 0.01);
     near(seen.utc_s, 51_711.0, 1e-3);
@@ -213,7 +213,7 @@ fn a_receiver_gives_the_speed_over_the_ground_and_the_time() {
         51_712.2,
         1e-3,
     );
-    let mut set = Set::switched_on(&[], [None; 3]);
+    let mut set = Set::switched_on(&[], [None; 5]);
     near(with_fix(&mut set, 1_500, fix(86_399.5)).utc_s, 0.5, 1e-3);
     // The last fix is too old in the end.
     let late = with_fix(&mut set, 3_000, fix(86_399.5));
@@ -225,7 +225,7 @@ fn a_receiver_gives_the_speed_over_the_ground_and_the_time() {
 #[test]
 fn the_track_is_shown_from_magnetic_north() {
     let track = |latitude_deg, north, east| {
-        let mut set = Set::switched_on(&[], [None; 3]);
+        let mut set = Set::switched_on(&[], [None; 5]);
         let mut fix = fix(0.0);
         fix.position = Geodetic::from_degrees(latitude_deg, -75.5, 1_000.0);
         fix.velocity_ned_m_s = DVec3::new(north, east, 0.0);
@@ -344,7 +344,7 @@ fn straight_up_there_is_no_rate_of_turn_and_nothing_has_failed() {
 /// [3: PFD-159]
 #[test]
 fn both_displays_take_the_only_receiver_that_has_a_fix() {
-    let mut set = Set::switched_on(&[], [None; 3]);
+    let mut set = Set::switched_on(&[], [None; 5]);
     let mut after = |millis, has_fix: [bool; 2]| {
         let sides = has_fix.map(|has_fix| Measured {
             fix: has_fix.then(|| fix(51_711.0)),
