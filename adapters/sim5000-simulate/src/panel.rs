@@ -78,7 +78,7 @@ impl<E: Error + 'static> Screens<E> {
         let right = self
             .right
             .look(set.unit(Display::RightFlight), size(RIGHT), now);
-        let one_waits = (left, right) == (Due::Soon, Due::Soon);
+        let one_waits = (left, right) == (Due::Now, Due::Soon);
         if !(one_waits && self.right_is_next) {
             self.left.draw(for_left);
         }
