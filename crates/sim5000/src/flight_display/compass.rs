@@ -76,7 +76,7 @@ pub(super) fn draw(canvas: &mut Canvas<'_>, scales: &Scales, flight: &Flight) {
     if let Some(top) = top {
         letters(canvas, scales, top);
         if let Some(selected) = flight.selected_heading_deg {
-            bug(canvas, f32::from(selected) - top);
+            bug(canvas, f32::from(selected));
         }
         if let Some(track) = track {
             diamond(canvas, track - top);

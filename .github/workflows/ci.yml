@@ -4,7 +4,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: ["try-**"]
   pull_request:
 
 permissions:
@@ -52,5 +52,9 @@ jobs:
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
+      - name: The core from the fork, and the lock
+        run: |
+          git config --global url."https://github.com/Potts-Carry/avionics-core".insteadOf "https://github.com/luofang34/avionics-core"
+          echo "CARGO_NET_GIT_FETCH_WITH_CLI=true" >> "$GITHUB_ENV"
       - name: Every check of the repository
         run: scripts/ci.sh
