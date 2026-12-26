@@ -4,6 +4,7 @@ use avionics_base::readings::{AirData, Heading, Message, Range, Reading, UnitKin
 use avionics_base::time::Time;
 use sim5000_avionics::flight::{AltitudeLook, Setting};
 use sim5000_avionics::minimums::{Look, Source};
+use sim5000_avionics::speed_bugs::Speed;
 
 use super::*;
 use crate::sensed::Machinery;
@@ -329,8 +330,8 @@ fn attitude_and_heading_change_together_and_a_dark_display_takes_nothing() {
 #[test]
 fn both_displays_show_the_minimum_until_the_power_goes_off() {
     let mut deck = Deck::default();
-    deck.minimums.choose(Source::Baro);
-    assert!(deck.minimums.set(257));
+    deck.references.minimums.choose(Source::Baro);
+    assert!(deck.references.minimums.set(257));
     let shown = |deck: &Deck| {
         [Side::Left, Side::Right].map(|side| {
             let display = deck.flight_display(side);
@@ -347,4 +348,42 @@ fn both_displays_show_the_minimum_until_the_power_goes_off() {
     deck.go_on(&dark, &[]).unwrap();
     deck.go_on(&at(100), &[]).unwrap();
     assert_eq!(shown(&deck), [Some(None); 2]);
+}
+
+/// [3: PFD-030]
+#[test]
+fn the_start_puts_the_speed_bugs_off_and_either_airspeed_those_of_the_takeoff() {
+    let mut deck = Deck::default();
+    let set = |deck: &mut Deck| {
+        for speed in [Speed::Safety, Speed::Approach] {
+            assert!(deck.references.speed_bugs.set(speed, 120));
+            deck.references.speed_bugs.switch(speed, true);
+        }
+    };
+    let shown = |deck: &Deck| {
+        [Side::Left, Side::Right].map(|side| {
+            let bugs = deck.flight_display(side).unwrap().unit.flight().speed_bugs;
+            [Speed::Safety, Speed::Approach].map(|speed| bugs.is_on(speed))
+        })
+    };
+    set(&mut deck);
+    deck.go_on(&at(20), &[]).unwrap();
+    assert_eq!(shown(&deck), [[true; 2]; 2]);
+    // The right one alone is fast.
+    let mut fast = at(40);
+    let air = AirData {
+        airspeed: Reading::measured(201.0, Range::new(0.0, 600.0).unwrap()),
+        ..AirData::default()
+    };
+    let said = Message::measured(fast.now, UnitKind::AirData, 2, air);
+    fast.right.air = Some(said);
+    deck.go_on(&fast, &[]).unwrap();
+    deck.go_on(&at(60), &[]).unwrap();
+    assert_eq!(shown(&deck), [[false, true]; 2]);
+    let mut dark = dead(80);
+    dark.right.has_power = false;
+    deck.go_on(&dark, &[]).unwrap();
+    deck.go_on(&at(100), &[]).unwrap();
+    assert_eq!(shown(&deck), [[false; 2]; 2]);
+    assert_eq!(deck.references, References::default());
 }

@@ -11,6 +11,7 @@ use avionics_base::readings::AltimeterSetting;
 
 use crate::minimums::Minimum;
 use crate::reading::Reading;
+use crate::speed_bugs::SpeedBugs;
 use crate::units::Notice;
 
 /// What a flight display is told about the flight.
@@ -41,6 +42,8 @@ pub struct Flight {
     pub selected_heading_deg: Option<u16>,
     /// The altitude that the crew has selected, if there is one.
     pub selected_altitude: Option<SelectedAltitude>,
+    /// The takeoff and landing speeds of the crew.
+    pub speed_bugs: SpeedBugs,
     /// The minimum altitude of the crew, if there is one.
     pub minimum: Option<Minimum>,
     /// Whether the aircraft is on the ground, if a unit tells it.
@@ -82,6 +85,7 @@ impl Flight {
         turn_rate_deg_s: Reading::NO_DATA,
         selected_heading_deg: None,
         selected_altitude: None,
+        speed_bugs: SpeedBugs::NONE,
         minimum: None,
         on_ground: None,
         setting: None,
