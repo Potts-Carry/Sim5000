@@ -95,10 +95,15 @@ pub(crate) fn flight(now: Time, side: Side, sources: &Sources, crew: &Crew) -> F
     flight
 }
 
-/// The heading and the altitude that the crew sees on the left display, and each of them on the right one
+/// The minimum altitude in use, and the heading and the altitude that the crew sees on the left display, and each of them on the right one
 /// when the left has none. Basis: assumed; the original has one knob for both displays and does not say
 /// whose value it takes.
-pub(crate) fn present(now: Time, [left, right]: [&Sources; 2], crew: &Crew) -> Present {
+pub(crate) fn present(
+    now: Time,
+    [left, right]: [&Sources; 2],
+    crew: &Crew,
+    minimum_ft: Option<u16>,
+) -> Present {
     // The value of a unit that tests itself is made up.
     fn sure<Q: Quantity>(reading: told::Reading<Q>) -> Option<Q> {
         reading.valid().filter(|_| reading.state() == State::Valid)
@@ -111,6 +116,7 @@ pub(crate) fn present(now: Time, [left, right]: [&Sources; 2], crew: &Crew) -> P
     Present {
         heading: heading(left).or_else(|| heading(right)),
         altitude: height(left, Side::Left).or_else(|| height(right, Side::Right)),
+        minimum_ft,
     }
 }
 

@@ -554,6 +554,7 @@ Where the original is not at one with itself, or leaves something open:
 | PFD-041 | 02537-03a#s2-1-setting-the-selected-altitude | Knob 'ALT': a turn changes the selected altitude in steps of 1000 ft, held down it does so in steps of 100 ft. | std | sourced | high |
 | PFD-042 | 02537-03a#s2-1-setting-the-selected-altitude | With the boxes in metres on, knob 'ALT' stops at steps of 100 m too, and held down at steps of 10 m. | std | derived | medium |
 | PFD-043 | 02537-03a#s2-1-setting-the-selected-altitude | The minimum altitude, when one is set, is also a value that the selected altitude can take. | std | sourced | medium |
+| PFD-169 | 02537-03a#s2-1-setting-the-selected-altitude | Knob 'ALT' stops at a minimum altitude that is no whole hundred when a step would go past it, whether it is held down or not. The next click goes on from the hundred before it. | std | assumed | medium |
 | PFD-044 | 02537-03a#s2-1-selected-altitude, 02537-03a#fig-2-15 | Boxes in metres: the selected altitude in cyan ('390M') below the one in feet, the present altitude in white ('473M') above the pointer. | std | sourced | medium |
 | PFD-045 | 02537-03a#s2-4-altitude-alerting, 02537-03a#fig-2-53 | At 1000 ft from the selected altitude, the selected altitude turns to black on cyan and flashes for five seconds. | std | sourced | high |
 | PFD-046 | 02537-03a#s2-4-altitude-alerting, 02537-03a#fig-2-53 | At 200 ft from the selected altitude, the selected altitude turns to cyan on black and flashes for five seconds. | std | sourced | high |
