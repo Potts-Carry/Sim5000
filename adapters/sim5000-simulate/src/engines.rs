@@ -26,6 +26,7 @@ pub(crate) const POWERPLANT: Powerplant = Powerplant {
         core_speed: Some(range(0.0, 130.0)),
         turbine_temperature: Some(range(0.0, 1_300.0)),
         fuel_flow: Some(range(0.0, 10_000.0)),
+        oil_pressure: Some(range(0.0, 200.0)),
         ..EngineSensors::NONE
     },
     tanks: MOST_TANKS,
