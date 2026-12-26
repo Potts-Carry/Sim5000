@@ -277,6 +277,8 @@ Where the original is not at one with itself, or leaves something open:
 | SYS-320 | 02537-03a#s1-6-timer | The time of a timer is given on a keypad or with the right knobs. | std | sourced | medium |
 | SYS-321 | 02537-03a#s1-6-timer | Each flight display has a timer of its own, and the touchscreen controller of its side works it. | std | assumed | medium |
 | SYS-322 | 02537-03a#s1-6-timer | 'Reset' stops a timer that runs. Choosing the other way to count changes neither the time nor whether the timer runs, and a countdown that is chosen so has that time as the one it was given. | std | assumed | low |
+| SYS-333 | 02537-03a#s1-6-timer, 02537-03a#fig-4-122 | The keypad for the time of a timer has the digits 1 to 9 in rows of three, 0 below 8, and 'BKSP' at the right of the field. The digits come in from the right, and the place of the next one is lit. | std | derived | medium |
+| SYS-334 | 02537-03a#s1-6-timer | A time with more than 59 minutes or seconds cannot be taken, and a seventh digit does nothing. A timer that is given a time stands until 'Start'. | std | assumed | low |
 
 ### Transponder
 

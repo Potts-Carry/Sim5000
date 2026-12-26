@@ -6,7 +6,7 @@ use avionics_base::readings::{Unit, UnitKind};
 use avionics_base::time::Time;
 use avionics_base::transponder::{Mode, Squawk, Working};
 
-use super::{BarEnd, CodeEntry, Controller, Function};
+use super::{BarEnd, CodeEntry, Controller, Function, TimeEntry};
 use crate::messages::Messages;
 use crate::timer::{Counts, Timer};
 
@@ -83,6 +83,11 @@ pub enum Page {
         /// Where it was opened.
         over: Before,
     },
+    /// The keypad for the time of the timer, which only 'Timer' opens.
+    Time {
+        /// What has been entered. It is forgotten with the page.
+        entry: TimeEntry,
+    },
 }
 
 impl Default for Page {
@@ -106,6 +111,8 @@ pub enum Button {
     Down,
     /// Leads further.
     Function(Function),
+    /// On 'Timer': its time, which leads to the keypad.
+    Time,
     /// On 'Timer': has it count this way.
     Count(Counts),
     /// On 'Timer': puts it back.
@@ -131,8 +138,9 @@ pub enum Button {
 }
 
 impl Button {
-    /// Every button on 'Timer' that does something. The time cannot be given yet: this deck has no keypad.
-    pub const TIMER: [Self; 4] = [
+    /// Every button on 'Timer'.
+    pub const TIMER: [Self; 5] = [
+        Self::Time,
         Self::Count(Counts::Up),
         Self::Count(Counts::Down),
         Self::Reset,
@@ -162,6 +170,7 @@ impl Page {
             Self::Of(screen) => Before::Screen(screen),
             Self::Transponder { over } => Before::Transponder(over),
             Self::Messages { over, .. } | Self::Code { over, .. } => over,
+            Self::Time { .. } => Before::Screen(Screen::Timer),
         }
     }
 
@@ -171,6 +180,38 @@ impl Page {
             Self::Of(screen) => Self::Of(screen.before()),
             Self::Transponder { over } => Self::Of(over),
             Self::Messages { over, .. } | Self::Code { over, .. } => over.page(),
+            Self::Time { .. } => Self::Of(Screen::Timer),
+        }
+    }
+
+    /// The keypad after a touch of one of its own buttons.
+    fn entered(self, button: Button, now: Time) -> Self {
+        match self {
+            Self::Code { entry, over } => Self::Code {
+                entry: match button {
+                    Button::Digit(digit) => entry.with(digit, now),
+                    Button::Visual => CodeEntry::Visual,
+                    _ => entry.without_last(),
+                },
+                over,
+            },
+            Self::Time { entry } => Self::Time {
+                entry: match button {
+                    Button::Digit(digit) => entry.with(digit),
+                    _ => entry.without_last(),
+                },
+            },
+            _ => self,
+        }
+    }
+
+    /// Whether something has been entered that 'Cancel' gives up.
+    #[must_use]
+    pub fn has_entry(self) -> bool {
+        match self {
+            Self::Code { entry, .. } => entry != CodeEntry::Present,
+            Self::Time { entry } => entry != TimeEntry::Present,
+            _ => false,
         }
     }
 }
@@ -182,7 +223,7 @@ impl Controller {
         match self.page {
             Page::Of(Screen::Home) => super::home(self.works_on),
             Page::Of(Screen::Utilities) => "Utilities",
-            Page::Of(Screen::Timer) => "Timer",
+            Page::Of(Screen::Timer) | Page::Time { .. } => "Timer",
             Page::Messages { .. } => "Notifications",
             Page::Transponder { .. } => "Transponder",
             Page::Code { .. } if self.communication.transponder_number == 2 => "Transponder 2",
@@ -193,7 +234,8 @@ impl Controller {
     /// Whether `button` is on the glass, though it may be subdued.
     #[must_use]
     pub fn is_there(&self, button: Button) -> bool {
-        let is_keypad = matches!(self.page, Page::Code { .. });
+        let is_code = matches!(self.page, Page::Code { .. });
+        let is_time = matches!(self.page, Page::Time { .. });
         match button {
             Button::Back | Button::Home => self.page != Page::HOME,
             Button::Message => self.messages.list().next().is_some(),
@@ -208,13 +250,16 @@ impl Controller {
                 }
                 _ => false,
             },
-            Button::Count(_) | Button::Reset | Button::Run => self.page == Page::Of(Screen::Timer),
+            Button::Time | Button::Count(_) | Button::Reset | Button::Run => {
+                self.page == Page::Of(Screen::Timer)
+            }
             Button::Transponder | Button::Code => {
                 super::bar_end(self.works_on) == BarEnd::Transponder
             }
             Button::Choose(_) => matches!(self.page, Page::Transponder { .. }),
-            Button::Digit(digit) => is_keypad && digit <= Button::LAST_DIGIT,
-            Button::Backspace | Button::Visual | Button::Identify | Button::Enter => is_keypad,
+            Button::Digit(digit) => is_code && digit <= Button::LAST_DIGIT || is_time && digit <= 9,
+            Button::Backspace | Button::Enter => is_code || is_time,
+            Button::Visual | Button::Identify => is_code,
         }
     }
 
@@ -229,15 +274,16 @@ impl Controller {
             // Nobody is asked who does not say what he does.
             Button::Choose(_) => transponder.mode.known().is_some(),
             Button::Digit(_) | Button::Backspace | Button::Visual => {
-                transponder.code.known().is_some()
+                matches!(self.page, Page::Time { .. }) || transponder.code.known().is_some()
             }
-            Button::Enter => {
-                let Page::Code { entry, .. } = self.page else {
-                    return false;
-                };
-                entry == CodeEntry::Present
-                    || (entry.code().is_some() && transponder.code.known().is_some())
-            }
+            Button::Enter => match self.page {
+                Page::Code { entry, .. } => {
+                    entry == CodeEntry::Present
+                        || (entry.code().is_some() && transponder.code.known().is_some())
+                }
+                Page::Time { entry } => entry == TimeEntry::Present || entry.seconds().is_some(),
+                _ => false,
+            },
             Button::Identify => {
                 let works = transponder.working.known() != Some(Working::Standby);
                 works && matches!(transponder.mode.known(), Some(Mode::On | Mode::Altitude))
@@ -265,13 +311,6 @@ impl Controller {
     /// The page after a touch of `button` at `now`. One that does nothing changes nothing.
     fn after(&self, button: Button, now: Time) -> Page {
         let page = self.page;
-        let entered = |change: &dyn Fn(CodeEntry) -> CodeEntry| match page {
-            Page::Code { entry, over } => Page::Code {
-                entry: change(entry),
-                over,
-            },
-            _ => page,
-        };
         match button {
             Button::Home => Page::HOME,
             Button::Back | Button::Enter => page.before(),
@@ -290,9 +329,10 @@ impl Controller {
                 entry: CodeEntry::Present,
                 over: page.stays(),
             },
-            Button::Digit(digit) => entered(&|entry| entry.with(digit, now)),
-            Button::Backspace => entered(&CodeEntry::without_last),
-            Button::Visual => entered(&|_| CodeEntry::Visual),
+            Button::Time => Page::Time {
+                entry: TimeEntry::Present,
+            },
+            Button::Digit(_) | Button::Backspace | Button::Visual => page.entered(button, now),
             Button::Count(_)
             | Button::Reset
             | Button::Run
@@ -327,6 +367,10 @@ impl Controller {
             Button::Enter => self.new_code(),
             _ => None,
         };
+        let new_time = match self.page {
+            Page::Time { entry } if button == Button::Enter => entry.seconds(),
+            _ => None,
+        };
         self.page = self.after(button, now);
         match button {
             Button::Message => messages.look(),
@@ -334,6 +378,9 @@ impl Controller {
             Button::Reset => timer.reset(),
             Button::Run => timer.start_or_stop(),
             _ => {}
+        }
+        if let Some(seconds) = new_time {
+            timer.give(seconds);
         }
         asks
     }

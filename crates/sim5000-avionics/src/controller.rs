@@ -7,6 +7,7 @@
 mod code;
 mod functions;
 mod pages;
+mod time;
 
 use core::fmt;
 
@@ -19,6 +20,7 @@ use crate::timer::TimerFace;
 pub use code::{CodeEntry, DIGITS};
 pub use functions::Function;
 pub use pages::{Before, Button, Page, ROWS, Screen};
+pub use time::{TIME_DIGITS, TimeEntry};
 
 /// Units of a controller's screen from left to right. The original does not say how many pixels it has.
 /// This is the size of 02537-03a#fig-4-20, and the screen in 02537-03a#fig-1-7 has the same shape.

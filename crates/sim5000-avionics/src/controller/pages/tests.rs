@@ -255,6 +255,33 @@ fn a_touch_does_what_its_button_says_and_only_where_that_is() {
         touch(&mut controller, Button::Function(function));
     }
     assert_eq!(controller.page, Page::Of(Screen::Timer));
+    // The time is given on a keypad, and 'Enter' leads back.
+    touch(&mut controller, Button::Time);
+    for digit in [9, 0] {
+        touch(&mut controller, Button::Digit(digit));
+    }
+    assert_eq!(
+        (controller.has(Button::Enter), controller.timer.seconds),
+        (false, 0)
+    );
+    touch(&mut controller, Button::Enter);
+    assert_ne!(controller.page, Page::Of(Screen::Timer));
+    touch(&mut controller, Button::Backspace);
+    touch(&mut controller, Button::Enter);
+    assert_eq!(controller.page, Page::Of(Screen::Timer));
+    assert_eq!(controller.timer.seconds, 9);
+    // 'Back' and 'Enter' without an entry leave it as it is.
+    for (digits, leave) in [(1, Button::Back), (0, Button::Enter)] {
+        touch(&mut controller, Button::Time);
+        assert!(!controller.page.has_entry());
+        for _ in 0..digits {
+            touch(&mut controller, Button::Digit(4));
+            assert!(controller.page.has_entry());
+        }
+        touch(&mut controller, leave);
+        assert_eq!(controller.page, Page::Of(Screen::Timer));
+        assert_eq!(controller.timer.seconds, 9);
+    }
     touch(&mut controller, Button::Run);
     touch(&mut controller, Button::Count(Counts::Down));
     let face = controller.timer;
@@ -446,4 +473,23 @@ fn it_identifies_unless_it_is_in_standby() {
     let mut controller = with(Mode::On, code(CodeEntry::Present));
     controller.communication.transponder.working = Reading::told(Working::Standby);
     assert!(!controller.has(Button::Identify));
+}
+
+/// [3: SYS-333]
+#[test]
+fn the_keypad_of_the_time_needs_no_transponder_and_has_none_of_its_buttons() {
+    let page = Page::Time {
+        entry: TimeEntry::Present,
+    };
+    let mut controller = on(page, &one());
+    assert_eq!(controller.title(), "Timer");
+    assert!((0..=9).all(|digit| controller.has(Button::Digit(digit))));
+    assert!(!controller.has(Button::Digit(10)));
+    for button in [Button::Visual, Button::Identify, Button::Run] {
+        assert!(!controller.is_there(button));
+    }
+    // What is opened from here leads back to the timer.
+    assert_eq!(touch(&mut controller, Button::Message), None);
+    assert_eq!(touch(&mut controller, Button::Back), None);
+    assert_eq!(controller.page, Page::Of(Screen::Timer));
 }

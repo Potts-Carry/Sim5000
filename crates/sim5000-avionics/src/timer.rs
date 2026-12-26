@@ -16,6 +16,18 @@ pub struct Timer {
     counts: Counts,
 }
 
+impl TimerFace {
+    /// Its time in two digits each of hours, minutes and seconds. None from a hundred hours on: there is no room.
+    #[must_use]
+    pub fn digits(self) -> Option<[u8; 6]> {
+        let (hours, minutes) = (self.seconds / 3_600, self.seconds / 60 % 60);
+        let parts = [hours, minutes, self.seconds % 60];
+        let mut digits = parts.into_iter().flat_map(|part| [part / 10, part % 10]);
+        let digits = [(); 6].map(|()| digits.next().unwrap_or_default() as u8);
+        (hours < 100).then_some(digits)
+    }
+}
+
 /// What a timer shows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct TimerFace {
@@ -67,6 +79,14 @@ impl Timer {
         if shown.runs {
             self.crew.command(TimerCommand::Start);
         }
+    }
+
+    /// Gives it a time in seconds, from which it counts the way that is chosen. It stands until it is started.
+    pub fn give(&mut self, seconds: u32) {
+        self.crew.command(TimerCommand::Set {
+            from: Duration::from_secs(u64::from(seconds)),
+            counts: self.counts,
+        });
     }
 
     /// What it shows.
