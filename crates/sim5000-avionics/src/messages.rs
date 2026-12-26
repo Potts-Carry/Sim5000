@@ -179,7 +179,7 @@ impl Messages {
     /// The crew looks at the messages: it has touched `MSG` on either touchscreen controller.
     pub fn look(&mut self) {
         for told in self.told.iter_mut().flatten() {
-            told.is_new = false;
+            told.is_active = false;
         }
     }
 
