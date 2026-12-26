@@ -8,11 +8,12 @@
 
 use sim_glass::{Align, Canvas, FaceId, LayerId, Point, Rect, Rgba8, Text, pt};
 use sim5000_avionics::flight::{AltitudeLook, Flight, SelectedAltitude, Setting};
+use sim5000_avionics::minimums::Look;
 use sim5000_avionics::rolling::{higher, lowest};
 use sim5000_avionics::scales::{Mark, Scale};
 
 use super::tape::{HIGHER, Outer, Window, film, plate, pointer};
-use super::{MIDDLE, Scales};
+use super::{MIDDLE, Scales, minimum};
 use crate::colours::{AMBER, BLACK, BOX, CYAN, GREY, TAPE_EDGE, TAPE_FIGURE, WHITE};
 use crate::missing::{self, Missing};
 
@@ -61,7 +62,12 @@ const STEP: f64 = 20.0;
 const GREATEST: f64 = 99_980.0;
 
 /// Draws the altitude, or what stands in its place, and the altimeter setting.
-pub(super) fn draw(canvas: &mut Canvas<'_>, scales: &Scales, flight: &Flight) {
+pub(super) fn draw(
+    canvas: &mut Canvas<'_>,
+    scales: &Scales,
+    flight: &Flight,
+    minimum: Option<(u16, Look)>,
+) {
     canvas.layer(LayerId::Tapes);
     // Beyond this the first figure would be missing, and what is left would look like an altitude.
     let altitude = flight.altitude_ft.valid();
@@ -74,6 +80,12 @@ pub(super) fn draw(canvas: &mut Canvas<'_>, scales: &Scales, flight: &Flight) {
             });
         }
         number(canvas, altitude);
+        // It lies over the pointer, as in the original, and goes with its part of the tape.
+        if let Some((feet, look)) = minimum {
+            canvas.clipped(TAPE, |canvas| {
+                minimum::bug(canvas, height(altitude as f32, f32::from(feet)), look);
+            });
+        }
     } else {
         without(canvas, scales);
     }
