@@ -5,8 +5,10 @@ use std::f64::consts::FRAC_1_SQRT_2;
 use avionics_base::laws::static_pressure;
 use avionics_base::readings::Feet;
 use glam::{DQuat, DVec3};
-use sim_avionics_bay::{AirData, Attitude};
+use sim_avionics_bay::{AirData, Attitude, SatelliteFix};
 use sim_core::{SimInstant, SourceValidity, StampedReading, TICKS_PER_SECOND};
+use sim_geo::{Geodetic, UtcTime};
+use sim_gnss::Bounds;
 use sim5000_avionics::reading::State;
 use sim5000_avionics::screens::Display;
 
@@ -38,7 +40,7 @@ pub(crate) fn fly(set: &mut Set, millis: u64, lies: Option<Attitude>, air: Optio
     let now = sim(millis);
     let lies = lies.map(|value| StampedReading::new(value, now, SourceValidity::Valid));
     let air = air.map(|value| StampedReading::new(value, now, SourceValidity::Valid));
-    step_with(set, now, lies, air);
+    step_with(set, now, lies, air, None);
 }
 
 fn shows(set: &Set) -> Flight {
@@ -139,10 +141,115 @@ fn a_unit_that_falls_silent_has_no_data_and_then_has_failed() {
     assert_eq!(after(1_100), [State::Failed; 3]);
 }
 
+/// A fix at 500 ms, `utc_s` after midnight, of a flight at 100 m/s to the north-east on the east coast of
+/// America.
+fn fix(utc_s: f64) -> SatelliteFix {
+    let bounds = Bounds {
+        horizontal_m: 3.0,
+        vertical_m: 5.0,
+    };
+    SatelliteFix {
+        at: sim(500),
+        // The day begins at 1,798,243,200 seconds.
+        utc: UtcTime::from_unix_seconds(1_798_243_200.0 + utc_s),
+        position: Geodetic::from_degrees(39.1, -75.5, 1_000.0),
+        velocity_ned_m_s: DVec3::new(60.0, 80.0, 0.0),
+        accuracy: bounds,
+        protection: None,
+        corrected: false,
+        height_held: false,
+    }
+}
+
+/// What the display knows at `millis` when the receiver has had `fix`.
+fn with_fix(set: &mut Set, millis: u64, fix: SatelliteFix) -> Flight {
+    step_with(set, sim(millis), None, None, Some(fix));
+    shows(set)
+}
+
 #[test]
-fn what_does_not_come_yet_has_no_data() {
+fn a_receiver_gives_the_speed_over_the_ground_and_the_time() {
+    let mut set = Set::switched_on(&[], None);
+    let seen = with_fix(&mut set, 500, fix(51_711.0));
+    near(seen.ground_speed_kt, 194.38, 0.01);
+    near(seen.utc_s, 51_711.0, 1e-3);
+    // Between two fixes the time goes on, and past midnight it begins anew.
+    near(
+        with_fix(&mut set, 1_700, fix(51_711.0)).utc_s,
+        51_712.2,
+        1e-3,
+    );
+    let mut set = Set::switched_on(&[], None);
+    near(with_fix(&mut set, 1_500, fix(86_399.5)).utc_s, 0.5, 1e-3);
+    // The last fix is too old in the end.
+    let late = with_fix(&mut set, 3_000, fix(86_399.5));
+    for value in [late.utc_s, late.ground_speed_kt, late.track_deg] {
+        assert_eq!(value.state(), State::NoData);
+    }
+}
+
+#[test]
+fn the_track_is_shown_from_magnetic_north() {
+    let track = |latitude_deg, north, east| {
+        let mut set = Set::switched_on(&[], None);
+        let mut fix = fix(0.0);
+        fix.position = Geodetic::from_degrees(latitude_deg, -75.5, 1_000.0);
+        fix.velocity_ned_m_s = DVec3::new(north, east, 0.0);
+        with_fix(&mut set, 500, fix).track_deg
+    };
+    // Magnetic north is about 12 degrees to the west there.
+    near(track(39.1, 0.0, 100.0), 102.0, 0.6);
+    near(track(39.1, 100.0, 0.0), 12.0, 0.6);
+    near(track(39.1, 0.0, -100.0), 282.0, 0.6);
+    // Past north it begins anew: from 354.3 degrees.
+    near(track(39.1, 100.0, -10.0), 6.3, 0.6);
+    // Around the pole nobody knows magnetic north, and a receiver that stands has no track.
+    assert_eq!(track(85.0, 0.0, 100.0).state(), State::NoData);
+    assert_eq!(track(39.1, 0.0, 0.0).state(), State::NoData);
+}
+
+#[test]
+fn a_track_just_below_north_is_north() {
+    let of = |track, east| from_magnetic(Bearing(track), Degrees(east));
+    assert_eq!(of(0.0, 1e-300), Some(Bearing(0.0)));
+    assert_eq!(of(10.0, 20.0), Some(Bearing(350.0)));
+    assert_eq!(of(350.0, -20.0), Some(Bearing(10.0)));
+    assert_eq!(of(f64::NAN, 0.0), None);
+}
+
+#[test]
+fn the_temperature_makes_the_true_airspeed_and_what_is_above_the_standard() {
     let seen = first(LIES, AIR);
-    for value in [seen.track_deg, seen.true_airspeed_kt, seen.ground_speed_kt] {
+    near(seen.above_standard_c, 0.0, 0.01);
+    near(seen.true_airspeed_kt, 250.0, 0.5);
+    // At 10,000 ft the standard atmosphere has 268.34 K.
+    let air = |temperature_k| AirData {
+        static_pa: Some(69_681.7),
+        temperature_k,
+        ..AIR
+    };
+    let warm = first(LIES, air(Some(278.34)));
+    near(warm.above_standard_c, 10.0, 0.01);
+    let mach = warm.mach.valid().unwrap();
+    near(
+        warm.true_airspeed_kt,
+        mach * 38.967 * 278.34_f64.sqrt(),
+        0.1,
+    );
+
+    let blind = first(LIES, air(None));
+    let broken = first(LIES, air(Some(900.0)));
+    for (seen, state) in [(blind, State::NoData), (broken, State::Failed)] {
+        assert_eq!(seen.above_standard_c.state(), state);
+        assert_eq!(seen.true_airspeed_kt.state(), state);
+        assert_eq!(seen.airspeed_kt.state(), State::Valid);
+    }
+}
+
+#[test]
+fn what_does_not_come_has_no_data() {
+    let seen = first(LIES, AIR);
+    for value in [seen.track_deg, seen.ground_speed_kt, seen.utc_s] {
         assert_eq!(value.state(), State::NoData);
     }
 }
