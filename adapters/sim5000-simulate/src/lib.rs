@@ -8,8 +8,9 @@
 //!
 //! So far both flight displays are there, each with the attitude reference, the air data unit and the
 //! satellite receiver of its side, and the engine indications on the multi-function display. The other
-//! screens are dark. Neither flight display can take the units of the other side yet, and nothing compares the
-//! two.
+//! screens are dark. Both flight displays take the receiver that works when the other one gives
+//! nothing. The simulator has no key yet with which the crew would choose the other units, and nothing compares
+//! the two sides.
 //!
 //! It is not for a browser, where nobody can wait for the picture of a frame, and it shows no map: cameras
 //! aboard see the cockpit, and what they see is recorded.

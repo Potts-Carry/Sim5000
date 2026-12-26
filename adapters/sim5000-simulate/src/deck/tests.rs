@@ -265,3 +265,60 @@ fn each_display_shows_the_altitude_of_its_own_setting_and_that_they_differ() {
     assert_eq!((setting, differ), (Setting::Inches(3_092), true));
     assert!((5_850.0..6_000.0).contains(&altitude), "{altitude}");
 }
+
+/// What the left and the right display show after a step with `acts`: the altitude, and what they say of
+/// the units that they take.
+fn after(deck: &mut Deck, sensed: &Sensed, acts: &[Act]) -> [(Option<f64>, Vec<String>); 2] {
+    deck.go_on(sensed, acts).unwrap();
+    [Side::Left, Side::Right].map(|one| {
+        let flight = *deck.flight_display(one).unwrap().unit.flight();
+        let notices = flight.notices.into_iter().flatten();
+        let notices = notices.map(|notice| notice.to_string());
+        (flight.altitude_ft.valid(), notices.collect())
+    })
+}
+
+/// [3: PFD-156]
+#[test]
+fn the_crew_has_a_display_take_the_air_data_of_the_other_side() {
+    let mut deck = Deck::default();
+    let failed = |millis| flying(millis, [None, Some(8_000.0)]);
+    let right = Some(8_000.0);
+    assert_eq!(
+        after(&mut deck, &failed(20), &[]),
+        [(None, vec![]), (right, vec![])],
+        "it does not do so by itself"
+    );
+    let both = vec!["BOTH ON ADC2".to_owned()];
+    let take = Act::TakeAir(Side::Left, Side::Right);
+    let select = Act::TurnAltitude {
+        clicks: 2,
+        held: false,
+    };
+    assert_eq!(
+        after(&mut deck, &failed(40), &[take, select]),
+        [(right, both.clone()), (right, both)]
+    );
+    let flight = *deck.flight_display(Side::Left).unwrap().unit.flight();
+    assert_eq!(flight.selected_altitude.unwrap().feet, 10_000);
+    let back = Act::TakeAir(Side::Left, Side::Left);
+    assert_eq!(
+        after(&mut deck, &failed(60), &[back]),
+        [(None, vec![]), (right, vec![])]
+    );
+}
+
+/// [3: PFD-156, PFD-158]
+#[test]
+fn attitude_and_heading_change_together_and_a_dark_display_takes_nothing() {
+    let mut deck = Deck::default();
+    let mut sensed = headed(20, [Some(10.0), Some(200.0)]);
+    sensed.right.has_power = false;
+    let take = Act::TakeAttitude(Side::Left, Side::Right);
+    deck.go_on(&sensed, &[take]).unwrap();
+    let flight = *deck.flight_display(Side::Left).unwrap().unit.flight();
+    assert_eq!(flight.heading_deg.valid(), Some(200.0));
+    let said = flight.notices.map(|one| one.map(|one| one.to_string()));
+    assert_eq!(said, [Some("USING AHRS2".to_owned()), None, None]);
+    assert_eq!(deck.flight_display(Side::Right), None);
+}
