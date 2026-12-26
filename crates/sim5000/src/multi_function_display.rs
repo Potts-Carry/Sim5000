@@ -33,7 +33,7 @@ impl MultiFunctionDisplay {
         let scene = self.buffers.scene(|canvas| {
             canvas.layer(LayerId::Background);
             canvas.fill(SCREEN, Theme::BLACK);
-            engine_strip::draw(canvas, strip);
+            engine_strip::draw(canvas, &engine_strip::NORMAL, strip);
         })?;
         let slot = SceneSlot {
             rect: SCREEN,

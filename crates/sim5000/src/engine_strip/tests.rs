@@ -134,7 +134,7 @@ fn the_pointers_are_white_and_stand_as_in_the_figure() {
     let tips = tips(&seen(&whole()), WHITE);
     assert_eq!(tips.len(), 4);
     let fans = tips.iter().filter(|tip| tip[1] < 200.0);
-    for (tip, middle) in fans.zip(DIALS) {
+    for (tip, middle) in fans.zip(NORMAL.dials) {
         assert!((tip[0] - middle - 51.0).abs() < 1.5, "{tip:?}");
         assert!((130.4 - tip[1] - 31.8).abs() < 1.5, "{tip:?}");
     }
@@ -222,7 +222,7 @@ fn a_missing_value_is_crossed_out_and_keeps_no_figure() {
             (left(|engine| engine.fuel_pph = gone), 1, "500"),
         ] {
             assert_eq!(crosses(&seen).len(), count, "{figures}");
-            assert!(crosses(&seen).iter().all(|corner| corner[0] < NAMES));
+            assert!(crosses(&seen).iter().all(|corner| corner[0] < NORMAL.names));
             // Of those on both sides the right one stays.
             let left = |(text, at): &&(String, [f32; 2])| text == figures && at[0] < 160.0;
             assert_eq!(texts(&seen, GREEN).iter().filter(left).count(), 0);
@@ -306,3 +306,5 @@ fn a_fuel_flow_of_four_figures_is_as_large_as_one_of_three() {
     assert!(size(1_410.0, "1410").is_some());
     assert_eq!(size(1_410.0, "1410"), size(500.0, "500"));
 }
+
+mod condensed;
