@@ -8,7 +8,7 @@ use core::time::Duration;
 use avionics_base::time::Time;
 
 /// How long a display says that the position is good again.
-const RESTORED_FOR: Duration = Duration::from_secs(5);
+const RESTORED_FOR: Duration = Duration::from_secs(4);
 
 /// What a display has to say of the position by satellite. While all is well it says nothing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
