@@ -31,6 +31,10 @@ pub struct Maker {
     pub right_supply: Option<Supply>,
     /// The supply of the multi-function display, in the same way.
     pub centre_supply: Option<Supply>,
+    /// The supply of the left touchscreen controller, in the same way.
+    pub left_controller_supply: Option<Supply>,
+    /// The supply of the right touchscreen controller, in the same way.
+    pub right_controller_supply: Option<Supply>,
 }
 
 impl AvionicsMaker for Maker {
@@ -39,7 +43,13 @@ impl AvionicsMaker for Maker {
     }
 
     fn switch_on(&self, _tail: &Tail<'_>, power: PowerOn) -> Box<dyn InstalledAvionics> {
-        let supplies = [&self.left_supply, &self.right_supply, &self.centre_supply];
+        let supplies = [
+            &self.left_supply,
+            &self.right_supply,
+            &self.centre_supply,
+            &self.left_controller_supply,
+            &self.right_controller_supply,
+        ];
         let supplies = supplies.map(Option::as_ref);
         Box::new(Set::switched_on(&power.signals, supplies))
     }

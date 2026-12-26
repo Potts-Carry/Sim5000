@@ -42,7 +42,7 @@ fn show(face: &mut Face<FlightDisplay, Broken>, set: &Set, camera: &mut Stand) {
 }
 
 fn flown() -> (Face<FlightDisplay, Broken>, Set, Stand) {
-    let mut set = Set::switched_on(&[], [None; 3]);
+    let mut set = Set::switched_on(&[], [None; 5]);
     fly(&mut set, 3);
     (Face::new("pfd_left"), set, Stand::default())
 }
@@ -165,4 +165,30 @@ fn a_picture_that_waits_is_not_flown_by_when_a_sensor_has_gone() {
     let due = face.look(set.flight_display(Side::Left), Some(SIZE), Duration::ZERO);
     assert_eq!(due, Due::Soon);
     assert!(!face.cockpit_screen().unwrap().primary);
+}
+
+/// Where the page is on a screen of this size, in its units, and how large the whole frame is.
+fn page_on(size: [u32; 2]) -> ([f32; 4], [u32; 2]) {
+    let mut screen = ControllerScreen::new().unwrap();
+    let unit = Controller::new(sim5000_avionics::screens::Display::MultiFunction);
+    let frame = screen.made(&unit, size).unwrap().frame;
+    let [slot] = frame.sheets[0].scenes.as_slice() else {
+        panic!("one scene");
+    };
+    let rect = slot.rect;
+    ([rect.x, rect.y, rect.w, rect.h], frame.size)
+}
+
+#[test]
+fn the_page_of_a_controller_is_never_stretched() {
+    let whole = ([0.0, 0.0, 480.0, 640.0], [480, 640]);
+    assert_eq!(page_on([480, 640]), whole);
+    assert_eq!(page_on([240, 320]), whole);
+    // The glass in the pedestal: the strip is above, so the label bar stays next to the knobs.
+    assert_eq!(
+        page_on([432, 720]),
+        ([0.0, 160.0, 480.0, 640.0], [480, 800])
+    );
+    assert_eq!(page_on([640, 640]), ([80.0, 0.0, 480.0, 640.0], [640, 640]));
+    assert_eq!(page_on([0, 0]), whole);
 }

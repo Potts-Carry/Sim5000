@@ -3,6 +3,7 @@
 //! What the units of this deck know, step by step.
 
 use avionics_base::step::{Clock, Event, Gate, OtherNumber, StepError};
+use sim5000_avionics::controller::Controller;
 use sim5000_avionics::crew::{Act, Crew, Present, Side};
 use sim5000_avionics::flight::Flight;
 use sim5000_avionics::minimums::Minimums;
@@ -11,6 +12,7 @@ use sim5000_avionics::strip::EngineStrip;
 use sim5000_avionics::unit::FlightUnit;
 use sim5000_avionics::units::{Notice, notices};
 
+use crate::controller::controller;
 use crate::engines::strip;
 use crate::flight::{flight, present};
 use crate::sensed::{Sensed, Sources};
@@ -23,6 +25,8 @@ pub(crate) struct Deck {
     left: Place<FlightUnit>,
     right: Place<FlightUnit>,
     centre: Place<EngineStrip>,
+    /// The touchscreen controllers of the left and of the right side.
+    controllers: [Place<Controller>; 2],
     /// The controller of the autopilot, where the knobs are, has no supply here
     /// that is known, so it is kept while either display has power. Basis of that: assumed.
     crew: Crew,
@@ -166,6 +170,9 @@ impl Deck {
         }
         self.centre
             .go_on(sensed.centre.has_power, |_| strip(sensed));
+        for (place, has_power) in self.controllers.iter_mut().zip(sensed.desk.have_power) {
+            place.go_on(has_power, |_| controller(sensed));
+        }
         Ok(())
     }
 
@@ -185,6 +192,15 @@ impl Deck {
     /// The multi-function display, if it has power.
     pub(crate) fn multi_function(&self) -> Option<Running<'_, EngineStrip>> {
         self.centre.running()
+    }
+
+    /// The touchscreen controller of this `side`, if it has power.
+    pub(crate) fn controller(&self, side: Side) -> Option<Running<'_, Controller>> {
+        let [left, right] = &self.controllers;
+        match side {
+            Side::Left => left.running(),
+            Side::Right => right.running(),
+        }
     }
 }
 

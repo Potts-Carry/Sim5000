@@ -7,8 +7,8 @@
 //! what the sensors measure, and nothing else goes on from here.
 
 use avionics_base::readings::{
-    self as told, AirData, Attitude, Engine, Heading, Message, Tank, Track, Unit, UnitKind, Utc,
-    Variation,
+    self as told, AirData, Attitude, Engine, Heading, Message, Tank, Track, Transponder, Unit,
+    UnitKind, Utc, Variation,
 };
 use avionics_base::time::{STEP, Time};
 use avionics_simulate::instant;
@@ -19,6 +19,7 @@ use sim5000_avionics::strip::MOST_TANKS;
 use sim5000_avionics::units::{Choice, Sides};
 
 use crate::Supply;
+use crate::controller::SQUAWK;
 use crate::engines::POWERPLANT;
 use crate::flight::RANGES;
 use crate::set::Set;
@@ -42,6 +43,8 @@ pub(crate) struct Sensors {
     right_feed: Option<Feed>,
     /// And of that of the multi-function display.
     centre_feed: Option<Feed>,
+    /// And of those of the left and the right controller.
+    controller_feeds: [Option<Feed>; 2],
     /// The units, with what each of them said last. When a flight is taken back, the copy that goes on has
     /// what they had said by then, so the event need not be told to them.
     units: avionics_simulate::Sensors,
@@ -70,6 +73,17 @@ pub(crate) struct Sensed {
     /// Whether a wheel carries the aircraft. An aircraft that tells nothing of its wheels cannot be told from
     /// one in the air, so only `Some(true)` is sure.
     pub(crate) on_ground: Option<bool>,
+    /// What there is for the two touchscreen controllers.
+    pub(crate) desk: Desk,
+}
+
+/// What the touchscreen controllers have.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Desk {
+    /// Whether the left and the right one have power.
+    pub(crate) have_power: [bool; 2],
+    /// What the transponder says, the only one.
+    pub(crate) transponder: Option<Message<Transponder>>,
 }
 
 /// What the multi-function display has of the unit that hears the engines and the tanks.
@@ -105,13 +119,14 @@ pub(crate) struct Sources {
 
 impl Sensors {
     /// Finds what a set reads among the signals `told` in its aircraft: the voltages of the supplies of the
-    /// left and the right flight display and of the multi-function display. Its units have said nothing yet.
-    pub(crate) fn among(told: &[Signal], supplies: [Option<&Supply>; 3]) -> Self {
+    /// left and the right flight display, of the multi-function display and of the left and the right
+    /// controller. Its units have said nothing yet.
+    pub(crate) fn among(told: &[Signal], supplies: [Option<&Supply>; 5]) -> Self {
         let volts = supplies.iter().flatten();
         let volts = volts.map(|supply| Signal::quantity(&supply.signal, "V"));
         let wanted = Wanted::among(told, volts.collect());
         let mut nth = 0..;
-        let [left_feed, right_feed, centre_feed] = supplies.map(|supply| {
+        let [left_feed, right_feed, centre_feed, on_left, on_right] = supplies.map(|supply| {
             let (supply, nth) = (supply?, nth.next()?);
             let mut untold = wanted.untold().iter();
             let is_told = untold.all(|untold| untold.wanted.name != supply.signal);
@@ -123,7 +138,10 @@ impl Sensors {
             left_feed,
             right_feed,
             centre_feed,
-            units: avionics_simulate::Sensors::new(UNITS, RANGES).with_powerplant(POWERPLANT),
+            controller_feeds: [on_left, on_right],
+            units: avionics_simulate::Sensors::new(UNITS, RANGES)
+                .with_powerplant(POWERPLANT)
+                .with_transponder(SQUAWK.0, SQUAWK.1),
         }
     }
 
@@ -145,6 +163,8 @@ impl Sensors {
     fn sensed(&mut self, readings: &Readings<'_>) -> Sensed {
         let feeds = [self.left_feed, self.right_feed, self.centre_feed];
         let [left, right, centre] = feeds.map(|feed| self.has_power(feed, readings.signals));
+        let have_power = self.controller_feeds;
+        let have_power = have_power.map(|feed| self.has_power(feed, readings.signals));
         let units = self.units.sense(readings).readings();
         let now = instant(readings.now);
         let airframe = units.airframe.map(|message| message.read_at(now));
@@ -154,6 +174,10 @@ impl Sensors {
             right: Sources::among(&units, 2, right),
             centre: Machinery::among(&units, centre),
             on_ground: airframe.and_then(|airframe| airframe.on_ground.known()),
+            desk: Desk {
+                have_power,
+                transponder: units.transponders.first().copied(),
+            },
         }
     }
 }

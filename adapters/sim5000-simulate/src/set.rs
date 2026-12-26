@@ -8,6 +8,7 @@ use std::rc::Rc;
 use avionics_base::step::{Events, Happening, Of};
 use avionics_base::time::Time;
 use sim_avionics_bay::Signal;
+use sim5000_avionics::controller::Controller;
 use sim5000_avionics::crew::{Act, Side};
 use sim5000_avionics::strip::EngineStrip;
 use sim5000_avionics::unit::FlightUnit;
@@ -42,8 +43,9 @@ struct Shared {
 
 impl Set {
     /// A set that has just got its power, in an aircraft that tells the signals `told` and has `supplies`
-    /// for the left and the right flight display and for the multi-function display.
-    pub(crate) fn switched_on(told: &[Signal], supplies: [Option<&Supply>; 3]) -> Self {
+    /// for the left and the right flight display, for the multi-function display and for the left and the
+    /// right controller.
+    pub(crate) fn switched_on(told: &[Signal], supplies: [Option<&Supply>; 5]) -> Self {
         Self {
             deck: Deck::default(),
             sensors: Sensors::among(told, supplies),
@@ -101,6 +103,11 @@ impl Set {
     /// The multi-function display, if it has power.
     pub(crate) fn multi_function(&self) -> Option<Running<'_, EngineStrip>> {
         self.deck.multi_function()
+    }
+
+    /// The touchscreen controller of this `side`, if it has power.
+    pub(crate) fn controller(&self, side: Side) -> Option<Running<'_, Controller>> {
+        self.deck.controller(side)
     }
 }
 

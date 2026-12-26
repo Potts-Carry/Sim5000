@@ -14,7 +14,7 @@ use sim_avionics_panel::{
 };
 use sim_glass_screen::{Camera, Turns};
 use sim_render::OverlayQuad;
-use sim5000::{FlightDisplay, MultiFunctionDisplay};
+use sim5000::{ControllerScreen, FlightDisplay, MultiFunctionDisplay};
 use sim5000_avionics::crew::Side;
 
 use crate::Set;
@@ -27,13 +27,15 @@ const LEFT: &str = "pfd_left";
 const RIGHT: &str = "pfd_right";
 /// And the multi-function display between them.
 const CENTRE: &str = "mfd_center";
+/// And the touchscreen controllers in the pedestal, the left and the right one.
+const CONTROLLERS: [&str; 2] = ["controller_pedestal_left", "controller_pedestal_right"];
 
 /// Draws a [`Set`] on the screens of the cockpit. It keeps nothing of the flight.
 pub struct Panel {
     screens: Screens<GlassPictureError>,
     /// One for each display, in the order of the screens: a camera keeps what it drew of a frame for the
     /// next one.
-    kept: [Option<Kept>; 3],
+    kept: [Option<Kept>; 5],
     /// A clock that goes on while the flight stands still.
     since: Instant,
 }
@@ -43,6 +45,7 @@ struct Screens<E: Error + 'static> {
     left: Face<FlightDisplay, E>,
     right: Face<FlightDisplay, E>,
     centre: Face<MultiFunctionDisplay, E>,
+    controllers: [Face<ControllerScreen, E>; 2],
     turns: Turns,
 }
 
@@ -52,6 +55,7 @@ impl<E: Error + 'static> Screens<E> {
             left: Face::new(LEFT),
             right: Face::new(RIGHT),
             centre: Face::new(CENTRE),
+            controllers: CONTROLLERS.map(Face::new),
             turns: Turns::new(),
         }
     }
@@ -60,6 +64,9 @@ impl<E: Error + 'static> Screens<E> {
         self.left.go_dark();
         self.right.go_dark();
         self.centre.go_dark();
+        for controller in &mut self.controllers {
+            controller.go_dark();
+        }
     }
 
     /// Shows what `set` has on the screens among `places`, at `now`. A display without a screen is dark.
@@ -71,7 +78,7 @@ impl<E: Error + 'static> Screens<E> {
         set: &Set,
         places: &[ScreenPlace],
         now: Duration,
-        [for_left, for_right, for_centre]: [&mut C; 3],
+        [for_left, for_right, for_centre, for_one, for_other]: [&mut C; 5],
     ) {
         let size = |name| {
             let place = places.iter().find(|place| place.name == name);
@@ -84,8 +91,17 @@ impl<E: Error + 'static> Screens<E> {
             .right
             .look(set.flight_display(Side::Right), size(RIGHT), now);
         let centre = self.centre.look(set.multi_function(), size(CENTRE), now);
-        let drawn = self.turns.take([left, right, centre]);
-        let [left_is_drawn, right_is_drawn, centre_is_drawn] = drawn;
+        let [one, other] = &mut self.controllers;
+        let on_left = one.look(set.controller(Side::Left), size(one.name), now);
+        let on_right = other.look(set.controller(Side::Right), size(other.name), now);
+        let due = [left, right, centre, on_left, on_right];
+        let [
+            left_is_drawn,
+            right_is_drawn,
+            centre_is_drawn,
+            one_is_drawn,
+            other_is_drawn,
+        ] = self.turns.take(due);
         if left_is_drawn {
             self.left.draw(for_left);
         }
@@ -95,13 +111,22 @@ impl<E: Error + 'static> Screens<E> {
         if centre_is_drawn {
             self.centre.draw(for_centre);
         }
+        if one_is_drawn {
+            one.draw(for_one);
+        }
+        if other_is_drawn {
+            other.draw(for_other);
+        }
     }
 
     fn cockpit_screens(&self) -> Vec<CockpitScreen<'_>> {
+        let [one, other] = &self.controllers;
         let screens = [
             self.left.cockpit_screen(),
             self.right.cockpit_screen(),
             self.centre.cockpit_screen(),
+            one.cockpit_screen(),
+            other.cockpit_screen(),
         ];
         screens.into_iter().flatten().collect()
     }
@@ -119,7 +144,7 @@ impl Panel {
     pub fn new() -> Self {
         Self {
             screens: Screens::new(),
-            kept: [None, None, None],
+            kept: [const { None }; 5],
             since: Instant::now(),
         }
     }
@@ -139,15 +164,14 @@ impl AvionicsPanel for Panel {
             return;
         };
         let (device, queue) = (frame.device, frame.queue);
-        let [mut left, mut right, mut centre] = self.kept.each_mut().map(|kept| Glass {
+        let mut glasses = self.kept.each_mut().map(|kept| Glass {
             device,
             queue,
             kept,
         });
         let now = self.since.elapsed();
         let places = frame.cockpit_screens();
-        self.screens
-            .show(set, &places, now, [&mut left, &mut right, &mut centre]);
+        self.screens.show(set, &places, now, glasses.each_mut());
     }
 
     fn quads(&self) -> Vec<OverlayQuad<'_>> {

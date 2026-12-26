@@ -6,7 +6,7 @@ use sim_core::AirframeArticulation;
 
 use super::*;
 use crate::flight::tests::{AIR, LIES, fly as step_at, measured, sim};
-use crate::sensed::{Machinery, Sources, step_in};
+use crate::sensed::{Desk, Machinery, Sources, step_in};
 
 /// Takes `steps` steps of a level flight in which the pressure falls and the fan of the engine speeds up.
 pub(crate) fn fly(set: &mut Set, steps: u32) {
@@ -49,6 +49,10 @@ pub(crate) fn lose_power(set: &mut Set) {
             tanks: [None; 5],
         },
         on_ground: None,
+        desk: Desk {
+            have_power: [false; 2],
+            transponder: None,
+        },
     });
 }
 
@@ -61,7 +65,7 @@ fn events(set: &Set) -> u64 {
 
 #[test]
 fn a_set_goes_by_the_clock_of_the_simulator() {
-    let mut set = Set::switched_on(&[], [None; 3]);
+    let mut set = Set::switched_on(&[], [None; 5]);
     for millis in [3_600_000, 3_600_020] {
         step_at(&mut set, millis, Some(LIES), Some(AIR));
         assert_eq!(set.now, Time::from_micros(millis * 1_000));
@@ -72,7 +76,7 @@ fn a_set_goes_by_the_clock_of_the_simulator() {
 
 #[test]
 fn a_copy_goes_on_exactly_as_the_set_does() {
-    let mut set = Set::switched_on(&[], [None; 3]);
+    let mut set = Set::switched_on(&[], [None; 5]);
     fly(&mut set, 3);
     let mut copy = set.clone();
     fly(&mut set, 2);
@@ -84,7 +88,7 @@ fn a_copy_goes_on_exactly_as_the_set_does() {
 
 #[test]
 fn a_flight_that_is_taken_back_is_heard_of_once() {
-    let mut set = Set::switched_on(&[], [None; 3]);
+    let mut set = Set::switched_on(&[], [None; 5]);
     fly(&mut set, 3);
     let kept = set.clone();
     fly(&mut set, 1);
