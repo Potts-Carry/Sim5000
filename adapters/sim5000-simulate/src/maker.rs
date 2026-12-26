@@ -20,13 +20,15 @@ pub struct Supply {
 
 /// Installs this deck.
 ///
-/// The supply is a setting because its name and its voltage belong to the aircraft. The one that the
+/// The supplies are settings because their names and their voltages belong to the aircraft. The one that the
 /// simulator has now tells no signals, so nothing is set by default.
 #[derive(Debug, Clone, Default)]
 pub struct Maker {
     /// The supply of the left flight display, if it is known. Without it the display has power for as long
     /// as the set is switched on.
     pub left_supply: Option<Supply>,
+    /// The supply of the right flight display, in the same way.
+    pub right_supply: Option<Supply>,
 }
 
 impl AvionicsMaker for Maker {
@@ -35,7 +37,8 @@ impl AvionicsMaker for Maker {
     }
 
     fn switch_on(&self, _tail: &Tail<'_>, power: PowerOn) -> Box<dyn InstalledAvionics> {
-        Box::new(Set::switched_on(&power.signals, self.left_supply.as_ref()))
+        let supplies = [self.left_supply.as_ref(), self.right_supply.as_ref()];
+        Box::new(Set::switched_on(&power.signals, supplies))
     }
 }
 

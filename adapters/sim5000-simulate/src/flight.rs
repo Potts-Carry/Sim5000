@@ -14,7 +14,7 @@ use avionics_simulate::Ranges;
 use sim5000_avionics::flight::{Flight, Setting};
 use sim5000_avionics::reading::Reading;
 
-use crate::sensed::Sensed;
+use crate::sensed::Sources;
 
 /// What the units of this deck can measure. It shows neither the load factor nor the height above
 /// the sea yet.
@@ -43,26 +43,26 @@ const fn range<Q: Quantity>(one: f64, other: f64) -> Range<Q> {
     }
 }
 
-/// What the displays are told of `sensed`. What it does not speak of has no data, and a message that is too
-/// old has none either.
+/// What a display is told at `now` of the `sources` of its side. What they do not speak of has no data, and a
+/// message that is too old has none either.
 ///
 /// The crew cannot set the altimeter yet, so it stands at standard pressure, and the display says so. The
 /// receiver measures the track from true north, and the display wants it from magnetic north.
-pub(crate) fn flight(sensed: &Sensed) -> Flight {
+pub(crate) fn flight(now: Time, sources: &Sources) -> Flight {
     let mut flight = Flight {
         setting: Some(Setting::Standard),
         ..Flight::UNKNOWN
     };
-    if let Some(attitude) = sensed.attitude.map(|message| message.read_at(sensed.now)) {
+    if let Some(attitude) = sources.attitude.map(|message| message.read_at(now)) {
         flight.pitch_deg = shown(attitude.pitch);
         flight.bank_deg = shown(attitude.bank);
         flight.side_force_g = shown(attitude.side_force);
         flight.turn_rate_deg_s = shown(attitude.turn);
     }
-    if let Some(heading) = sensed.heading.map(|message| message.read_at(sensed.now)) {
+    if let Some(heading) = sources.heading.map(|message| message.read_at(now)) {
         flight.heading_deg = shown(heading.magnetic);
     }
-    if let Some(air) = sensed.air.map(|message| message.read_at(sensed.now)) {
+    if let Some(air) = sources.air.map(|message| message.read_at(now)) {
         flight.airspeed_kt = shown(air.airspeed);
         flight.mach = shown(air.mach);
         flight.altitude_ft = shown(air.pressure_altitude);
@@ -74,19 +74,17 @@ pub(crate) fn flight(sensed: &Sensed) -> Flight {
             above_standard,
         );
     }
-    if let Some(track) = sensed.track.map(|message| message.read_at(sensed.now)) {
+    if let Some(track) = sources.track.map(|message| message.read_at(now)) {
         flight.ground_speed_kt = shown(track.ground_speed);
-        let variation = sensed
-            .variation
-            .map(|message| message.read_at(sensed.now).east);
+        let variation = sources.variation.map(|message| message.read_at(now).east);
         flight.track_deg = of_both(
             track.true_track,
             variation.unwrap_or_default(),
             from_magnetic,
         );
     }
-    if let Some(utc) = sensed.utc {
-        flight.utc_s = time_of_day(&utc, sensed.now);
+    if let Some(utc) = sources.utc {
+        flight.utc_s = time_of_day(&utc, now);
     }
     flight
 }

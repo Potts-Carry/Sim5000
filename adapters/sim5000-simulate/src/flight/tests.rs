@@ -14,7 +14,7 @@ use sim5000_avionics::screens::Display;
 
 use super::*;
 use crate::Set;
-use crate::sensed::step_with;
+use crate::sensed::{Measured, step_with};
 
 /// Level flight to magnetic north, as the sensors of the simulator measure it.
 pub(crate) const LIES: Attitude = Attitude {
@@ -35,12 +35,19 @@ pub(crate) fn sim(millis: u64) -> SimInstant {
     SimInstant::from_ticks_u128(u128::from(TICKS_PER_SECOND) / 1_000 * u128::from(millis))
 }
 
-/// Steps `set` at `millis` with two units that measure then, if they give anything.
-pub(crate) fn fly(set: &mut Set, millis: u64, lies: Option<Attitude>, air: Option<AirData>) {
+/// What the units of a side measure at `millis`, if they give anything.
+pub(crate) fn measured(millis: u64, lies: Option<Attitude>, air: Option<AirData>) -> Measured {
     let now = sim(millis);
-    let lies = lies.map(|value| StampedReading::new(value, now, SourceValidity::Valid));
-    let air = air.map(|value| StampedReading::new(value, now, SourceValidity::Valid));
-    step_with(set, now, lies, air, None);
+    Measured {
+        attitude: lies.map(|value| StampedReading::new(value, now, SourceValidity::Valid)),
+        air: air.map(|value| StampedReading::new(value, now, SourceValidity::Valid)),
+        fix: None,
+    }
+}
+
+/// Steps `set` at `millis` with units that measure the same on both sides.
+pub(crate) fn fly(set: &mut Set, millis: u64, lies: Option<Attitude>, air: Option<AirData>) {
+    step_with(set, sim(millis), [measured(millis, lies, air); 2], &[]);
 }
 
 fn shows(set: &Set) -> Flight {
@@ -49,7 +56,7 @@ fn shows(set: &Set) -> Flight {
 
 /// What the display knows after its first step.
 fn first(lies: Attitude, air: AirData) -> Flight {
-    let mut set = Set::switched_on(&[], None);
+    let mut set = Set::switched_on(&[], [None; 2]);
     fly(&mut set, 20, Some(lies), Some(air));
     shows(&set)
 }
@@ -108,7 +115,7 @@ fn the_speeds_come_from_the_pressures() {
 
 #[test]
 fn a_steady_climb_is_shown_as_one() {
-    let mut set = Set::switched_on(&[], None);
+    let mut set = Set::switched_on(&[], [None; 2]);
     for step in 1..=1_500_u32 {
         // 1,200 feet a minute.
         let altitude = Feet(5_000.0 + 0.4 * f64::from(step));
@@ -128,7 +135,7 @@ fn a_steady_climb_is_shown_as_one() {
 
 #[test]
 fn power_on_in_a_descent_shows_no_rate_and_then_a_right_one() {
-    let mut set = Set::switched_on(&[], None);
+    let mut set = Set::switched_on(&[], [None; 2]);
     for millis in (20..=10_000_u32).step_by(20) {
         // 258 feet a minute down.
         let altitude = Feet(5_000.0 - 258.0 / 60_000.0 * f64::from(millis));
@@ -150,7 +157,7 @@ fn power_on_in_a_descent_shows_no_rate_and_then_a_right_one() {
 
 #[test]
 fn a_unit_that_falls_silent_has_no_data_and_then_has_failed() {
-    let mut set = Set::switched_on(&[], None);
+    let mut set = Set::switched_on(&[], [None; 2]);
     fly(&mut set, 20, Some(LIES), Some(AIR));
     let mut after = |millis| {
         fly(&mut set, millis, None, None);
@@ -165,7 +172,7 @@ fn a_unit_that_falls_silent_has_no_data_and_then_has_failed() {
 
 /// A fix at 500 ms, `utc_s` after midnight, of a flight at 100 m/s to the north-east on the east coast of
 /// America.
-fn fix(utc_s: f64) -> SatelliteFix {
+pub(crate) fn fix(utc_s: f64) -> SatelliteFix {
     let bounds = Bounds {
         horizontal_m: 3.0,
         vertical_m: 5.0,
@@ -185,13 +192,17 @@ fn fix(utc_s: f64) -> SatelliteFix {
 
 /// What the display knows at `millis` when the receiver has had `fix`.
 fn with_fix(set: &mut Set, millis: u64, fix: SatelliteFix) -> Flight {
-    step_with(set, sim(millis), None, None, Some(fix));
+    let side = Measured {
+        fix: Some(fix),
+        ..Measured::default()
+    };
+    step_with(set, sim(millis), [side; 2], &[]);
     shows(set)
 }
 
 #[test]
 fn a_receiver_gives_the_speed_over_the_ground_and_the_time() {
-    let mut set = Set::switched_on(&[], None);
+    let mut set = Set::switched_on(&[], [None; 2]);
     let seen = with_fix(&mut set, 500, fix(51_711.0));
     near(seen.ground_speed_kt, 194.38, 0.01);
     near(seen.utc_s, 51_711.0, 1e-3);
@@ -201,7 +212,7 @@ fn a_receiver_gives_the_speed_over_the_ground_and_the_time() {
         51_712.2,
         1e-3,
     );
-    let mut set = Set::switched_on(&[], None);
+    let mut set = Set::switched_on(&[], [None; 2]);
     near(with_fix(&mut set, 1_500, fix(86_399.5)).utc_s, 0.5, 1e-3);
     // The last fix is too old in the end.
     let late = with_fix(&mut set, 3_000, fix(86_399.5));
@@ -213,7 +224,7 @@ fn a_receiver_gives_the_speed_over_the_ground_and_the_time() {
 #[test]
 fn the_track_is_shown_from_magnetic_north() {
     let track = |latitude_deg, north, east| {
-        let mut set = Set::switched_on(&[], None);
+        let mut set = Set::switched_on(&[], [None; 2]);
         let mut fix = fix(0.0);
         fix.position = Geodetic::from_degrees(latitude_deg, -75.5, 1_000.0);
         fix.velocity_ned_m_s = DVec3::new(north, east, 0.0);

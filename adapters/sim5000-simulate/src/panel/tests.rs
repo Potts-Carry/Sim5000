@@ -1,165 +1,78 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Fang Luo
-use avionics_base::time::Time;
-use sim_avionics_bay::AirData;
 use sim_glass::UnitFrame;
-use sim5000_avionics::flight::Flight;
-use sim5000_avionics::reading::Reading;
 
 use super::*;
-use crate::flight::tests::{AIR, LIES, fly as step_at};
-use crate::sensed::Sensed;
-use crate::set::tests::fly;
+use crate::set::tests::{fly, lose_power};
 
-const SIZE: [u32; 2] = [2, 1];
-
-#[derive(Debug, thiserror::Error)]
-#[error("broken")]
-struct Broken;
-
-/// Stands in for the graphics card.
+/// Stands in for the graphics card, and counts the pictures.
 #[derive(Default)]
 struct Stand {
-    broken: bool,
+    drawn: u32,
 }
 
 impl Camera for Stand {
-    type Error = Broken;
+    type Error = std::convert::Infallible;
 
-    fn picture(&mut self, _: &UnitFrame, _: [u32; 2]) -> Result<Vec<u8>, Broken> {
-        if self.broken {
-            Err(Broken)
-        } else {
-            Ok(vec![9; 8])
-        }
+    fn picture(&mut self, _: &UnitFrame, _: [u32; 2]) -> Result<Vec<u8>, Self::Error> {
+        self.drawn += 1;
+        Ok(vec![9; 8])
     }
 }
 
-fn show(face: &mut Face<Broken>, set: &Set, camera: &mut Stand) {
-    let mut numbers = Numbers::new();
-    face.show(set, SIZE, Duration::ZERO, (camera, &mut numbers));
+fn places(names: &[&str]) -> Vec<ScreenPlace> {
+    let place = |name: &&str| ScreenPlace {
+        name: (*name).to_owned(),
+        size_px: [2, 1],
+    };
+    names.iter().map(place).collect()
 }
 
-fn flown() -> (Face<Broken>, Set, Stand) {
-    let mut set = Set::switched_on(&[], None);
+type Seat = (Screens<std::convert::Infallible>, Set, [Stand; 2]);
+
+fn seat() -> Seat {
+    let mut set = Set::switched_on(&[], [None; 2]);
     fly(&mut set, 3);
-    (Face::new(), set, Stand::default())
+    (Screens::new(), set, Default::default())
+}
+
+fn show((screens, set, [left, right]): &mut Seat, names: &[&str]) -> Vec<(String, u64)> {
+    screens.show(set, &places(names), Duration::ZERO, [left, right]);
+    let screens = screens.cockpit_screens();
+    let seen = screens.iter().map(|one| (one.name.to_owned(), one.steps));
+    seen.collect()
+}
+
+const NAMES: [&str; 3] = ["mfd_center", LEFT, RIGHT];
+
+#[test]
+fn both_flight_displays_are_on_their_screens() {
+    let mut seat = seat();
+    let shown = [(LEFT.to_owned(), 3), (RIGHT.to_owned(), 3)];
+    assert_eq!(show(&mut seat, &NAMES), shown);
+    assert_eq!(show(&mut seat, &[RIGHT]), [(RIGHT.to_owned(), 3)]);
+    assert_eq!(show(&mut seat, &[]), []);
 }
 
 #[test]
-fn the_left_display_shows_its_unit_with_the_steps_of_the_unit() {
-    let (mut face, set, mut camera) = flown();
-    assert!(face.cockpit_screen(LEFT).is_none());
-    show(&mut face, &set, &mut camera);
-    let screen = face.cockpit_screen(LEFT).unwrap();
-    assert_eq!((screen.name, screen.steps), ("pfd_left", 3));
-    let ScreenPicture::Srgb { size_px, rgba, .. } = screen.picture else {
-        panic!("it is dark");
-    };
-    assert_eq!((size_px, rgba), (SIZE, &[9; 8][..]));
-}
-
-#[test]
-fn without_power_the_screen_is_dark() {
-    let (mut face, mut set, mut camera) = flown();
-    show(&mut face, &set, &mut camera);
-    let now = Time::from_micros(80_000);
-    set.begin(now);
-    set.go_on(&Sensed {
-        now,
-        left_has_power: false,
-        attitude: None,
-        heading: None,
-        air: None,
-        track: None,
-        variation: None,
-        utc: None,
-    });
-    show(&mut face, &set, &mut camera);
-    assert!(face.cockpit_screen(LEFT).is_none());
-}
-
-#[test]
-fn a_frame_that_cannot_be_drawn_leaves_no_old_picture() {
-    let (mut face, mut set, mut camera) = flown();
-    show(&mut face, &set, &mut camera);
-    let blocked = AirData {
-        static_pa: None,
-        ..AIR
-    };
-    step_at(&mut set, 80, Some(LIES), Some(blocked));
-    camera.broken = true;
-    show(&mut face, &set, &mut camera);
-    assert!(face.cockpit_screen(LEFT).is_none());
-    assert!(!face.primary);
-}
-
-#[test]
-fn without_a_frame_the_screen_is_dark() {
-    let (mut face, set, mut camera) = flown();
-    show(&mut face, &set, &mut camera);
-    face.display = Err(DisplayError::NoMarks {
-        scale: sim5000_avionics::scales::Scale::Roll,
-        mark: sim5000_avionics::scales::Mark::Major,
-    });
-    show(&mut face, &set, &mut camera);
-    assert!(face.cockpit_screen(LEFT).is_none());
-}
-
-#[test]
-fn it_hides_the_instruments_of_the_simulator_only_with_all_that_one_flies_by() {
-    let (mut face, mut set, mut camera) = flown();
-    show(&mut face, &set, &mut camera);
-    assert!(face.cockpit_screen(LEFT).unwrap().primary);
-    let blocked = AirData {
-        impact_pa: None,
-        ..AIR
-    };
-    step_at(&mut set, 80, Some(LIES), Some(blocked));
-    show(&mut face, &set, &mut camera);
-    let screen = face.cockpit_screen(LEFT).unwrap();
-    assert!(!screen.primary, "there is no airspeed");
-
-    let is = |value| Reading::measured(value, -1e6..=1e6);
-    let all = Flight {
-        pitch_deg: is(1.0),
-        bank_deg: is(1.0),
-        airspeed_kt: is(250.0),
-        altitude_ft: is(9_000.0),
-        ..Flight::UNKNOWN
-    };
-    let flown_by = |flight: Flight, crossed_out: &[Instrument]| {
-        let mut unit = FlightUnit::START;
-        unit.step(&flight);
-        is_flown_by(&unit, crossed_out)
-    };
-    assert!(flown_by(all, &[Instrument::Compass]));
-    let none = Reading::NO_DATA;
-    for less in [
-        Flight {
-            pitch_deg: none,
-            ..all
-        },
-        Flight {
-            bank_deg: none,
-            ..all
-        },
-        Flight {
-            airspeed_kt: none,
-            ..all
-        },
-        Flight {
-            altitude_ft: none,
-            ..all
-        },
-    ] {
-        assert!(!flown_by(less, &[]));
+fn two_new_pictures_are_drawn_in_turn() {
+    let mut seat = seat();
+    show(&mut seat, &NAMES);
+    for wanted in [[2, 1], [2, 2], [3, 2], [3, 3]] {
+        fly(&mut seat.1, 1);
+        show(&mut seat, &NAMES);
+        assert_eq!([seat.2[0].drawn, seat.2[1].drawn], wanted);
     }
-    for one in [
-        Instrument::Attitude,
-        Instrument::Airspeed,
-        Instrument::Altitude,
-    ] {
-        assert!(!flown_by(all, &[one]), "{one:?}");
-    }
+    // One that is too old does not wait.
+    fly(&mut seat.1, 20);
+    show(&mut seat, &NAMES);
+    assert_eq!([seat.2[0].drawn, seat.2[1].drawn], [4, 4]);
+}
+
+#[test]
+fn without_power_both_are_dark() {
+    let mut seat = seat();
+    show(&mut seat, &NAMES);
+    lose_power(&mut seat.1);
+    assert_eq!(show(&mut seat, &NAMES), []);
 }

@@ -23,7 +23,7 @@ records the coverage of the pure logic.
 - `crates/`: the product. `sim5000-avionics` is its logic, `sim5000` draws its screens as scenes.
   `scripts/layers.tsv` says which crate may stand on which.
 - `adapters/`: what joins the deck to a host. `sim5000-simulate` puts it into the cockpit that the simulator
-  draws, so far with the left flight display.
+  draws, so far with the two flight displays.
 - `requirements/`: one row for each behaviour, with the place in the original that asks for it. A test names
   the rows it proves: `/// [3: SYS-001]`.
 - `tools/`: what only the checks use.
