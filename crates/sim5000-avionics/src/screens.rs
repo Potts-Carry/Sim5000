@@ -3,8 +3,7 @@
 //! The three display units, and what each shows in each of its modes.
 //!
 //! It says what may stand on a screen, not who chooses it: which controller has a pane and what is
-//! in it comes from the shared core. The touchscreen controllers are not here, since the original
-//! does not say how many pixels they have.
+//! in it comes from the shared core. The touchscreen controllers are in [`crate::controller`].
 
 /// Pixels of a display unit from left to right.
 pub const WIDTH: u32 = 1920;

@@ -12,6 +12,7 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+avionics-base = { workspace = true }
 sim-glass = { workspace = true }
 sim5000-avionics = { path = "../sim5000-avionics" }
 thiserror = { workspace = true }

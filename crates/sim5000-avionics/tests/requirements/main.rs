@@ -4,6 +4,8 @@
 //! tables of this deck against the rows.
 
 #[cfg(test)]
+mod controller;
+#[cfg(test)]
 mod groups;
 #[cfg(test)]
 mod options;
