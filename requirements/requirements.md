@@ -11,7 +11,7 @@ One row is one behaviour that can be tested. The program `rows` reads this file,
 
 ## What is here
 
-The rows are written part by part. Here are the displays, the controllers, their controls, the softkeys with all their levels, the first screens and the panes: of chapter 1 of 02537-03a the two headings about the system and its controls, and of the third power-on with the alignment, the normal operation, the reversion, the failure of a touchscreen controller and the annunciations. Of chapter 2 they are the flight instruments: attitude, airspeed with the speed bugs, altitude with its alerts, the altimeter setting, vertical speed, compass, turn rate, course deviation, bearing pointers, wind, temperature and minimums, and what stands in place of a value that is missing.
+The rows are written part by part. Here are the displays, the controllers, their controls, the softkeys with all their levels, the first screens and the panes: of chapter 1 of 02537-03a the two headings about the system and its controls, and of the third power-on with the alignment, the normal operation, the reversion, the failure of a touchscreen controller and the annunciations. Of chapter 2 they are the flight instruments: attitude, airspeed with the speed bugs, altitude with its alerts, the altimeter setting, vertical speed, compass, turn rate, course deviation, bearing pointers, wind, temperature and minimums, the units of the other side, and what stands in place of a value that is missing.
 
 The two tables of softkeys say which level a softkey stands on, and in which order, but not at which place below the screen. Pictures show places: of the two top levels, and figure 6-111 of one lower level, where the softkeys follow each other from the first place on and `Back` comes after them (SYS-305). The rows of the other levels give the order alone.
 
@@ -31,7 +31,7 @@ Not yet here from chapter 2:
 - vertical deviation, glideslope, glidepath and the marks for vertical navigation
 - angle of attack, pitch limit, flight path marker, headings on the horizon and synthetic vision
 - the altimeter setting for zero at the airport (QFE), the target for the engines on `Speed Bugs`, how the timer is worked, and the time of day in another form than `UTC`
-- marker beacons, the warning for a low altitude, differences between two sensors (black on amber), the plate `VDI`, how these plates and those of PFD-140 flash when they are new, reversion of sensors, dead reckoning, and what an unusual attitude takes away and adds: the red chevrons, and the band of sky or ground at the edge of the screen, whose height no figure shows
+- marker beacons, the warning for a low altitude, differences between two sensors (black on amber), the plate `VDI`, how these plates and those of PFD-140 flash when they are new, dead reckoning, and what an unusual attitude takes away and adds: the red chevrons, and the band of sky or ground at the edge of the screen, whose height no figure shows
 - when the deviation scale of the flight plan changes between phases of flight and on an approach, and when the source changes by itself
 
 The boxes in the pictures of the flight display that belong to radios, autopilot and flight plan come with those chapters. The pictures of chapter 2 show Full Mode. Split Mode is in figures 1-16 and 6-109, and no text says where its instruments are: PFD-132 to PFD-135 are measured there.
@@ -568,6 +568,16 @@ Where the original is not at one with itself, or leaves something open:
 | PFD-079 | 02537-03a#s2-1-turn-rate-indicator, 02537-03a#fig-2-30 | Turn rate: above the compass are ticks for half the standard rate (9°) and for the standard rate (18°), left and right of the lubber line. | std | derived | high |
 | PFD-080 | 02537-03a#s2-1-turn-rate-indicator, 02537-03a#fig-2-30 | A magenta arc from the lubber line shows the turn rate. It ends at the heading that is expected in six seconds. | std | sourced | high |
 | PFD-081 | 02537-03a#s2-1-turn-rate-indicator, 02537-03a#fig-2-30 | At more than 4° a second the arc of the turn rate ends in an arrowhead, and its end is no heading any more. | std | sourced | high |
+
+### Units of the other side
+
+| id | source | requirement | gear | basis | level |
+|---|---|---|---|---|---|
+| PFD-156 | 02537-03a#s2-5-reversionary-sensor-annunciations, 02537-03a#tab-2-7 | A flight display takes attitude and heading, the air data and the values of the satellites from the units of its own side. The crew can have it take the first two from the other side. | std | sourced | high |
+| PFD-157 | 02537-03a#tab-2-7, 02537-03a#fig-2-63 | While both displays take one unit, both name it: 'BOTH ON' with 'AHRS', 'ADC' or 'GPS' and its number, 1 for the left side and 2 for the right one ('BOTH ON ADC2'). | std | sourced | high |
+| PFD-158 | 02537-03a#tab-2-7 | A display that alone takes a unit of the other side names it after 'USING' ('USING ADC2'). | std | sourced | medium |
+| PFD-159 | 02537-03a#s1-3-gps-receiver-operation | Both displays take the receiver that gives the better solution, without the crew. When only one gives any, that is the one. | std | sourced | high |
+| PFD-160 | 02537-03a#fig-2-63 | These words are amber, at the upper left of the scale of the bank, one line for each unit: attitude and heading first, the air data below. | std | derived | medium |
 
 ### Missing values of the flight instruments
 

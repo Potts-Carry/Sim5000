@@ -44,7 +44,7 @@ pub(crate) const fn range<Q: Quantity>(one: f64, other: f64) -> Range<Q> {
     }
 }
 
-/// What a display is told at `now` of the `sources` of its `side` and of what the `crew` has selected. What
+/// What a display is told at `now` of the `sources` that the one of this `side` takes and of what the `crew` has selected. What
 /// the sources do not speak of has no data, and a message that is too old has none either.
 ///
 /// The receiver measures the track from true north, and the display wants it from magnetic north.
