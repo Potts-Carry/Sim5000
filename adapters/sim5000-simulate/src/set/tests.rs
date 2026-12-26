@@ -5,6 +5,7 @@ use sim_avionics_bay::AirData;
 
 use super::*;
 use crate::flight::tests::{AIR, LIES, fly as step_at};
+use crate::sensed::Sources;
 
 /// Takes `steps` steps of a level flight in which the pressure falls.
 pub(crate) fn fly(set: &mut Set, steps: u32) {
@@ -19,6 +20,26 @@ pub(crate) fn fly(set: &mut Set, steps: u32) {
     }
 }
 
+/// A step at which both displays are without power.
+pub(crate) fn lose_power(set: &mut Set) {
+    let dead = Sources {
+        has_power: false,
+        attitude: None,
+        heading: None,
+        air: None,
+        track: None,
+        variation: None,
+        utc: None,
+    };
+    let now = set.now.after(STEP);
+    set.begin(now);
+    set.go_on(&Sensed {
+        now,
+        left: dead,
+        right: dead,
+    });
+}
+
 fn events(set: &Set) -> u64 {
     let events = set.shared.events.take();
     let last = events.last().get();
@@ -28,7 +49,7 @@ fn events(set: &Set) -> u64 {
 
 #[test]
 fn a_set_goes_by_the_clock_of_the_simulator() {
-    let mut set = Set::switched_on(&[], None);
+    let mut set = Set::switched_on(&[], [None; 2]);
     for millis in [3_600_000, 3_600_020] {
         step_at(&mut set, millis, Some(LIES), Some(AIR));
         assert_eq!(set.now, Time::from_micros(millis * 1_000));
@@ -39,7 +60,7 @@ fn a_set_goes_by_the_clock_of_the_simulator() {
 
 #[test]
 fn a_copy_goes_on_exactly_as_the_set_does() {
-    let mut set = Set::switched_on(&[], None);
+    let mut set = Set::switched_on(&[], [None; 2]);
     fly(&mut set, 3);
     let mut copy = set.clone();
     fly(&mut set, 2);
@@ -51,7 +72,7 @@ fn a_copy_goes_on_exactly_as_the_set_does() {
 
 #[test]
 fn a_flight_that_is_taken_back_is_heard_of_once() {
-    let mut set = Set::switched_on(&[], None);
+    let mut set = Set::switched_on(&[], [None; 2]);
     fly(&mut set, 3);
     let kept = set.clone();
     fly(&mut set, 1);

@@ -34,12 +34,12 @@ struct Shared {
 }
 
 impl Set {
-    /// A set that has just got its power, in an aircraft that tells the signals `told` and has `left_supply`
-    /// for the left flight display.
-    pub(crate) fn switched_on(told: &[Signal], left_supply: Option<&Supply>) -> Self {
+    /// A set that has just got its power, in an aircraft that tells the signals `told` and has `supplies`
+    /// for the left and the right flight display.
+    pub(crate) fn switched_on(told: &[Signal], supplies: [Option<&Supply>; 2]) -> Self {
         Self {
             deck: Deck::default(),
-            sensors: Sensors::among(told, left_supply),
+            sensors: Sensors::among(told, supplies),
             now: Time::START,
             shared: Rc::default(),
         }

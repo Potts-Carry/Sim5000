@@ -3,11 +3,12 @@
 //! What the units of this deck know, step by step.
 
 use avionics_base::step::{Clock, Event, Gate, OtherNumber, StepError};
+use avionics_base::time::Time;
 use sim5000_avionics::screens::Display;
 use sim5000_avionics::unit::FlightUnit;
 
 use crate::flight::flight;
-use crate::sensed::Sensed;
+use crate::sensed::{Sensed, Sources};
 
 /// The units of a set. They change in a step and nowhere else.
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -15,6 +16,7 @@ pub(crate) struct Deck {
     clock: Clock,
     gate: Gate,
     left: Place,
+    right: Place,
 }
 
 /// Where a display unit is built in.
@@ -36,20 +38,28 @@ pub(crate) struct Running<'a> {
     pub(crate) steps: u64,
 }
 
+impl Place {
+    /// Takes a step at `now` with what the units of its side say.
+    ///
+    /// A unit without power forgets everything, and begins anew when the power is back.
+    fn go_on(&mut self, now: Time, sources: &Sources) {
+        if sources.has_power {
+            let unit = self.unit.get_or_insert(FlightUnit::START);
+            unit.step(&flight(now, sources));
+            self.steps = self.steps.wrapping_add(1);
+        } else {
+            self.unit = None;
+        }
+    }
+}
+
 impl Deck {
     /// Goes on by one step to what is `sensed`. One that does not follow the last is refused, and all stays
     /// as it was.
-    ///
-    /// A unit without power forgets everything, and begins anew when the power is back.
     pub(crate) fn go_on(&mut self, sensed: &Sensed) -> Result<(), StepError> {
         self.clock.tick(sensed.now)?;
-        if sensed.left_has_power {
-            let unit = self.left.unit.get_or_insert(FlightUnit::START);
-            unit.step(&flight(sensed));
-            self.left.steps = self.left.steps.wrapping_add(1);
-        } else {
-            self.left.unit = None;
-        }
+        self.left.go_on(sensed.now, &sensed.left);
+        self.right.go_on(sensed.now, &sensed.right);
         Ok(())
     }
 
@@ -62,7 +72,8 @@ impl Deck {
     pub(crate) fn unit(&self, which: Display) -> Option<Running<'_>> {
         let place = match which {
             Display::LeftFlight => &self.left,
-            Display::MultiFunction | Display::RightFlight => return None,
+            Display::RightFlight => &self.right,
+            Display::MultiFunction => return None,
         };
         let steps = place.steps;
         place.unit.as_ref().map(|unit| Running { unit, steps })

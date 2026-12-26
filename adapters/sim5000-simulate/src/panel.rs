@@ -2,146 +2,96 @@
 // Copyright (C) 2026 Fang Luo
 //! The screens of the drawn cockpit.
 
+mod face;
+
 use std::any::Any;
+use std::error::Error;
 use std::time::{Duration, Instant};
 
 use sim_avionics_bay::InstalledAvionics;
-use sim_avionics_panel::{AvionicsPanel, CockpitScreen, Finger, PanelFrame, ScreenPicture, Unit};
-use sim_glass_screen::{Camera, Numbers, Screen, Shown, Went};
+use sim_avionics_panel::{
+    AvionicsPanel, CockpitScreen, Finger, PanelFrame, ScreenPlace, Unit as Aboard,
+};
+use sim_glass_screen::Camera;
 use sim_render::OverlayQuad;
-use sim5000::{DisplayError, FlightDisplay, Instrument};
 use sim5000_avionics::screens::Display;
-use sim5000_avionics::unit::FlightUnit;
-use tracing::warn;
 
 use crate::Set;
 use crate::glass::{Glass, GlassPictureError, Kept};
+use face::{Due, Face};
 
 /// What the model of the cockpit calls the left flight display.
 const LEFT: &str = "pfd_left";
+/// And the right one.
+const RIGHT: &str = "pfd_right";
 
 /// Draws a [`Set`] on the screens of the cockpit. It keeps nothing of the flight.
 pub struct Panel {
-    left: Face<GlassPictureError>,
-    numbers: Numbers,
-    kept: Option<Kept>,
+    screens: Screens<GlassPictureError>,
+    /// One for each display, in the order of the screens: a camera keeps what it drew of a frame for the
+    /// next one.
+    kept: [Option<Kept>; 2],
     /// A clock that goes on while the flight stands still.
     since: Instant,
 }
 
-/// A flight display and the screen it is on.
-struct Face<E: std::error::Error + 'static> {
-    display: Result<FlightDisplay, DisplayError>,
-    screen: Screen<E>,
-    /// Whether the picture has all that one flies by. Nobody asks of a dark screen.
-    primary: bool,
-    /// The last trouble that was logged, until there is none.
-    told: Option<String>,
+/// The two flight displays, which draw with cameras that fail with `E`.
+struct Screens<E: Error + 'static> {
+    left: Face<E>,
+    right: Face<E>,
+    /// Whether the right one is drawn next when both could wait.
+    right_is_next: bool,
 }
 
-impl<E: std::error::Error + 'static> Face<E> {
+impl<E: Error + 'static> Screens<E> {
     fn new() -> Self {
         Self {
-            display: FlightDisplay::new(),
-            screen: Screen::new(),
-            primary: false,
-            told: None,
+            left: Face::new(LEFT),
+            right: Face::new(RIGHT),
+            right_is_next: false,
         }
     }
 
     fn go_dark(&mut self) {
-        self.primary = false;
-        self.screen.go_dark();
+        self.left.go_dark();
+        self.right.go_dark();
     }
 
-    /// Shows the unit of `set` on a screen of `size` pixels at `now`, or nothing when it has no power, when
-    /// its frame cannot be made and when that cannot be drawn.
+    /// Shows what `set` has on the screens among `places`, at `now`. A display without a screen is dark.
+    ///
+    /// The simulator waits for every picture, and takes one new picture in each of its frames. So when both
+    /// displays have a new one and an old one that can stand, they are drawn in turn, one in each frame.
     fn show<C: Camera<Error = E>>(
         &mut self,
         set: &Set,
-        size: [u32; 2],
+        places: &[ScreenPlace],
         now: Duration,
-        tools: (&mut C, &mut Numbers),
+        [for_left, for_right]: [&mut C; 2],
     ) {
-        let Some(running) = set.unit(Display::LeftFlight) else {
-            self.go_dark();
-            return;
+        let size = |name| {
+            let place = places.iter().find(|place| place.name == name);
+            place.map(|place| place.size_px)
         };
-        let display = self.display.as_mut().map_err(|why| *why);
-        let picture = match display.and_then(|display| display.picture(running.unit)) {
-            Ok(picture) => picture,
-            Err(why) => {
-                self.go_dark();
-                self.tell(Some(format!(
-                    "there is no frame of the flight display: {why}"
-                )));
-                return;
-            }
-        };
-        let crossed_out: Vec<Instrument> = picture.failed.iter().map(|(one, _)| *one).collect();
-        let trouble = !picture.failed.is_empty();
-        self.tell(trouble.then(|| format!("instruments are crossed out: {:?}", picture.failed)));
-        let went = self
-            .screen
-            .show(&picture.frame, running.steps, size, now, tools);
-        if went == (Went::Failed { news: true })
-            && let Some(why) = self.screen.failure()
-        {
-            let why: &(dyn std::error::Error + 'static) = why;
-            warn!(why, "the left flight display is dark");
+        let left = self
+            .left
+            .look(set.unit(Display::LeftFlight), size(LEFT), now);
+        let right = self
+            .right
+            .look(set.unit(Display::RightFlight), size(RIGHT), now);
+        let one_waits = (left, right) == (Due::Soon, Due::Soon);
+        if !(one_waits && self.right_is_next) {
+            self.left.draw(for_left);
         }
-        self.primary = is_flown_by(running.unit, &crossed_out);
+        if !one_waits || self.right_is_next {
+            self.right.draw(for_right);
+        }
+        self.right_is_next ^= one_waits;
     }
 
-    /// Logs a trouble when it is another one than before.
-    fn tell(&mut self, trouble: Option<String>) {
-        if let Some(trouble) = &trouble
-            && self.told.as_ref() != Some(trouble)
-        {
-            warn!("{trouble}");
-        }
-        self.told = trouble;
+    fn cockpit_screens(&self) -> Vec<CockpitScreen<'_>> {
+        let screens = [self.left.cockpit_screen(), self.right.cockpit_screen()];
+        screens.into_iter().flatten().collect()
     }
-
-    fn cockpit_screen<'a>(&'a self, name: &'a str) -> Option<CockpitScreen<'a>> {
-        match self.screen.shown() {
-            Shown::Dark => None,
-            Shown::Picture {
-                size,
-                rgba,
-                number,
-                steps,
-            } => Some(CockpitScreen {
-                name,
-                primary: self.primary,
-                steps,
-                picture: ScreenPicture::Srgb {
-                    size_px: size,
-                    rgba,
-                    drawing: number,
-                },
-            }),
-        }
-    }
-}
-
-/// Whether a display of `unit` shows the attitude, the speed and the height to fly by. The simulator hides
-/// its own instruments then.
-fn is_flown_by(unit: &FlightUnit, crossed_out: &[Instrument]) -> bool {
-    let flight = unit.flight();
-    let needed = [
-        flight.pitch_deg,
-        flight.bank_deg,
-        flight.airspeed_kt,
-        flight.altitude_ft,
-    ];
-    let instruments = [
-        Instrument::Attitude,
-        Instrument::Airspeed,
-        Instrument::Altitude,
-    ];
-    needed.iter().all(|value| value.valid().is_some())
-        && !instruments.iter().any(|one| crossed_out.contains(one))
 }
 
 impl Default for Panel {
@@ -155,37 +105,36 @@ impl Panel {
     #[must_use]
     pub fn new() -> Self {
         Self {
-            left: Face::new(),
-            numbers: Numbers::new(),
-            kept: None,
+            screens: Screens::new(),
+            kept: [None, None],
             since: Instant::now(),
         }
     }
 }
 
 impl AvionicsPanel for Panel {
-    fn attend(&mut self, unit: Option<Unit<'_>>) {
+    fn attend(&mut self, unit: Option<Aboard<'_>>) {
         if unit.is_none() {
-            self.left.go_dark();
+            self.screens.go_dark();
         }
     }
 
     fn draw(&mut self, avionics: &dyn InstalledAvionics, frame: &PanelFrame<'_>) {
-        let places = frame.cockpit_screens();
-        let place = places.iter().find(|place| place.name == LEFT);
         let set: Option<&Set> = (avionics as &dyn Any).downcast_ref();
-        let (Some(place), Some(set)) = (place, set) else {
-            self.left.go_dark();
+        let Some(set) = set else {
+            self.screens.go_dark();
             return;
         };
-        let mut glass = Glass {
-            device: frame.device,
-            queue: frame.queue,
-            kept: &mut self.kept,
-        };
-        let tools = (&mut glass, &mut self.numbers);
-        self.left
-            .show(set, place.size_px, self.since.elapsed(), tools);
+        let (device, queue) = (frame.device, frame.queue);
+        let [mut left, mut right] = self.kept.each_mut().map(|kept| Glass {
+            device,
+            queue,
+            kept,
+        });
+        let now = self.since.elapsed();
+        let places = frame.cockpit_screens();
+        self.screens
+            .show(set, &places, now, [&mut left, &mut right]);
     }
 
     fn quads(&self) -> Vec<OverlayQuad<'_>> {
@@ -193,7 +142,7 @@ impl AvionicsPanel for Panel {
     }
 
     fn cockpit_screens(&self) -> Vec<CockpitScreen<'_>> {
-        self.left.cockpit_screen(LEFT).into_iter().collect()
+        self.screens.cockpit_screens()
     }
 
     fn touch(&mut self, _avionics: &mut dyn InstalledAvionics, _finger: Finger) -> bool {
