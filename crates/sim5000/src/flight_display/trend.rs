@@ -27,7 +27,7 @@ pub(super) fn climb(rate_fpm: f64) -> Option<f64> {
 /// Draws the line on the tape, with its left edge at `x`, from the pointer to the height `to`. One that
 /// would leave the tape ends there.
 pub(super) fn draw(canvas: &mut Canvas<'_>, tape: Rect, x: f32, to: f32) {
-    let to = to.clamp(tape.y, tape.bottom());
+    let to = to.clamp(tape.y - 5000.0, tape.bottom() + 5000.0);
     let line = Rect::new(x, MIDDLE.min(to), WIDTH, (MIDDLE - to).abs());
     canvas.fill(line, MAGENTA);
     canvas.frame(line, EDGE, WHITE);
