@@ -32,7 +32,7 @@ const SCREEN: Rect = Rect::new(0.0, 0.0, WIDTH as f32, HEIGHT as f32);
 /// In reversion the left part of the screen is not for the instruments. All of them move to the right so far
 /// that the middle of the attitude is where it is in Split Mode: 02537-03a#fig-3-12.
 const LEFT_PART: Rect = Rect::new(0.0, 0.0, (WIDTH * SPLIT_PANE) as f32 / 100.0, SCREEN.h);
-const ASIDE: f32 = LEFT_PART.w + (SCREEN.w - LEFT_PART.w) * SPLIT_MIDDLE as f32 / 100.0 - 960.0;
+const ASIDE: f32 = LEFT_PART.w + (SCREEN.w - LEFT_PART.w) * SPLIT_MIDDLE as f32 / 100.0 - 900.0;
 
 /// How high on the screen the nose points and the pointers of the tapes stand.
 const MIDDLE: f32 = 410.5;
