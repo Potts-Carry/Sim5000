@@ -106,7 +106,13 @@ fn every_label_has_the_same_size() {
 
 #[test]
 fn a_touch_finds_the_button_below_it() {
-    let at = |screen, at| ControllerScreen::button_at(Page::Of(screen), at);
+    let at = |screen, at| {
+        let controller = Controller {
+            page: Page::Of(screen),
+            ..Controller::new(Display::MultiFunction)
+        };
+        ControllerScreen::button_at(&controller, at)
+    };
     for screen in [Screen::Home, Screen::Utilities] {
         for (function, place) in places(screen) {
             let middle = place.centre();
@@ -118,8 +124,10 @@ fn a_touch_finds_the_button_below_it() {
     // Beside the only button of the first row, and where the first screen has one.
     assert_eq!(at(Screen::Utilities, [60.0, 200.0]), None);
     assert_eq!(at(Screen::Timer, [60.0, 200.0]), None);
-    for screen in [Screen::Home, Screen::Timer] {
+    assert_eq!(at(Screen::Home, [35.0, 570.0]), None);
+    for screen in [Screen::Utilities, Screen::Timer] {
         assert_eq!(at(screen, [35.0, 570.0]), Some(Button::Back));
         assert_eq!(at(screen, [120.0, 570.0]), Some(Button::Home));
+        assert_eq!(at(screen, [205.0, 570.0]), None);
     }
 }

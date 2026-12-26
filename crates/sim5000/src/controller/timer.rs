@@ -65,9 +65,7 @@ pub(super) fn draw(canvas: &mut Canvas<'_>, face: TimerFace) {
             };
             let at = pt(middle.x, place.y + WAY_NAME);
             write(canvas, at, (LETTERS, WHITE), place.w, name);
-            let colour = if counts == face.counts { GREEN } else { OFF };
-            let bar = Rect::new(middle.x - BAR.w / 2.0, place.y + BAR.y, BAR.w, BAR.h);
-            canvas.rounded(bar, 2.0, Some(colour), None);
+            bar(canvas, middle.x, place.y + BAR.y, counts == face.counts);
         } else {
             let name = match (button, face.runs) {
                 (Button::Reset, _) => "Reset",
@@ -77,6 +75,13 @@ pub(super) fn draw(canvas: &mut Canvas<'_>, face: TimerFace) {
             write(canvas, middle, (BESIDE, WHITE), place.w - 10.0, name);
         }
     }
+}
+
+/// The bar of a button that is one of several choices, with its middle and its upper edge here.
+pub(super) fn bar(canvas: &mut Canvas<'_>, middle: f32, top: f32, is_chosen: bool) {
+    let colour = if is_chosen { GREEN } else { OFF };
+    let bar = Rect::new(middle - BAR.w / 2.0, top, BAR.w, BAR.h);
+    canvas.rounded(bar, 2.0, Some(colour), None);
 }
 
 /// `seconds` in hours, minutes and seconds, each with two figures. From a hundred hours on there are dashes:

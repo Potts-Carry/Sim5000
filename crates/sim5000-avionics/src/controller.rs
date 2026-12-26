@@ -4,6 +4,7 @@
 //!
 //! What stands in the label bar is not here yet.
 
+mod code;
 mod functions;
 mod pages;
 
@@ -15,8 +16,9 @@ use crate::messages::Messages;
 use crate::screens::Display;
 use crate::timer::TimerFace;
 
+pub use code::{CodeEntry, DIGITS};
 pub use functions::Function;
-pub use pages::{Button, Page, ROWS, Screen};
+pub use pages::{Before, Button, Page, ROWS, Screen};
 
 /// Units of a controller's screen from left to right. The original does not say how many pixels it has.
 /// This is the size of 02537-03a#fig-4-20, and the screen in 02537-03a#fig-1-7 has the same shape.
@@ -178,7 +180,7 @@ impl Controller {
     pub fn shows(&self, button: Button) -> bool {
         let has_new = self.messages.list().any(|told| told.is_new);
         let is_dark = button == Button::Message && has_new && !self.message_sign;
-        !is_dark && self.page.shows(button, &self.messages)
+        !is_dark && self.is_there(button)
     }
 }
 
