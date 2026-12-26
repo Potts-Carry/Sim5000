@@ -50,7 +50,7 @@ const fn by(feet: i32) -> Clicks {
 fn next(from: i32, step: i32, minimum: Option<i32>) -> i32 {
     let beyond = from.rem_euclid(FINE_STEP_FT);
     let mut whole = from.saturating_sub(beyond);
-    if step < 0 && beyond > 0 {
+    if step < 0 && beyond > 100 {
         whole = whole.saturating_add(FINE_STEP_FT);
     }
     let to = whole.saturating_add(step);
