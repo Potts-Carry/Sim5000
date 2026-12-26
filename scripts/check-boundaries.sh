@@ -26,8 +26,8 @@ done <<< "$manifests"
 
 while IFS=$'\t' read -r crate layer allowed more; do
     case "$layer:$allowed:$more" in
-        'logic:*:' | 'drawing:*:') fail "$crate is $layer and has to name what it stands on" ;;
-        logic:?*: | drawing:?*: | tool:?*:) ;;
+        'logic:*:' | 'drawing:*:' | 'adapter:*:') fail "$crate is $layer and has to name what it stands on" ;;
+        logic:?*: | drawing:?*: | adapter:?*: | tool:?*:) ;;
         *) fail "scripts/layers.tsv does not say in three columns, with a known layer, what $crate is" ;;
     esac
 done <<< "$table"
@@ -47,15 +47,27 @@ while IFS=$'\t' read -r crate start; do
     fail "$crate is logic and starts in $start"
 done <<< "$starts"
 
+# Our own crates, those of the core and those of the simulator, by where they come from.
+ours() {
+    grep -F -e "($here/" -e '(https://github.com/luofang34/avionics-core?rev=' \
+        -e '(https://github.com/SokolySystems/Simulate?rev=' || true
+}
+adapters="$(awk -F'\t' '$2 == "adapter" { print $1 }' <<< "$table")"
+
 while IFS= read -r crate; do
     line="$(awk -F'\t' -v crate="$crate" '$1 == crate' <<< "$table")"
     if [ -z "$line" ]; then
         fail "$crate is not in scripts/layers.tsv"
         continue
     fi
+    layer="$(cut -f2 <<< "$line")"
     allowed="$(cut -f3 <<< "$line")"
+    tree="$(cargo tree --locked -p "$crate" --all-features -e normal,build --target all --prefix none --format '{p}' | slashes)"
+    for adapter in $adapters; do
+        [ "$crate" != "$adapter" ] && grep -q "^$adapter v" <<< "$tree" && fail "$crate stands on the adapter $adapter"
+    done
     [ "$allowed" = '*' ] && continue
-    tree="$(cargo tree --locked -p "$crate" --all-features -e normal,build --target all --prefix none --format '{p}')"
+    [ "$layer" = adapter ] && tree="$(ours <<< "$tree")"
     below="$(awk -v crate="$crate" 'NF && $1 != crate { print $1 }' <<< "$tree" | sort -u)"
     for name in $below; do
         grep -qxF -- "$name" <<< "$(tr ' ' '\n' <<< "$allowed")" || fail "$crate stands on $name"
@@ -65,6 +77,14 @@ done <<< "$members"
 while IFS=$'\t' read -r crate _; do
     grep -qxF -- "$crate" <<< "$members" || fail "scripts/layers.tsv names $crate, which is no crate here"
 done <<< "$table"
+
+# What the simulator tells holds the truth of the flight as well, so one file takes from it what a sensor
+# would give. Every other file gets that alone.
+stray="$({ git -c core.quotePath=false ls-files -co --exclude-standard -- 'adapters/*.rs' | grep -v '/src/sensed\.rs$' || true; } |
+    while IFS= read -r file; do
+        if [ -e "$file" ]; then grep -nHE '\bReadings\b|sim_avionics_bay::\*' -- "$file" || true; fi
+    done)"
+[ -z "$stray" ] || fail "the readings of the simulator belong in sensed.rs alone: $stray"
 
 [ "$failures" -eq 0 ] || exit 1
 echo "check-boundaries: ok"
