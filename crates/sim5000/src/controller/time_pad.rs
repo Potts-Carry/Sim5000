@@ -25,25 +25,39 @@ const BACK: Rect = Rect::new(364.0, 163.0, 67.0, 65.0);
 const FIRST: Point = Point { x: 148.0, y: 248.0 };
 const APART: [f32; 2] = [90.0, 77.5];
 
-/// The middle of each digit: 1 to 9 in rows of three, and 0 below 8.
-fn digits() -> impl Iterator<Item = (u8, Point)> {
-    (0..=9_u8).map(|digit| {
+/// The middle of each digit: 1, which is the `first`, to 9 in rows of three, and 0 below 8.
+pub(super) fn digits(first: Point) -> impl Iterator<Item = (u8, Point)> {
+    (0..=9_u8).map(move |digit| {
         let place = if digit == 0 {
             10
         } else {
             digit.saturating_sub(1)
         };
         let [across, down] = [place % 3, place / 3].map(f32::from);
-        let middle = pt(FIRST.x + APART[0] * across, FIRST.y + APART[1] * down);
+        let middle = pt(first.x + APART[0] * across, first.y + APART[1] * down);
         (digit, middle)
     })
 }
 
 /// The button at a place in the contents.
 pub(super) fn button_at(at: [f32; 2]) -> Option<Button> {
-    let digit = digits().find(|(_, middle)| is_on(at, *middle));
+    button_of(at, FIRST, BACK)
+}
+
+/// The button at a place on a keypad with this `first` digit and 'BKSP' at `back`.
+pub(super) fn button_of(at: [f32; 2], first: Point, back: Rect) -> Option<Button> {
+    let digit = digits(first).find(|(_, middle)| is_on(at, *middle));
     let digit = digit.map(|(digit, _)| Button::Digit(digit));
-    digit.or_else(|| super::is_in(BACK, at).then_some(Button::Backspace))
+    digit.or_else(|| super::is_in(back, at).then_some(Button::Backspace))
+}
+
+/// Draws the buttons of such a keypad.
+pub(super) fn keys(canvas: &mut Canvas<'_>, controller: &Controller, first: Point, back: Rect) {
+    for (digit, middle) in digits(first) {
+        key(canvas, middle, digit, controller.has(Button::Digit(digit)));
+    }
+    let colour = plate(canvas, back, controller.has(Button::Backspace));
+    backspace(canvas, back, colour, "BKSP");
 }
 
 /// Draws the keypad with what has been entered.
@@ -55,11 +69,7 @@ pub(super) fn draw(canvas: &mut Canvas<'_>, controller: &Controller, entry: Time
     };
     canvas.rounded(FIELD, 3.0, Some(GROUND), None);
     field(canvas, shown, count);
-    for (digit, middle) in digits() {
-        key(canvas, middle, digit, controller.has(Button::Digit(digit)));
-    }
-    let colour = plate(canvas, BACK, controller.has(Button::Backspace));
-    backspace(canvas, BACK, colour, "BKSP");
+    keys(canvas, controller, FIRST, BACK);
 }
 
 /// The time in the field. The digits of the crew are white and the others dark, and the place where the next

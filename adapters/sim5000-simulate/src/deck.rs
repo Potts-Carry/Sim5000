@@ -4,7 +4,7 @@
 
 use avionics_base::step::{Clock, Event, Gate, OtherNumber, StepError};
 use avionics_base::transponder::Squawk;
-use sim5000_avionics::controller::{Button, Controller};
+use sim5000_avionics::controller::{Button, Controller, Works};
 use sim5000_avionics::crew::{Act, Crew, Present, Side};
 use sim5000_avionics::flight::Flight;
 use sim5000_avionics::messages::{Messages, Start};
@@ -240,6 +240,7 @@ impl Deck {
                     messages: self.messages,
                     message_sign,
                     timer: timer.face(),
+                    minimums: self.references.minimums,
                     ..controller(sensed)
                 };
                 asked.extend(controller.step(sensed.now));
@@ -260,7 +261,12 @@ impl Deck {
             Side::Right => (right, of_right, on_right),
         };
         let controller = place.unit.as_mut().filter(|_| has_power)?;
-        controller.touch(button, sensed.now, (&mut self.messages, timer))
+        let works = Works {
+            messages: &mut self.messages,
+            timer,
+            minimums: &mut self.references.minimums,
+        };
+        controller.touch(button, sensed.now, works)
     }
 
     /// Hears of an event. What was measured before it is no longer taken.

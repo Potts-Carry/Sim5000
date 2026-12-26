@@ -9,6 +9,7 @@ mod buttons;
 mod communication;
 mod keypad;
 mod messages;
+mod minimums;
 mod modes;
 mod plate;
 mod tiles;
@@ -19,7 +20,9 @@ use sim_glass::{
     Canvas, CanvasBuffers, FaceId, Faces, Keep, LayerId, Rect, Rgba8, SceneSlot, Sheet, Text,
     Theme, UnitFrame, pt,
 };
-use sim5000_avionics::controller::{Button, Controller, HEIGHT, Page, Screen, WIDTH, Zone};
+use sim5000_avionics::controller::{
+    Button, Controller, HEIGHT, NumberEntry, Page, Screen, WIDTH, Zone,
+};
 
 use crate::DisplayError;
 use crate::colours::WHITE;
@@ -75,6 +78,8 @@ impl ControllerScreen {
                 let place = |button| timer::place(button).map(|place| (button, place));
                 below(Button::TIMER.into_iter().filter_map(place), at)
             }
+            Page::Of(Screen::Minimums) | Page::Minimums { .. } => minimums::button_at(at),
+            Page::Source { .. } => below(minimums::places(), at),
             Page::Of(screen) => {
                 let tile = |(function, place)| (Button::Function(function), place);
                 below(tiles::places(screen).map(tile), at)
@@ -101,7 +106,15 @@ impl ControllerScreen {
             title(canvas, controller.title());
             match controller.page {
                 Page::Of(Screen::Timer) => timer::draw(canvas, controller.timer),
-                Page::Of(screen) => tiles::draw(canvas, screen),
+                Page::Of(Screen::Minimums) => {
+                    minimums::draw(canvas, controller, NumberEntry::Present);
+                }
+                Page::Minimums { entry } => minimums::draw(canvas, controller, entry),
+                Page::Source { entry } => {
+                    minimums::draw(canvas, controller, entry);
+                    minimums::window(canvas, controller.minimums.source());
+                }
+                Page::Of(screen) => tiles::draw(canvas, screen, controller.minimums),
                 Page::Messages { above, .. } => {
                     messages::draw(canvas, &controller.messages, above);
                 }

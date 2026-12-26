@@ -7,9 +7,10 @@
 
 use sim_glass::{Canvas, Point, Rect, Rgba8, Text, pt};
 use sim5000_avionics::controller::{Function, Screen};
+use sim5000_avionics::minimums::{Minimums, Source};
 
 use super::{shade, words};
-use crate::colours::WHITE;
+use crate::colours::{CYAN, WHITE};
 
 /// The first button of the first row, and from one to the next to the right and down.
 const FIRST: Rect = Rect::new(5.0, 155.0, 110.0, 89.0);
@@ -17,8 +18,8 @@ const PITCH: [f32; 2] = [120.0, 95.0];
 /// From the upper edge of a button to the middle of a label of one line, and of the two lines of a longer one.
 const LINE: f32 = 68.0;
 const LINES: [f32; 2] = [58.0, 76.0];
-/// The same for 'Minimums', which has its lines at the top.
-const AT_TOP: [f32; 2] = [20.5, 43.0];
+/// The same for 'Minimums', with its source and its altitude.
+const OF_MINIMUMS: [f32; 3] = [20.5, 43.0, 68.0];
 /// The size of the letters. Ours are wider for their height than those of the original; at this size they
 /// are as wide, so that every label has room.
 pub(super) const LETTERS: f32 = 13.0;
@@ -48,19 +49,34 @@ pub(super) fn places(screen: Screen) -> impl Iterator<Item = (Function, Rect)> {
 }
 
 /// Draws the buttons of `screen`.
-pub(super) fn draw(canvas: &mut Canvas<'_>, screen: Screen) {
+pub(super) fn draw(canvas: &mut Canvas<'_>, screen: Screen, set: Minimums) {
     for (function, place) in places(screen) {
         let colour = plate(canvas, place, function.opens().is_some());
+        if function == Function::Minimums {
+            minimums(canvas, place, colour, set);
+            continue;
+        }
         let label = function.label();
-        let lines: &[f32] = match (function, label.len()) {
-            (Function::Minimums, _) => &AT_TOP,
-            (_, 1) => &[LINE],
-            _ => &LINES,
-        };
+        let lines: &[f32] = if label.len() == 1 { &[LINE] } else { &LINES };
         for (line, down) in label.iter().zip(lines) {
             let middle = pt(place.centre().x, place.y + down);
             write(canvas, middle, (LETTERS, colour), place.w - 4.0, line);
         }
+    }
+}
+
+/// Writes what stands on 'Minimums'. While it is off, dashes stand for the altitude: the crew does not go by
+/// one that was set before. Basis of that: assumed.
+fn minimums(canvas: &mut Canvas<'_>, place: Rect, colour: Rgba8, set: Minimums) {
+    let altitude = match set.source() {
+        Source::Off => "_____FT".to_owned(),
+        Source::Baro => format!("{}FT", set.feet()),
+    };
+    let source = super::minimums::name(set.source());
+    let lines = [("Minimums", colour), (source, CYAN), (&altitude, CYAN)];
+    for ((said, colour), down) in lines.into_iter().zip(OF_MINIMUMS) {
+        let at = pt(place.centre().x, place.y + down);
+        write(canvas, at, (LETTERS, colour), place.w - 4.0, said);
     }
 }
 

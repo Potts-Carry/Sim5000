@@ -22,10 +22,14 @@ fn is_in(place: Rect, [x, y]: [f32; 2]) -> bool {
 
 /// [3: SYS-085, SYS-101, SYS-124]
 #[test]
-fn every_button_has_its_label_and_only_one_that_works_is_white() {
+fn every_button_has_its_label_and_only_those_that_work_are_white() {
     for (screen, live, count) in [
-        (Screen::Home, Function::Utilities, 16),
-        (Screen::Utilities, Function::Timer, 11),
+        (Screen::Home, &[Function::Utilities][..], 16),
+        (
+            Screen::Utilities,
+            &[Function::Timer, Function::Minimums],
+            11,
+        ),
     ] {
         let seen = shown(screen);
         assert_eq!(places(screen).count(), count);
@@ -38,7 +42,7 @@ fn every_button_has_its_label_and_only_one_that_works_is_white() {
             };
             let (white, subdued) = (read(WHITE), read(SUBDUED));
             let none = Vec::<String>::new();
-            if function == live {
+            if live.contains(&function) {
                 assert_eq!((white, subdued), (vec![function.label().concat()], none));
             } else {
                 assert_eq!(white, none);

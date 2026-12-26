@@ -67,6 +67,8 @@ SYS-330	the steps only say that the digits are chosen and that 'Cancel' gives th
 SYS-333	the steps name the numeric keypad without a picture; the figure shows that of another timer, which takes seconds only
 SYS-334	not said; the steps touch 'Start' after the time has been entered
 SYS-335	not said; otherwise the code would change at a moment that the crew does not expect
+SYS-336	seen in the figure; the text only names the buttons
+SYS-337	not said; the picture of 'Utilities' has dashes with 'Off', and nothing shows it after an altitude was set
 PFD-154	the figure has one time of each; it shows a timer with one figure for the hours, and a time of day that would have two in any form
 PFD-155	the table says a red or amber X for every other field and shows none of these; amber as for the vertical speed, because the aircraft can be flown without them
 PFD-160	no text says colour or place; seen in figure 2-63, and that the third line is that of the receiver is ours
