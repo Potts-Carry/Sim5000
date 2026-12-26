@@ -76,7 +76,7 @@ fn an_instrument_that_cannot_be_drawn_is_crossed_out_and_takes_no_other_away() {
     assert_eq!(whole.failed, []);
     let scenes = |picture: &Picture| picture.frame.sheets[0].scenes.clone();
     for (index, broken) in Instrument::ALL.into_iter().enumerate() {
-        let lost = display.picture_by(0.0, |instrument, canvas, scales| {
+        let lost = display.picture_by(FULL, |instrument, canvas, scales| {
             instrument.draw(canvas, scales, &unit);
             if instrument == broken {
                 // More letters than a scene can hold in one text.
