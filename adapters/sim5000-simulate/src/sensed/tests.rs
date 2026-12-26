@@ -167,8 +167,11 @@ fn the_failure_of_one_side_leaves_the_other_as_it_was() {
             .map(|one| one.to_string());
         let number = if is_left { 2 } else { 1 };
         assert_eq!(shared.collect::<Vec<_>>(), [format!("BOTH ON GPS{number}")]);
+        // The other display has the sign for the messages about it too, and nothing else is different.
+        assert_eq!((failed.message_sign, works.message_sign), (true, true));
         let works = Flight {
             notices: left.notices,
+            message_sign: false,
             ..works
         };
         assert_eq!(works, left, "the left failed: {is_left}");

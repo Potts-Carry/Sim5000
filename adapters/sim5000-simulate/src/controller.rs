@@ -10,13 +10,13 @@ use sim5000_avionics::screens::Display;
 use crate::sensed::Sensed;
 
 /// How the transponder is set when the set gets its power: to the code of flight by visual rules, and
-/// silent. Nothing changes it yet. Basis: assumed.
+/// silent. The crew changes both on a controller. Basis: assumed.
 pub(crate) const SQUAWK: (Code, Mode) = (Code::VISUAL, Mode::Standby);
 
 /// The display that both controllers work on, as nobody can move the selector yet. Basis: assumed.
-const WORKS_ON: Display = Display::MultiFunction;
+pub(crate) const WORKS_ON: Display = Display::MultiFunction;
 
-/// What each controller knows of what is `sensed`.
+/// What each controller knows of what is `sensed`. The deck adds what it shows of the messages.
 ///
 /// Nobody in the simulator says on which frequencies the crew talks, so nothing is said of the two radios
 /// nor of what the crew hears, and the bar has them crossed out.
