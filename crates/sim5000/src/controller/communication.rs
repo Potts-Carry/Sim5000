@@ -13,8 +13,8 @@ use sim5000_avionics::controller::{
     BarEnd, Channel, Com, Communication, Controller, Zone, bar_end,
 };
 
-use super::place;
-use super::plate::{self, Parted};
+use super::plate::{self, Parted, Tone};
+use super::{place, words};
 use crate::colours::{AMBER, BLACK, CYAN, GREEN, WHITE};
 use crate::missing::Missing;
 
@@ -69,11 +69,10 @@ pub(super) fn draw(canvas: &mut Canvas<'_>, controller: &Controller) {
 
 /// The buttons for the audio panel and the intercom.
 fn audio(canvas: &mut Canvas<'_>) {
-    plate::draw(canvas, AUDIO, Parted::Arch);
-    let letters = name(WHITE).sized(11.5);
+    plate::draw(canvas, AUDIO, Parted::Arch, Tone::Plain);
     let middle = AUDIO.centre().x;
-    for (y, words) in [(23.0, "Audio &"), (42.0, "Radios"), (89.5, "Intercom")] {
-        canvas.text_within(pt(middle, y), letters, AUDIO.w - 14.0, words);
+    for (y, said) in [(23.0, "Audio &"), (42.0, "Radios"), (89.5, "Intercom")] {
+        canvas.text_within(pt(middle, y), words(11.5), AUDIO.w - 14.0, said);
     }
 }
 
@@ -86,7 +85,7 @@ fn radio(
     radio: &Radio,
     told: &Communication,
 ) {
-    plate::draw(canvas, frame, Parted::Notch);
+    plate::draw(canvas, frame, Parted::Notch, Tone::Plain);
     let channels = [radio.active, radio.standby].map(|tuned| Channel::new(tuned, told.spacing));
     let inside = frame.inset(5.0);
     if channels == [None, None] {
@@ -126,7 +125,7 @@ fn change_places(canvas: &mut Canvas<'_>, x: f32) {
 ///
 /// The guide shows an arrow to the first radio only. That the one to the second is its image is assumed.
 fn voices(canvas: &mut Canvas<'_>, told: &Communication) {
-    plate::draw(canvas, VOICES, Parted::Level);
+    plate::draw(canvas, VOICES, Parted::Level, Tone::Plain);
     let middle = VOICES.centre().x;
     let talks = told.microphone.map(|on| Com::ALL.map(|com| com == on));
     for (label, y, shown, arrows) in [("MIC", 14.6, talks, 39.0), ("MON", 105.5, told.heard, 81.0)]
@@ -154,7 +153,7 @@ fn voices(canvas: &mut Canvas<'_>, told: &Communication) {
 
 /// The transponder: its mode above its code.
 fn transponder(canvas: &mut Canvas<'_>, told: &Communication) {
-    plate::draw(canvas, END, Parted::Arch);
+    plate::draw(canvas, END, Parted::Arch, Tone::Brown);
     let (middle, set) = (END.centre().x - 1.0, &told.transponder);
     let label = format!("XPDR{}", told.transponder_number);
     let failed = |state| matches!(state, State::Failed(_));
@@ -203,10 +202,9 @@ fn is_silent(mode: Reading<Mode>, working: Reading<Working>) -> bool {
 /// The button of the traffic map. The guide has it on a flight display's controller and no picture of it, so
 /// its place, that of the transponder, and its looks are assumed.
 fn traffic_map(canvas: &mut Canvas<'_>) {
-    plate::draw(canvas, END, Parted::Level);
-    let letters = name(WHITE).sized(11.5);
+    plate::draw(canvas, END, Parted::Level, Tone::Plain);
     for (y, word) in [(29.0, "Traffic"), (89.5, "Map")] {
-        canvas.text_within(pt(END.centre().x, y), letters, END.w - 14.0, word);
+        canvas.text_within(pt(END.centre().x, y), words(11.5), END.w - 14.0, word);
     }
 }
 

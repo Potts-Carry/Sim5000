@@ -19,8 +19,8 @@ use crate::colours::WHITE;
 
 /// The whole screen.
 const SCREEN: Rect = Rect::new(0.0, 0.0, WIDTH as f32, HEIGHT as f32);
-/// The light line below the title.
-const TITLE_EDGE: Rgba8 = Rgba8::rgb(204, 231, 248);
+/// The line round the title in the middle of its foot, and at the ends of that and up both sides.
+const TITLE_EDGE: [Rgba8; 2] = [Rgba8::rgb(211, 227, 238), Rgba8::rgb(67, 119, 136)];
 /// The middle and the ends of the ground of the title.
 const TITLE_GROUND: [Rgba8; 2] = [Rgba8::rgb(0, 77, 115), Rgba8::rgb(42, 46, 55)];
 /// The ground of the contents at its top and at its foot.
@@ -86,6 +86,12 @@ impl ControllerScreen {
     }
 }
 
+/// White words with small letters. The face of the flight instruments has none: it is for figures and for
+/// words in capitals.
+const fn words(size: f32) -> Text {
+    Text::new(FaceId::Regular, size, WHITE)
+}
+
 /// The ground of every zone but the communication bar, which draws its own.
 fn ground(canvas: &mut Canvas<'_>) {
     let (title, contents) = (place(Zone::Title), place(Zone::Contents));
@@ -121,9 +127,23 @@ fn title(canvas: &mut Canvas<'_>, name: &str) {
         let colour = Theme::mix(TITLE_GROUND[0], TITLE_GROUND[1], part);
         canvas.polygon(&across(HALF.map(|half| half * part)), colour);
     }
-    canvas.path(&across(HALF), 1.5, TITLE_EDGE);
-    let letters = Text::new(FaceId::Flight, 13.0, WHITE);
-    canvas.text(pt(middle, top + 9.0), letters, name);
+    for side in [-1.0, 1.0] {
+        let sides = [
+            pt(middle + side * HALF[0], top),
+            pt(middle + side * HALF[1], foot),
+        ];
+        canvas.path(&sides, 1.5, TITLE_EDGE[1]);
+        for strip in 0..STRIPS {
+            let [from, to] = [strip, strip.saturating_add(1)].map(|of| {
+                let far = HALF[1] * f32::from(of) / f32::from(STRIPS);
+                pt(middle + side * far, foot)
+            });
+            let part = (f32::from(strip) + 0.5) / f32::from(STRIPS);
+            let colour = Theme::mix(TITLE_EDGE[0], TITLE_EDGE[1], part);
+            canvas.line(from, to, 1.5, colour);
+        }
+    }
+    canvas.text(pt(middle, top + 9.0), words(13.0), name);
 }
 
 #[cfg(test)]

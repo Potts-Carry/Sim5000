@@ -100,6 +100,10 @@ fn the_end_of_the_bar_follows_the_display_under_control() {
         let is_middle = display == Display::MultiFunction;
         assert_eq!((has_transponder, has("Traffic")), (is_middle, !is_middle));
         assert_eq!((has("Home"), has("PFD Home")), (is_middle, !is_middle));
+        // Only the transponder has the brown tone.
+        let brown = areas(&seen, Rgba8::rgb(50, 43, 43));
+        assert_eq!(!brown.is_empty(), is_middle);
+        assert!(brown.iter().flatten().all(|at| at[0] > 400.0));
     }
 }
 
@@ -232,4 +236,59 @@ fn a_frequency_fits_its_room() {
         }
     }
     assert_eq!(shown, 4);
+}
+
+/// The face of the flight instruments draws small letters as small capitals. The guide has real ones.
+#[test]
+fn words_with_small_letters_have_a_face_that_has_them() {
+    use indicate_instrument_scene::{Cmd, SceneCmds};
+    let mut worded = Vec::new();
+    for works_on in Display::ALL {
+        let controller = Controller {
+            works_on,
+            communication: figure(),
+        };
+        let frame = ControllerScreen::new().unwrap().frame(&controller);
+        let mut face = None;
+        for command in SceneCmds::new(&frame.unwrap().sheets[0].scenes[0].scene).unwrap() {
+            match command.unwrap() {
+                Cmd::Font { slot } => face = Some(slot),
+                Cmd::Text { text, size, .. } if text.contains(|c: char| c.is_lowercase()) => {
+                    assert_eq!(face, Some(FaceId::Regular.slot()), "{text}");
+                    // Made smaller by a sixth at most to fit its button.
+                    assert!(size >= 9.6, "{text}: {size}");
+                    worded.push(text.to_owned());
+                }
+                _ => {}
+            }
+        }
+    }
+    for word in [
+        "Audio &", "Radios", "Intercom", "Traffic", "Map", "Home", "PFD Home",
+    ] {
+        assert!(worded.iter().any(|text| text == word), "{word}");
+    }
+}
+
+#[test]
+fn the_line_round_the_title_is_lightest_in_the_middle() {
+    let seen = seen(figure());
+    let foot = |x: f32| {
+        let line = seen.iter().find_map(|one| match &one.shape {
+            crate::seen::Shape::Line(ends, _)
+                if ends.iter().all(|at| (at[1] - 146.0).abs() < 0.1)
+                    && (ends[0][0].min(ends[1][0])..ends[0][0].max(ends[1][0])).contains(&x) =>
+            {
+                Some(one.colour.g)
+            }
+            _ => None,
+        });
+        line.unwrap()
+    };
+    // From the figure, to a few steps of 255.
+    for (far, green) in [(1.0, 227), (50.0, 178), (80.0, 149), (100.0, 129)] {
+        for x in [240.0 - far, 240.0 + far] {
+            assert!(foot(x).abs_diff(green) < 8, "{x}: {}", foot(x));
+        }
+    }
 }
