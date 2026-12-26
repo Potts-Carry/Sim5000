@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Fang Luo
-//! The compass with the heading at its top, the track over the ground on it, and the rate of turn above
-//! it.
+//! The compass with the heading at its top, the track over the ground and the selected heading on it, and
+//! the rate of turn above it.
 //!
 //! Places and sizes are derived: measured in 02537-03a#fig-2-31, #fig-2-30, #fig-2-27, #fig-2-24 and
 //! #fig-2-1, to about a unit. What is assumed says so.
@@ -12,10 +12,10 @@ use sim5000_avionics::scales::{Mark, Scale};
 
 use super::missing::{Missing, named};
 use super::{Scales, TURN, angle};
-use crate::colours::{BLACK, BOX, CARD, MAGENTA, WHITE};
+use crate::colours::{BLACK, BOX, CARD, CYAN, MAGENTA, WHITE};
 
-/// All of it, with the box of the heading.
-pub(super) const WHOLE: Rect = Rect::new(714.8, 583.0, 492.0, 525.5);
+/// All of it, with the boxes of the heading and of the selected one.
+pub(super) const WHOLE: Rect = Rect::new(682.0, 583.0, 524.8, 525.5);
 /// The middle of the compass.
 const CENTRE: Point = pt(960.8, 862.5);
 /// Radius of the card.
@@ -24,6 +24,12 @@ const RADIUS: f32 = 215.0;
 const LETTERS: f32 = 178.0;
 /// The box with the heading.
 const HEADING: Rect = Rect::new(897.5, 583.0, 126.0, 51.0);
+/// The box with the selected heading: 02537-03a#fig-2-31, and its place also in #fig-2-1.
+const SELECTED: Rect = Rect::new(682.0, 625.0, 140.0, 41.0);
+/// The left end of its letters and the right end of its figures.
+const SELECTED_LETTERS: [f32; 2] = [687.0, 818.0];
+/// Radius of the middle of the bug.
+const BUG: f32 = 202.0;
 /// Degrees to each side over which the scale of the turn goes.
 const TURN_END: f32 = 25.0;
 /// Radius to which the ground of that scale goes.
@@ -62,17 +68,24 @@ pub(super) fn draw(canvas: &mut Canvas<'_>, scales: &Scales, flight: &Flight) {
     card(canvas, scales, top.unwrap_or_default());
     // Without a rate its ticks alone would say that there is no turn.
     let rate = heading.and(flight.turn_rate_deg_s.valid());
-    // From below: the scale of the turn, the track, the triangle under the box.
+    // From below: the scale of the turn, the bug, the track, the triangle under the box. Assumed: that the
+    // track lies over the bug.
     if rate.is_some() {
         turn_scale(canvas, scales);
     }
     if let Some(top) = top {
         letters(canvas, scales, top);
+        if let Some(selected) = flight.selected_heading_deg {
+            bug(canvas, f32::from(selected) - top);
+        }
         if let Some(track) = track {
             diamond(canvas, track - top);
         }
     }
     aircraft(canvas);
+    if let Some(selected) = flight.selected_heading_deg {
+        selected_heading(canvas, selected);
+    }
     match (heading, track) {
         (Some(heading), _) => {
             canvas.layer(LayerId::Guidance);
@@ -173,6 +186,36 @@ fn diamond(canvas: &mut Canvas<'_>, angle: f32) {
         let corners = [pt(0.0, -15.5), pt(7.2, 0.0), pt(0.0, 15.5), pt(-7.2, 0.0)];
         canvas.edged_polygon(&corners, MAGENTA, 1.0, BLACK);
     });
+}
+
+/// The bug of the selected heading, `angle` degrees from the top, with a notch into which the triangle under
+/// the box of the heading fits: 02537-03a#fig-2-31. The notch is measured there and in #fig-2-14, whose bug
+/// has the same shape.
+fn bug(canvas: &mut Canvas<'_>, angle: f32) {
+    let angle = angle.to_radians();
+    canvas.placed(polar(CENTRE, BUG, angle), angle, |canvas| {
+        let corners = [
+            pt(-18.8, -8.7),
+            pt(-6.3, -8.7),
+            pt(0.0, 3.3),
+            pt(6.3, -8.7),
+            pt(18.8, -8.7),
+            pt(18.8, 8.8),
+            pt(-18.8, 8.8),
+        ];
+        canvas.edged_polygon(&corners, CYAN, 1.0, BLACK);
+    });
+}
+
+/// The box with the selected heading. It stays when the present one is missing: the crew has chosen it.
+fn selected_heading(canvas: &mut Canvas<'_>, degrees: u16) {
+    canvas.layer(LayerId::Guidance);
+    canvas.rounded(SELECTED, 4.0, Some(BOX), None);
+    let [left, right] = SELECTED_LETTERS;
+    let name = Text::new(FaceId::Flight, 17.6, WHITE).left();
+    canvas.text(pt(left, 647.5), name, "HDG");
+    let figures = Text::new(FaceId::Flight, 22.0, CYAN).right();
+    canvas.text(pt(right, 646.2), figures, &format!("{degrees:03}°"));
 }
 
 /// The part of a ring round the compass between two angles in degrees from the top, with straight ends: the

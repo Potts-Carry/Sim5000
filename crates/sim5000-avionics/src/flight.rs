@@ -32,6 +32,9 @@ pub struct Flight {
     pub track_deg: Reading<f64>,
     /// Rate of turn in degrees a second, to the right above zero.
     pub turn_rate_deg_s: Reading<f64>,
+    /// The heading that the crew has selected, in whole degrees from 1 to 360, against the north that the
+    /// compass shows, if it is known.
+    pub selected_heading_deg: Option<u16>,
     /// The altimeter setting of the crew, if it is known.
     pub setting: Option<Setting>,
     /// True airspeed in knots.
@@ -59,6 +62,7 @@ impl Flight {
         heading_deg: Reading::NO_DATA,
         track_deg: Reading::NO_DATA,
         turn_rate_deg_s: Reading::NO_DATA,
+        selected_heading_deg: None,
         setting: None,
         true_airspeed_kt: Reading::NO_DATA,
         ground_speed_kt: Reading::NO_DATA,

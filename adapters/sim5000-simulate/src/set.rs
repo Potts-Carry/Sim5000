@@ -12,14 +12,19 @@ use sim5000_avionics::screens::Display;
 use tracing::{error, info};
 
 use crate::Supply;
-use crate::deck::{Deck, Running};
+use crate::deck::{Act, Deck, Running};
 use crate::sensed::{Sensed, Sensors};
+
+/// So many things that the crew does count in one step, and the rest is lost. Basis: assumed.
+const MOST_ACTS: usize = 64;
 
 /// A set of these avionics that has power. A copy goes on from the same moment.
 #[derive(Clone)]
 pub struct Set {
     deck: Deck,
     sensors: Sensors,
+    /// What the crew has done since the last step.
+    acts: Vec<Act>,
     /// The instant of its last step.
     now: Time,
     shared: Rc<Shared>,
@@ -40,6 +45,7 @@ impl Set {
         Self {
             deck: Deck::default(),
             sensors: Sensors::among(told, supplies),
+            acts: Vec::new(),
             now: Time::START,
             shared: Rc::default(),
         }
@@ -51,6 +57,13 @@ impl Set {
 
     pub(crate) const fn sensors_mut(&mut self) -> &mut Sensors {
         &mut self.sensors
+    }
+
+    /// Does `act` with the next step.
+    pub(crate) fn act(&mut self, act: Act) {
+        if self.acts.len() < MOST_ACTS {
+            self.acts.push(act);
+        }
     }
 
     /// Begins the step at `now`, by the clock of the flight. When the last step of this set is not the last
@@ -72,7 +85,8 @@ impl Set {
     /// Goes on by a step. After one that is refused the count of steps stands still, so the simulator makes
     /// the screens dark.
     pub(crate) fn go_on(&mut self, sensed: &Sensed) {
-        if let Err(why) = self.deck.go_on(sensed) {
+        let acts = std::mem::take(&mut self.acts);
+        if let Err(why) = self.deck.go_on(sensed, &acts) {
             error!(%why, "the avionics missed a step");
         }
     }
