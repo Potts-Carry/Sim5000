@@ -24,7 +24,7 @@ pub(crate) struct AirspeedTrend {
 impl AirspeedTrend {
     /// Nothing has been measured.
     pub(crate) const START: Self = Self {
-        rate: Rate::new().smoothed(OVER),
+        rate: Rate::new(),
         knots: None,
     };
 
