@@ -2,9 +2,10 @@
 // Copyright (C) 2026 Fang Luo
 //! Which aircraft this deck is for.
 
-use sim_avionics_bay::{AvionicsMaker, InstalledAvionics, PowerOn, Tail};
+use sim_avionics_bay::{AvionicsMaker, InstalledAvionics, PanelControl, PowerOn, Tail};
 
 use crate::Set;
+use crate::controls::controls;
 
 /// The simulator's name of the aircraft whose cockpit has the screens of this deck.
 const AIRCRAFT: &str = "longitude";
@@ -42,6 +43,10 @@ impl AvionicsMaker for Maker {
         tail.aircraft == AIRCRAFT
     }
 
+    fn controls(&self, _tail: &Tail<'_>) -> Vec<PanelControl> {
+        controls().collect()
+    }
+
     fn switch_on(&self, _tail: &Tail<'_>, power: PowerOn) -> Box<dyn InstalledAvionics> {
         let supplies = [
             &self.left_supply,
@@ -57,6 +62,8 @@ impl AvionicsMaker for Maker {
 
 #[cfg(test)]
 mod tests {
+    use sim_avionics_bay::Wanted;
+
     use super::*;
 
     #[test]
@@ -70,5 +77,18 @@ mod tests {
         };
         assert!(fits("longitude", "one") && fits("longitude", "other"));
         assert!(!fits("c172s", "one"));
+    }
+
+    /// The simulator tells a set only of the controls that its maker names.
+    #[test]
+    fn the_controls_that_it_names_are_those_that_a_set_reads() {
+        let named = Maker::default().controls(&Tail {
+            aircraft: AIRCRAFT,
+            livery: "",
+            registration: "",
+        });
+        let told: Vec<_> = named.iter().map(PanelControl::signal).collect();
+        let set = Set::switched_on(&told, [None; 5]);
+        assert_eq!(set.wanted().map(Wanted::signals), Some(&*told));
     }
 }

@@ -23,6 +23,7 @@ use sim5000_avionics::units::{Choice, Sides};
 
 use crate::Supply;
 use crate::controller::SQUAWK;
+use crate::controls::{Controls, controls};
 use crate::engines::POWERPLANT;
 use crate::flight::{RANGES, shown};
 use crate::set::Set;
@@ -48,6 +49,9 @@ pub(crate) struct Sensors {
     centre_feed: Option<Feed>,
     /// And of those of the left and the right controller.
     controller_feeds: [Option<Feed>; 2],
+    /// Where the first of the controls stands among the signals wanted. The others follow it.
+    first_control: usize,
+    controls: Controls,
     /// The units, with what each of them said last. When a flight is taken back, the copy that goes on has
     /// what they had said by then, so the event need not be told to them.
     units: avionics_simulate::Sensors,
@@ -123,11 +127,14 @@ pub(crate) struct Sources {
 impl Sensors {
     /// Finds what a set reads among the signals `told` in its aircraft: the voltages of the supplies of the
     /// left and the right flight display, of the multi-function display and of the left and the right
-    /// controller. Its units have said nothing yet.
+    /// controller, and how the deck's own controls stand. Its units have said nothing yet.
     pub(crate) fn among(told: &[Signal], supplies: [Option<&Supply>; 5]) -> Self {
         let volts = supplies.iter().flatten();
         let volts = volts.map(|supply| Signal::quantity(&supply.signal, "V"));
-        let wanted = Wanted::among(told, volts.collect());
+        let mut wanted: Vec<Signal> = volts.collect();
+        let first_control = wanted.len();
+        wanted.extend(controls().map(|control| control.signal()));
+        let wanted = Wanted::among(told, wanted);
         let mut nth = 0..;
         let [left_feed, right_feed, centre_feed, on_left, on_right] = supplies.map(|supply| {
             let (supply, nth) = (supply?, nth.next()?);
@@ -142,6 +149,8 @@ impl Sensors {
             right_feed,
             centre_feed,
             controller_feeds: [on_left, on_right],
+            first_control,
+            controls: Controls::default(),
             units: avionics_simulate::Sensors::new(UNITS, RANGES)
                 .with_powerplant(POWERPLANT)
                 .with_transponder(SQUAWK.0, SQUAWK.1),
@@ -164,6 +173,13 @@ impl Sensors {
             let volts = self.wanted.read(values, feed.nth);
             volts.is_some_and(|volts| volts >= feed.least_v)
         })
+    }
+
+    /// What the crew has done at the deck's own controls since the last step, by the values of the signals.
+    fn acts(&mut self, values: &[Option<f64>]) -> Vec<Act> {
+        let (wanted, first) = (&self.wanted, self.first_control);
+        let read = |place| wanted.read(values, first.checked_add(place)?);
+        self.controls.acts(read)
     }
 
     /// Takes what the deck needs of `readings`: the first unit of each kind for the left flight display, the
@@ -288,6 +304,9 @@ impl InstalledAvionics for Set {
 
     fn step(&mut self, readings: &Readings<'_>) -> ServoDemand {
         self.begin(instant(readings.now));
+        for act in self.sensors_mut().acts(readings.signals) {
+            self.act(act);
+        }
         let sensed = self.sensors_mut().sensed(readings);
         self.go_on(&sensed);
         ServoDemand::default()
@@ -301,20 +320,9 @@ impl InstalledAvionics for Set {
         false
     }
 
-    /// The keys for the altimeter setting are the knob on the left side, and that for the pressure of the field
-    /// is its push: the crew hears that pressure by radio, and the push sets what it has prepared. The
-    /// simulator has no key for the selected altitude.
-    fn press(&mut self, key: PanelKey) {
-        match key {
-            PanelKey::HeadingLeft => self.act(Act::TurnHeading(-1)),
-            PanelKey::HeadingRight => self.act(Act::TurnHeading(1)),
-            PanelKey::HeadingSync => self.act(Act::TakeHeading),
-            PanelKey::BaroDown => self.act(Act::TurnSetting(Side::Left, -1)),
-            PanelKey::BaroUp => self.act(Act::TurnSetting(Side::Left, 1)),
-            PanelKey::BaroLocal => self.act(Act::PushSetting(Side::Left)),
-            PanelKey::Autopilot => {}
-        }
-    }
+    /// What the crew does comes from the deck's own controls. Of these keys only the one for an autopilot is
+    /// left, which the deck does not have.
+    fn press(&mut self, _: PanelKey) {}
 
     fn wanted(&self) -> Option<&Wanted> {
         let wanted = &self.sensors().wanted;
