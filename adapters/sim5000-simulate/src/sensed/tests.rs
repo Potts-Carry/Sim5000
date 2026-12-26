@@ -268,3 +268,20 @@ fn a_display_takes_all_that_the_attitude_unit_of_the_other_side_gives() {
     let take = Act::TakeAttitude(Side::Left, Side::Right);
     assert_eq!(after(40, Some(take)), ([State::Valid; 5], State::NoData));
 }
+
+#[test]
+fn both_displays_know_when_a_wheel_carries_the_aircraft() {
+    let mut set = Set::switched_on(&[], [None; 3]);
+    let wheels = [[true; 3], [false, true, false], [false; 3]];
+    for (millis, gear_wow) in [20, 40, 60].into_iter().zip(wheels) {
+        let airframe = sim_core::AirframeArticulation {
+            gear_wow,
+            ..Default::default()
+        };
+        step_in(&mut set, sim(millis), Default::default(), &[], &airframe);
+        for side in [Side::Left, Side::Right] {
+            let on_ground = set.flight_display(side).unwrap().unit.flight().on_ground;
+            assert_eq!(on_ground, Some(gear_wow.contains(&true)));
+        }
+    }
+}
