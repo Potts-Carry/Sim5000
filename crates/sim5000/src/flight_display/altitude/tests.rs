@@ -114,7 +114,7 @@ fn below_zero_a_sign_stands_before_the_first_figure() {
     assert_eq!(pointer_shows(40.0, 1.0), "40");
 }
 
-/// Of PFD-050 the words are here. That standard pressure is 29.92 inches nothing says yet.
+/// Of PFD-050 the words are here. That standard pressure is 29.92 inches the core says.
 ///
 /// [3: PFD-049]
 #[test]
@@ -335,5 +335,48 @@ fn five_figures_of_the_selected_altitude_stay_clear_of_its_symbol() {
         let [high, low] = SELECTED_HEIGHTS;
         let left = 1466.4 - wide(high, large) - wide(low, small);
         assert!(left - SYMBOL.part.right() > 5.0, "{feet}: {left}");
+    }
+}
+
+#[test]
+fn a_prepared_setting_stands_in_grey_with_pre_in_white_above_the_one_in_use() {
+    let flight = Flight {
+        setting: Some(Setting::Standard),
+        prepared_setting: Some(Setting::Inches(2991)),
+        ..Flight::UNKNOWN
+    };
+    let seen = seen_on(Instrument::Altitude, &flight);
+    let place = |colour: Rgba8, name: &str| {
+        let all = texts(&seen, colour);
+        all.into_iter().find(|(text, _)| text == name).unwrap().1
+    };
+    let (name, figures) = (place(WHITE, "PRE"), place(GREY, "29.91"));
+    let (unit, used) = (place(GREY, "IN"), place(CYAN, "STD BARO"));
+    assert!(figures[0] < unit[0]);
+    assert!(
+        [name, figures, unit]
+            .iter()
+            .all(|at| at[1] < used[1] - 30.0)
+    );
+    let faces = sim_glass::Faces::load().unwrap();
+    let wide = faces.width(FaceId::Flight, 16.5, "PRE").unwrap();
+    let gap = figures[0] - name[0] - wide;
+    assert!(gap > 3.0, "{gap}");
+    assert!(PREPARED.contains(pt(name[0], name[1])));
+}
+
+/// [3: PFD-053]
+#[test]
+fn the_altimeter_setting_is_amber_while_the_other_display_has_another() {
+    for (settings_differ, colour, other) in [(true, AMBER, CYAN), (false, CYAN, AMBER)] {
+        let flight = Flight {
+            setting: Some(Setting::Inches(3003)),
+            settings_differ,
+            ..Flight::UNKNOWN
+        };
+        let seen = seen_on(Instrument::Altitude, &flight);
+        let shown = texts(&seen, colour).into_iter().map(|(text, _)| text);
+        assert_eq!(shown.collect::<String>(), "30.03IN");
+        assert!(texts(&seen, other).is_empty());
     }
 }

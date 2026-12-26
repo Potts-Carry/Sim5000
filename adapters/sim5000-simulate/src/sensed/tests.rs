@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Fang Luo
-use sim5000_avionics::flight::Flight;
+use sim5000_avionics::flight::{Flight, Setting};
 use sim5000_avionics::reading::State;
 use sim5000_avionics::screens::Display;
 
@@ -205,4 +205,24 @@ fn the_keys_for_the_heading_work_with_the_next_step_and_a_copy_has_them_too() {
     assert_eq!(selected(&set), Some(360), "it flies to the north");
     step(&mut copy, 40);
     assert_eq!(selected(&copy), Some(2));
+}
+
+#[test]
+fn the_keys_for_the_altimeter_are_the_knob_of_the_left_side_and_its_push() {
+    let mut set = Set::switched_on(&[], [None; 2]);
+    let mut after = |keys: &[PanelKey], millis: u64| {
+        for key in keys {
+            set.press(*key);
+        }
+        step_with(&mut set, sim(millis), [works(millis); 2], &[]);
+        let flight = *set.unit(Display::LeftFlight).unwrap().unit.flight();
+        (flight.setting.unwrap(), flight.prepared_setting)
+    };
+    let turned = after(
+        &[PanelKey::BaroUp, PanelKey::BaroUp, PanelKey::BaroDown],
+        20,
+    );
+    assert_eq!(turned, (Setting::Standard, Some(Setting::Inches(2_993))));
+    let pushed = after(&[PanelKey::BaroLocal], 40);
+    assert_eq!(pushed, (Setting::Inches(2_993), None));
 }

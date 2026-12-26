@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Fang Luo
 //! What the crew has selected for both flight displays, and the knobs with which it does so.
 
-use avionics_base::readings::{Bearing, Feet};
+use avionics_base::readings::{AltimeterSetting, Bearing, Feet, PressureUnit};
 use avionics_base::time::Time;
 use avionics_systems::selected::{Clicks, SelectedAltitude, SelectedHeading, Stage};
 
@@ -19,6 +19,15 @@ const RANGE_FT: [i32; 2] = [-1_000, 45_000];
 /// not say how fast they do.
 const HALF_FLASH_US: u64 = 500_000;
 
+/// A side of the cockpit. Each has a knob for the altimeter setting of its display.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Side {
+    /// The pilot's.
+    Left,
+    /// The copilot's.
+    Right,
+}
+
 /// What the crew does at the knobs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Act {
@@ -33,6 +42,47 @@ pub enum Act {
         /// Whether it is held down meanwhile, for the small steps.
         held: bool,
     },
+    /// Turns the one for the altimeter setting of a side by so many clicks, up above zero.
+    TurnSetting(Side, i8),
+    /// Pushes it, which sets what is prepared, or else standard pressure.
+    PushSetting(Side),
+    /// Says whether both displays have one altimeter setting.
+    SyncSettings(bool),
+}
+
+/// The altimeter setting of a display.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Altimeter {
+    set: AltimeterSetting,
+    /// Only while standard pressure is set.
+    prepared: Option<AltimeterSetting>,
+}
+
+impl Altimeter {
+    /// How a display begins. Assumed: the original does not say what it has when it is switched on.
+    const START: Self = Self {
+        set: AltimeterSetting::Standard,
+        prepared: None,
+    };
+
+    /// While standard pressure is set a turn prepares another setting, which does not act yet.
+    fn turn(&mut self, clicks: i8) {
+        // The softkeys that choose hectopascals are not there yet.
+        let unit = PressureUnit::Inches;
+        if self.set == AltimeterSetting::Standard {
+            let from = self.prepared.unwrap_or(self.set);
+            self.prepared = Some(from.turned(clicks, unit));
+        } else {
+            self.set = self.set.turned(clicks, unit);
+        }
+    }
+
+    fn push(&mut self) {
+        *self = Self {
+            set: self.prepared.unwrap_or(AltimeterSetting::Standard),
+            prepared: None,
+        };
+    }
 }
 
 /// What the crew sees while it turns a knob.
@@ -45,10 +95,27 @@ pub struct Present {
 }
 
 /// What the crew has selected. Both displays show it.
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Crew {
     heading: SelectedHeading,
     altitude: SelectedAltitude,
+    left: Altimeter,
+    right: Altimeter,
+    /// Both have the setting of whichever was changed last.
+    synced: bool,
+}
+
+impl Default for Crew {
+    /// Nothing is selected. Assumed: both displays have one altimeter setting until the crew parts them.
+    fn default() -> Self {
+        Self {
+            heading: SelectedHeading::default(),
+            altitude: SelectedAltitude::default(),
+            left: Altimeter::START,
+            right: Altimeter::START,
+            synced: true,
+        }
+    }
 }
 
 impl Crew {
@@ -66,7 +133,51 @@ impl Crew {
                 let clicks = Clicks { clicks, each_ft };
                 self.altitude.turn(clicks, RANGE_FT, present.altitude);
             }
+            Act::TurnSetting(side, clicks) => self.set(side, |altimeter| altimeter.turn(clicks)),
+            Act::PushSetting(side) => self.set(side, Altimeter::push),
+            Act::SyncSettings(synced) => {
+                self.synced = synced;
+                // Assumed: the right one takes that of the left, as when a controller fails.
+                self.set(Side::Left, |_| {});
+            }
         }
+    }
+
+    /// Changes the altimeter of `side`, and with it the other one while they are to be the same.
+    fn set(&mut self, side: Side, change: impl FnOnce(&mut Altimeter)) {
+        let (one, other) = match side {
+            Side::Left => (&mut self.left, &mut self.right),
+            Side::Right => (&mut self.right, &mut self.left),
+        };
+        change(one);
+        if self.synced {
+            *other = *one;
+        }
+    }
+
+    const fn altimeter(&self, side: Side) -> &Altimeter {
+        match side {
+            Side::Left => &self.left,
+            Side::Right => &self.right,
+        }
+    }
+
+    /// The altimeter setting with which the display of `side` works.
+    #[must_use]
+    pub const fn setting(&self, side: Side) -> AltimeterSetting {
+        self.altimeter(side).set
+    }
+
+    /// The one that is prepared there while standard pressure is set.
+    #[must_use]
+    pub const fn prepared(&self, side: Side) -> Option<AltimeterSetting> {
+        self.altimeter(side).prepared
+    }
+
+    /// Whether the two displays work with different ones.
+    #[must_use]
+    pub fn settings_differ(&self) -> bool {
+        self.left.set != self.right.set
     }
 
     /// Goes on to what is `present` at `now`, for the alerter of the selected altitude.
