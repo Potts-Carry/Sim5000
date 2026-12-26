@@ -14,7 +14,7 @@ use crate::colours::{AMBER, BLACK, BOX, WHITE};
 /// The room for either.
 pub(super) const WHOLE: Rect = Rect::new(606.2, 765.0, 119.3, 104.0);
 const LOST: Rect = Rect::new(606.2, 799.0, 119.3, 36.0);
-const RESTORED: Rect = Rect::new(618.6, 765.0, 94.5, 104.0);
+const RESTORED: Rect = Rect::new(630.6, 765.0, 94.5, 104.0);
 /// How round the corners are.
 const CORNER: f32 = 6.0;
 /// The height of the letters, how much room the plate leaves them, and how far one line is from the next.
