@@ -11,7 +11,9 @@ mod keypad;
 mod messages;
 mod minimums;
 mod modes;
+mod number_field;
 mod plate;
+mod speeds;
 mod tiles;
 mod time_pad;
 mod timer;
@@ -80,6 +82,8 @@ impl ControllerScreen {
             }
             Page::Of(Screen::Minimums) | Page::Minimums { .. } => minimums::button_at(at),
             Page::Source { .. } => below(minimums::places(), at),
+            Page::Of(Screen::SpeedBugs(phase)) => below(speeds::places(phase), at),
+            Page::Speed { .. } => time_pad::button_at(at),
             Page::Of(screen) => {
                 let tile = |(function, place)| (Button::Function(function), place);
                 below(tiles::places(screen).map(tile), at)
@@ -110,6 +114,10 @@ impl ControllerScreen {
                     minimums::draw(canvas, controller, NumberEntry::Present);
                 }
                 Page::Minimums { entry } => minimums::draw(canvas, controller, entry),
+                Page::Of(Screen::SpeedBugs(phase)) => speeds::draw(canvas, controller, phase),
+                Page::Speed { speed, entry } => {
+                    time_pad::draw_speed(canvas, controller, speed, entry);
+                }
                 Page::Source { entry } => {
                     minimums::draw(canvas, controller, entry);
                     minimums::window(canvas, controller.minimums.source());

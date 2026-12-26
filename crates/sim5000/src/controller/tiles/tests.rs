@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Fang Luo
 use sim_glass::{FaceId, Faces};
-use sim5000_avionics::controller::{Button, Controller, Page};
+use sim5000_avionics::controller::{Button, Calculation, Controller, Page};
 use sim5000_avionics::screens::Display;
 
 use super::super::ControllerScreen;
@@ -24,7 +24,16 @@ fn is_in(place: Rect, [x, y]: [f32; 2]) -> bool {
 #[test]
 fn every_button_has_its_label_and_only_those_that_work_are_white() {
     for (screen, live, count) in [
-        (Screen::Home, &[Function::Utilities][..], 16),
+        (
+            Screen::Home,
+            &[Function::Utilities, Function::Performance][..],
+            16,
+        ),
+        (
+            Screen::Performance,
+            &[Function::Of(Calculation::SpeedBugs)],
+            6,
+        ),
         (
             Screen::Utilities,
             &[Function::Timer, Function::Minimums],
@@ -55,7 +64,7 @@ fn every_button_has_its_label_and_only_those_that_work_are_white() {
 /// [3: SYS-101, SYS-124]
 #[test]
 fn the_buttons_stand_apart_in_the_contents() {
-    for screen in [Screen::Home, Screen::Utilities] {
+    for screen in [Screen::Home, Screen::Utilities, Screen::Performance] {
         let all: Vec<Rect> = places(screen).map(|(_, place)| place).collect();
         for (one, place) in (0..).zip(&all) {
             assert!(place.x >= 5.0 && place.right() <= 475.0);

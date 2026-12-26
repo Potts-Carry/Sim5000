@@ -17,7 +17,8 @@
 //!
 //! The system messages can be opened on either controller, and both flight displays have the sign for a new
 //! one. The controller of each side works the timer of the flight display on its side.
-//! Either of them sets the minimum altitude, which is one for the whole deck.
+//! Either of them sets the minimum altitude and the bugs of the takeoff and landing speeds, which are those of
+//! the whole deck.
 //!
 //! Of the knobs in the cockpit those for the selected heading, the selected altitude and the two altimeter
 //! settings work, with the mouse and, as far as the simulator has keys for them, from the keyboard.

@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Fang Luo
-//! The keypad for the time of the timer. The guide has no picture of it. The places and the looks are those of the
-//! keypad for another timer, 02537-03a#fig-4-122, measured there to about a unit.
+//! The keypad for the time of the timer. The guide has no picture of it. The places and the looks are those of
+//! the keypad for another timer, 02537-03a#fig-4-122, measured there to about a unit.
 
 use sim_glass::{Canvas, Point, Rect, Rgba8, Text, pt};
-use sim5000_avionics::controller::{Button, Controller, TIME_DIGITS, TimeEntry};
+use sim5000_avionics::controller::{Button, Controller, NumberEntry, TIME_DIGITS, TimeEntry};
+use sim5000_avionics::speed_bugs::Speed;
 
 use super::keypad::{DARK, GROUND, LIGHT, backspace, is_on, key};
 use super::tiles::plate;
-use super::words;
+use super::{number_field, words};
 use crate::colours::WHITE;
 
 /// The frame round everything.
@@ -58,6 +59,19 @@ pub(super) fn keys(canvas: &mut Canvas<'_>, controller: &Controller, first: Poin
     }
     let colour = plate(canvas, back, controller.has(Button::Backspace));
     backspace(canvas, back, colour, "BKSP");
+}
+
+/// Draws the same keypad for `speed`: 02537-03a#fig-2-6.
+pub(super) fn draw_speed(
+    canvas: &mut Canvas<'_>,
+    controller: &Controller,
+    speed: Speed,
+    entry: NumberEntry,
+) {
+    canvas.rounded(FRAME, 5.0, None, Some((1.5, EDGE)));
+    let present = controller.speed_bugs.value(speed);
+    number_field::draw(canvas, FIELD, (entry, present), "KT");
+    keys(canvas, controller, FIRST, BACK);
 }
 
 /// Draws the keypad with what has been entered.

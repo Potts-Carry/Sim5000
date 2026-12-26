@@ -241,6 +241,8 @@ impl Deck {
                     message_sign,
                     timer: timer.face(),
                     minimums: self.references.minimums,
+                    speed_bugs: self.references.speed_bugs,
+                    on_ground: sensed.on_ground,
                     ..controller(sensed)
                 };
                 asked.extend(controller.step(sensed.now));
@@ -265,6 +267,7 @@ impl Deck {
             messages: &mut self.messages,
             timer,
             minimums: &mut self.references.minimums,
+            speed_bugs: &mut self.references.speed_bugs,
         };
         controller.touch(button, sensed.now, works)
     }

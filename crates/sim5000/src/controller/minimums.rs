@@ -2,33 +2,26 @@
 // Copyright (C) 2026 Fang Luo
 //! The screen 'Minimums' and the window with its sources: 02537-03a#fig-2-56. The places and colours are
 //! measured there, to about a unit.
-//!
-//! The figure shows the field before anything is entered. While digits come they are white, and the last one
-//! is lit, as on the other keypads. Basis of that: assumed.
 
-use sim_glass::{Align, Canvas, Point, Rect, Rgba8, Text, pt};
+use sim_glass::{Canvas, Point, Rect, Rgba8, pt};
 use sim5000_avionics::controller::{Button, Controller, NumberEntry};
 use sim5000_avionics::minimums::Source;
 
-use super::keypad::{DARK, GROUND, LIGHT};
+use super::keypad::DARK;
 use super::tiles::{LETTERS, SUBDUED, plate, write};
-use super::{shade, time_pad, words};
-use crate::colours::{CYAN, WHITE};
+use super::{number_field, shade, time_pad};
+use crate::colours::CYAN;
 
 /// The button of the source, and the middles of its two lines from its upper edge.
 const SOURCE: Rect = Rect::new(21.0, 159.0, 150.0, 77.0);
 const LINES: [f32; 2] = [23.0, 54.0];
 /// 'Charts'.
 const CHARTS: Rect = Rect::new(41.0, 418.0, 110.0, 89.0);
-/// The field, and what is lit in it at least.
+/// The field.
 const FIELD: Rect = Rect::new(188.0, 169.0, 153.0, 34.0);
-const LIT: f32 = 71.0;
 /// 'BKSP' and the middle of 1.
 const BACK: Rect = Rect::new(366.0, 151.0, 67.0, 66.0);
 const FIRST: Point = Point { x: 220.0, y: 262.0 };
-/// The size of the figures and of the unit behind them, and the room that a figure and the unit have.
-const FIGURES: [f32; 2] = [20.0, 14.0];
-const ROOM: [f32; 2] = [15.0, 24.0];
 /// The size of the source.
 const NAME: f32 = 17.5;
 
@@ -89,49 +82,9 @@ pub(super) fn draw(canvas: &mut Canvas<'_>, controller: &Controller, entry: Numb
     let subdued = plate(canvas, CHARTS, false);
     let at = pt(CHARTS.centre().x, CHARTS.y + 68.0);
     write(canvas, at, (LETTERS, subdued), CHARTS.w - 4.0, "Charts");
-    let present = u32::from(controller.minimums.feet());
-    field(canvas, entry, present, "FT");
+    let present = Some(controller.minimums.feet());
+    number_field::draw(canvas, FIELD, (entry, present), "FT");
     time_pad::keys(canvas, controller, FIRST, BACK);
-}
-
-/// The field with a number and its unit: the one that is there lit as a whole, or the digits of the crew.
-fn field(canvas: &mut Canvas<'_>, entry: NumberEntry, present: u32, unit: &str) {
-    canvas.rounded(FIELD, 3.0, Some(GROUND), None);
-    let number = match entry {
-        NumberEntry::Present => Some(present),
-        NumberEntry::Typed(number) => number,
-    };
-    let figures = number.map_or_else(|| " ".to_owned(), |number| number.to_string());
-    let count = figures.chars().count() as f32;
-    let [figure, room] = ROOM;
-    let width = (figure * count + room + 6.0).max(LIT);
-    let middle = FIELD.centre();
-    let right = middle.x + width / 2.0 - 3.0;
-    let is_present = entry == NumberEntry::Present;
-    let (top, high) = (FIELD.y + 3.0, FIELD.h - 6.0);
-    let last = right - room - figure;
-    let lit = if is_present {
-        Rect::new(middle.x - width / 2.0, top, width, high)
-    } else {
-        Rect::new(last, top, figure, high)
-    };
-    canvas.fill(lit, LIGHT);
-    let text = |size, colour| Text {
-        colour,
-        ..words(size)
-    };
-    let [large, small] = FIGURES;
-    for (back, one) in (0_u8..).zip(figures.chars().rev()) {
-        let colour = if is_present || back == 0 { DARK } else { WHITE };
-        let at = pt(last + figure / 2.0 - figure * f32::from(back), middle.y);
-        canvas.text(at, text(large, colour), one.encode_utf8(&mut [0; 4]));
-    }
-    let colour = if is_present { DARK } else { WHITE };
-    let letters = Text {
-        align: Align::Right,
-        ..text(small, colour)
-    };
-    canvas.text(pt(right, middle.y + 2.0), letters, unit);
 }
 
 /// Draws the window with the sources.
