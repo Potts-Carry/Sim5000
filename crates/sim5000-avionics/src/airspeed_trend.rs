@@ -10,7 +10,7 @@ use avionics_base::step::{Rate, Tick};
 /// How far the trend looks ahead, seconds.
 const AHEAD_S: f64 = 6.0;
 /// The time over which the acceleration is smoothed. Basis: assumed.
-const OVER: Duration = Duration::from_secs(1);
+const OVER: Duration = Duration::from_secs(2);
 /// The smallest trend that is one, knots. Basis: assumed.
 const LEAST_KT: f64 = 1.0;
 
