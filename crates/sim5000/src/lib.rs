@@ -8,6 +8,7 @@
 mod colours;
 mod error;
 mod flight_display;
+mod missing;
 #[cfg(test)]
 mod seen;
 

@@ -10,9 +10,9 @@ use sim_glass::{Canvas, FaceId, LayerId, Point, Rect, Rgba8, Text, polar, pt};
 use sim5000_avionics::flight::Flight;
 use sim5000_avionics::scales::{Mark, Scale};
 
-use super::missing::{Missing, plate};
 use super::{MIDDLE, SCREEN, Scales, TURN, angle};
 use crate::colours::{BLACK, GROUND, GROUND_FAR, SHADED, SKY, SKY_LOW, WHITE};
+use crate::missing::{Missing, plate};
 
 /// Where the nose points: the horizon passes here in level flight, and all of it turns about here.
 const NOSE: Point = pt(960.0, MIDDLE);
