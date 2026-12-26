@@ -4,7 +4,7 @@
 
 use avionics_base::transponder::{Code, Mode};
 use sim5000_avionics::controller::{Button, Function, Page};
-use sim5000_avionics::timer::TimerFace;
+use sim5000_avionics::timer::{Counts, TimerFace};
 
 use super::*;
 
@@ -109,4 +109,29 @@ fn a_timer_goes_with_the_power_of_its_display() {
     lose_power(&mut set);
     fly(&mut set, 1);
     assert_eq!(timers(&set), [TimerFace::default(); 2]);
+}
+
+/// What the timer of the left and of the right flight display shows.
+fn on_displays(set: &Set) -> [Option<u32>; 2] {
+    SIDES.map(|side| Some(set.flight_display(side)?.unit.flight().timer_s))
+}
+
+/// [3: SYS-321, PFD-154]
+#[test]
+fn a_flight_display_shows_the_timer_that_its_controller_works() {
+    for (side, [left, right]) in [(Side::Left, [88, 0]), (Side::Right, [0, 88])] {
+        let mut set = Set::switched_on(&[], [None; 5]);
+        fly(&mut set, 3);
+        assert_eq!(on_displays(&set), [Some(0); 2]);
+        touch(&mut set, side, &START[..2]);
+        let entry = [Button::Digit(1), Button::Digit(3), Button::Digit(0)];
+        touch(&mut set, side, &[Button::Count(Counts::Down), Button::Time]);
+        touch(&mut set, side, &entry);
+        touch(&mut set, side, &[Button::Enter, Button::Run]);
+        // Two seconds and a step: a countdown shows only whole seconds.
+        fly(&mut set, 100);
+        assert_eq!(on_displays(&set), [Some(left), Some(right)]);
+        let shown = timers(&set).map(|face| Some(face.seconds));
+        assert_eq!(shown, on_displays(&set), "both screens say the same");
+    }
 }
