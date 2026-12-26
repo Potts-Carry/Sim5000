@@ -21,7 +21,7 @@ const LEAST_FPM: f64 = 50.0;
 
 /// How many feet higher the aircraft will be at this vertical speed. None when the altitude stays.
 pub(super) fn climb(rate_fpm: f64) -> Option<f64> {
-    (rate_fpm.abs() >= LEAST_FPM).then_some(rate_fpm * MINUTES)
+    (rate_fpm.abs() >= LEAST_FPM).then_some(-rate_fpm * MINUTES)
 }
 
 /// Draws the line on the tape, with its left edge at `x`, from the pointer to the height `to`. One that
