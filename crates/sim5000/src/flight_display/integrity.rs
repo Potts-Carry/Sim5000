@@ -26,7 +26,7 @@ const EACH: f32 = 32.6;
 pub(super) fn draw(canvas: &mut Canvas<'_>, integrity: Integrity) {
     canvas.layer(LayerId::Annunciation);
     let (plate, ground, ink, lines): (_, _, _, &[(f32, &str)]) = match integrity {
-        Integrity::Lost => (LOST, AMBER, BLACK, &[(0.0, "GPS LOI")]),
+        Integrity::Lost => (LOST, BLACK, AMBER, &[(0.0, "GPS LOI")]),
         Integrity::Restored => (
             RESTORED,
             BOX,
