@@ -103,11 +103,29 @@ fn ground(canvas: &mut Canvas<'_>) {
     let (title, contents) = (place(Zone::Title), place(Zone::Contents));
     let page = Rect::new(0.0, title.y, SCREEN.w, title.h + contents.h);
     canvas.shade(page, CONTENTS[0], CONTENTS[1]);
-    canvas.shade(place(Zone::Buttons), BUTTONS[0], BUTTONS[1]);
+    shade(canvas, place(Zone::Buttons), BUTTONS);
     let labels = place(Zone::Labels);
     canvas.fill(labels, LABELS[0]);
     for x in DIVIDERS {
         canvas.line(pt(x, labels.y), pt(x, labels.bottom()), 1.5, LABELS[1]);
+    }
+}
+
+/// Fills `ground` from the first colour at its top to the second at its foot, in steps too small to
+/// be seen.
+fn shade(canvas: &mut Canvas<'_>, ground: Rect, [top, foot]: [Rgba8; 2]) {
+    /// How high a step is, at most.
+    const STEP: f32 = 2.0;
+    let steps = (ground.h / STEP).ceil().max(1.0) as u8;
+    for step in 0..steps {
+        let [from, to] = [step, step.saturating_add(1)].map(|of| f32::from(of) / f32::from(steps));
+        let part = Rect::new(
+            ground.x,
+            ground.y + ground.h * from,
+            ground.w,
+            ground.h * (to - from),
+        );
+        canvas.fill(part, Theme::mix(top, foot, (from + to) / 2.0));
     }
 }
 
