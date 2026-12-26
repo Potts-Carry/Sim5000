@@ -82,3 +82,52 @@ fn the_box_is_amber_when_the_altitude_is_left_again_until_another_is_selected() 
     let anew = stays(&mut crew, 20_000, 10_201.0);
     assert_eq!(anew, (AltitudeLook::Approaching, vec![true; 14]));
 }
+
+const fn inches(hundredths: u16) -> AltimeterSetting {
+    AltimeterSetting::InchesOfMercury { hundredths }
+}
+
+/// [3: PFD-051, PFD-052]
+#[test]
+fn a_turn_at_standard_pressure_prepares_a_setting_and_a_push_sets_it() {
+    let mut crew = Crew::default();
+    let mut after = |act: Act| {
+        crew.act(act, &Present::default());
+        (crew.setting(Side::Left), crew.prepared(Side::Left))
+    };
+    let standard = AltimeterSetting::Standard;
+    let turn = |clicks: i8| Act::TurnSetting(Side::Left, clicks);
+    let push = Act::PushSetting(Side::Left);
+    assert_eq!(after(turn(-1)), (standard, Some(inches(2_991))));
+    assert_eq!(after(turn(-3)), (standard, Some(inches(2_988))));
+    assert_eq!(after(push), (inches(2_988), None));
+    // Now a turn acts at once.
+    assert_eq!(after(turn(5)), (inches(2_993), None));
+    assert_eq!(after(push), (standard, None));
+    assert_eq!(after(push), (standard, None));
+}
+
+#[test]
+fn both_sides_have_one_setting_until_the_crew_parts_them() {
+    let mut crew = Crew::default();
+    let mut after = |acts: &[Act]| {
+        for act in acts {
+            crew.act(*act, &Present::default());
+        }
+        let settings = [Side::Left, Side::Right].map(|side| crew.setting(side));
+        (settings, crew.settings_differ())
+    };
+    let turn = [
+        Act::PushSetting(Side::Right),
+        Act::TurnSetting(Side::Right, 2),
+    ];
+    assert_eq!(after(&turn), ([AltimeterSetting::Standard; 2], false));
+    let push = [Act::PushSetting(Side::Left)];
+    assert_eq!(after(&push), ([inches(2_994); 2], false));
+    let part = [Act::SyncSettings(false), Act::TurnSetting(Side::Right, 1)];
+    assert_eq!(after(&part), ([inches(2_994), inches(2_995)], true));
+    assert_eq!(
+        after(&[Act::SyncSettings(true)]),
+        ([inches(2_994); 2], false)
+    );
+}
