@@ -20,6 +20,11 @@ const RANGE_FT: [i32; 2] = [-1_000, 45_000];
 /// not say how fast they do.
 const HALF_FLASH_US: u64 = 500_000;
 
+/// Whether what flashes is gone at `now`. All of it flashes together.
+pub(crate) const fn flash_is_dark(now: Time) -> bool {
+    now.micros() % (2 * HALF_FLASH_US) >= HALF_FLASH_US
+}
+
 /// A side of the cockpit. Each has a knob for the altimeter setting of its display.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Side {
@@ -209,7 +214,6 @@ impl Crew {
     /// The selected altitude as the displays show it at `now`, if there is one.
     #[must_use]
     pub fn altitude(&self, now: Time) -> Option<flight::SelectedAltitude> {
-        let gone = now.micros() % (2 * HALF_FLASH_US) >= HALF_FLASH_US;
         Some(flight::SelectedAltitude {
             feet: self.altitude.feet()?,
             look: match self.altitude.stage() {
@@ -217,7 +221,7 @@ impl Crew {
                 Stage::Approaching => AltitudeLook::Approaching,
                 Stage::Left => AltitudeLook::Left,
             },
-            figures: !(self.altitude.flashes() && gone),
+            figures: !(self.altitude.flashes() && flash_is_dark(now)),
         })
     }
 }

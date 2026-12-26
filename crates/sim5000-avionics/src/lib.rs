@@ -10,6 +10,7 @@ pub mod controller;
 pub mod crew;
 pub mod dial;
 pub mod flight;
+pub mod messages;
 pub mod reading;
 pub mod rolling;
 pub mod scales;

@@ -6,7 +6,10 @@
 use sim_glass::{Canvas, LayerId};
 use sim5000_avionics::unit::FlightUnit;
 
-use super::{Scales, airspeed, altitude, attitude, compass, lower_edge, notices, vertical_speed};
+use super::{
+    Scales, View, airspeed, altitude, attitude, compass, lower_edge, message_sign, notices,
+    vertical_speed,
+};
 use crate::missing::Missing;
 
 /// An instrument of the flight display.
@@ -16,6 +19,8 @@ pub enum Instrument {
     Attitude,
     /// The words that name a unit of the other side in use.
     Notices,
+    /// The sign that a system message is new.
+    MessageSign,
     /// The strip along the lower edge with speeds, temperature and time.
     LowerEdge,
     /// The tape of the airspeed with the Mach number.
@@ -29,11 +34,20 @@ pub enum Instrument {
 }
 
 impl Instrument {
+    /// How far to the right it stands in a view of the display.
+    pub(super) const fn aside(self, view: View) -> f32 {
+        match self {
+            Self::MessageSign => view.left,
+            _ => view.aside,
+        }
+    }
+
     /// Every one, the lowest first: the box of the heading lies over the field of the attitude, and the
     /// compass reaches into the strip along the lower edge.
-    pub(crate) const ALL: [Self; 7] = [
+    pub(crate) const ALL: [Self; 8] = [
         Self::Attitude,
         Self::Notices,
+        Self::MessageSign,
         Self::LowerEdge,
         Self::Airspeed,
         Self::Altitude,
@@ -46,6 +60,11 @@ impl Instrument {
         match self {
             Self::Attitude => attitude::draw(canvas, scales, flight),
             Self::Notices => notices::draw(canvas, flight),
+            Self::MessageSign => {
+                if flight.message_sign {
+                    message_sign::draw(canvas);
+                }
+            }
             Self::LowerEdge => lower_edge::draw(canvas, flight),
             Self::Airspeed => airspeed::draw(canvas, scales, flight, unit.shown_mach()),
             Self::Altitude => altitude::draw(canvas, scales, flight),
@@ -62,6 +81,7 @@ impl Instrument {
         let (field, look) = match self {
             Self::Attitude => (attitude::FIELD, Missing::Red),
             Self::Notices => (notices::WHOLE, Missing::Amber),
+            Self::MessageSign => (message_sign::WHOLE, Missing::Amber),
             Self::LowerEdge => (lower_edge::WHOLE, Missing::Amber),
             Self::Airspeed => (airspeed::WHOLE, Missing::Red),
             Self::Altitude => (altitude::WHOLE, Missing::Red),
