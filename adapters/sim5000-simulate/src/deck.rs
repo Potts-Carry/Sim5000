@@ -111,9 +111,10 @@ impl Place<FlightUnit> {
 }
 
 /// What the crew sees on the two displays.
-fn seen(sensed: &Sensed, crew: &Crew) -> Present {
+fn seen(sensed: &Sensed, crew: &Crew, references: &References) -> Present {
     let [(_, left), (_, right)] = sensed.taken(crew.units());
-    present(sensed.now, [&left, &right], crew)
+    let minimum = references.minimums.in_use().map(|minimum| minimum.feet());
+    present(sensed.now, [&left, &right], crew, minimum)
 }
 
 impl Deck {
@@ -124,10 +125,10 @@ impl Deck {
         if sensed.left.has_power || sensed.right.has_power {
             for act in acts {
                 // Another setting or another unit shows another altitude to whoever turns the next knob.
-                let seen = seen(sensed, &self.crew);
+                let seen = seen(sensed, &self.crew, &self.references);
                 self.crew.act(*act, &seen);
             }
-            let seen = seen(sensed, &self.crew);
+            let seen = seen(sensed, &self.crew, &self.references);
             self.crew.step(sensed.now, &seen);
         } else {
             self.crew = Crew::default();

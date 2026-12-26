@@ -422,3 +422,21 @@ fn each_display_has_the_trend_of_the_airspeed_that_it_shows() {
     assert_eq!(after(1..100, Some(false)), [Some(12.0), Some(-6.0)]);
     assert_eq!(after(100..101, Some(true)), [None; 2]);
 }
+
+/// [3: PFD-043]
+#[test]
+fn the_knob_for_the_altitude_stops_at_the_minimum_that_is_in_use() {
+    let mut deck = Deck::default();
+    assert!(deck.references.minimums.set(270));
+    let click = Act::TurnAltitude {
+        clicks: 3,
+        held: true,
+    };
+    let mut after = |millis, source, acts: &[Act]| {
+        deck.references.minimums.choose(source);
+        deck.go_on(&at(millis), acts).unwrap();
+        deck.crew.altitude(at(millis).now).unwrap().feet
+    };
+    assert_eq!(after(20, Source::Baro, &[click]), 270);
+    assert_eq!(after(40, Source::Off, &[click]), 500);
+}

@@ -4,18 +4,12 @@
 
 use avionics_base::readings::{AltimeterSetting, Bearing, Feet, PressureUnit};
 use avionics_base::time::Time;
-use avionics_systems::selected::{Clicks, SelectedAltitude, SelectedHeading, Stage};
+use avionics_systems::selected::{SelectedAltitude, SelectedHeading, Stage};
 
+use crate::altitude_knob;
 use crate::flight::{self, AltitudeLook};
 use crate::units::Choice;
 
-/// What a click of the knob for the altitude adds, feet: 02537-03a#s2-1-setting-the-selected-altitude.
-const STEP_FT: i32 = 1_000;
-/// What it adds while the knob is held down.
-const FINE_STEP_FT: i32 = 100;
-/// The lowest and the highest altitude that can be selected, feet: the range in which the original holds
-/// one, 02537-03a#tab-7-4.
-const RANGE_FT: [i32; 2] = [-1_000, 45_000];
 /// How long the figures are there and how long they are gone while they flash. Assumed: the original does
 /// not say how fast they do.
 const HALF_FLASH_US: u64 = 500_000;
@@ -102,6 +96,8 @@ pub struct Present {
     pub heading: Option<Bearing>,
     /// The present altitude.
     pub altitude: Option<Feet>,
+    /// The minimum altitude in use, feet.
+    pub minimum_ft: Option<u16>,
 }
 
 /// What the crew has selected.
@@ -141,9 +137,8 @@ impl Crew {
                 self.heading = taken.unwrap_or(self.heading);
             }
             Act::TurnAltitude { clicks, held } => {
-                let each_ft = if held { FINE_STEP_FT } else { STEP_FT };
-                let clicks = Clicks { clicks, each_ft };
-                self.altitude.turn(clicks, RANGE_FT, present.altitude);
+                let (altitude, minimum) = (present.altitude, present.minimum_ft);
+                altitude_knob::turn(&mut self.altitude, clicks, held, altitude, minimum);
             }
             Act::TurnSetting(side, clicks) => self.set(side, |altimeter| altimeter.turn(clicks)),
             Act::PushSetting(side) => self.set(side, Altimeter::push),

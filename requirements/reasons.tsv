@@ -77,6 +77,7 @@ PFD-164	the steps have a touch of its own for the bug; in figure 2-7 the bugs of
 PFD-165	the original has no line at a constant speed and does not say from when on a speed is one, nor how the acceleration is made steady; without both the line would never rest
 PFD-166	the original has no line at a constant altitude and does not say from when on it is one; 50 fpm is the smallest step of the vertical speed in figures
 PFD-168	in the original the limit depends on the phase of flight, which this deck does not know yet, so only whether the receiver vouches for the position is weighed; what the display says at the first position is not told
+PFD-169	the original says that the minimum can be selected and not how the knob comes there and goes on; a whole hundred is a step of the knob already
 EIS-001	no text gives the width; measured in figure 3-1, where the strip has 217 of 992 parts
 EIS-010	the text names amber and red for the pointer and the figures; that the scale has the same meaning is seen in the figure
 EIS-025	the original names the condition for all three together, a probe without a value and a bus without power; that each has dashes of its own when it is missing is ours
