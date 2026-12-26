@@ -12,13 +12,13 @@ use sim_avionics_bay::InstalledAvionics;
 use sim_avionics_panel::{
     AvionicsPanel, CockpitScreen, Finger, PanelFrame, ScreenPlace, Unit as Aboard,
 };
-use sim_glass_screen::Camera;
+use sim_glass_screen::{Camera, Turns};
 use sim_render::OverlayQuad;
 use sim5000_avionics::screens::Display;
 
 use crate::Set;
 use crate::glass::{Glass, GlassPictureError, Kept};
-use face::{Due, Face};
+use face::Face;
 
 /// What the model of the cockpit calls the left flight display.
 const LEFT: &str = "pfd_left";
@@ -39,8 +39,7 @@ pub struct Panel {
 struct Screens<E: Error + 'static> {
     left: Face<E>,
     right: Face<E>,
-    /// Whether the right one is drawn next when both could wait.
-    right_is_next: bool,
+    turns: Turns,
 }
 
 impl<E: Error + 'static> Screens<E> {
@@ -48,7 +47,7 @@ impl<E: Error + 'static> Screens<E> {
         Self {
             left: Face::new(LEFT),
             right: Face::new(RIGHT),
-            right_is_next: false,
+            turns: Turns::new(),
         }
     }
 
@@ -78,14 +77,13 @@ impl<E: Error + 'static> Screens<E> {
         let right = self
             .right
             .look(set.unit(Display::RightFlight), size(RIGHT), now);
-        let one_waits = (left, right) == (Due::Soon, Due::Soon);
-        if !(one_waits && self.right_is_next) {
+        let [left_is_drawn, right_is_drawn] = self.turns.take([left, right]);
+        if left_is_drawn {
             self.left.draw(for_left);
         }
-        if !one_waits || self.right_is_next {
+        if right_is_drawn {
             self.right.draw(for_right);
         }
-        self.right_is_next ^= one_waits;
     }
 
     fn cockpit_screens(&self) -> Vec<CockpitScreen<'_>> {

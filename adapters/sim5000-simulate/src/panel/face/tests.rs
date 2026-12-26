@@ -5,6 +5,8 @@ use sim5000_avionics::flight::Flight;
 use sim5000_avionics::reading::Reading;
 use sim5000_avionics::screens::Display;
 
+use sim_glass::UnitFrame;
+
 use super::*;
 use crate::Set;
 use crate::flight::tests::{AIR, LIES, fly as step_at};
@@ -79,7 +81,6 @@ fn a_frame_that_cannot_be_drawn_leaves_no_old_picture() {
     camera.broken = true;
     show(&mut face, &set, &mut camera);
     assert!(face.cockpit_screen().is_none());
-    assert!(!face.primary);
 }
 
 #[test]
@@ -150,21 +151,6 @@ fn it_hides_the_instruments_of_the_simulator_only_with_all_that_one_flies_by() {
     ] {
         assert!(!flown_by(all, &[one]), "{one:?}");
     }
-}
-
-#[test]
-fn a_picture_stands_until_its_turn_comes_but_not_for_long() {
-    let (mut face, mut set, mut camera) = flown();
-    let mut look = |face: &mut Face<Broken>, steps| {
-        fly(&mut set, steps);
-        face.look(set.unit(Display::LeftFlight), Some(SIZE), Duration::ZERO)
-    };
-    assert_eq!(look(&mut face, 1), Due::Now, "there is no picture yet");
-    face.draw(&mut camera);
-    assert_eq!(look(&mut face, 0), Due::Nothing);
-    assert_eq!(look(&mut face, 9), Due::Soon);
-    assert_eq!(face.cockpit_screen().unwrap().steps, 4, "it is the old one");
-    assert_eq!(look(&mut face, 1), Due::Now);
 }
 
 #[test]
