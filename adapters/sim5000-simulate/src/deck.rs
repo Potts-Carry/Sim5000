@@ -2,14 +2,13 @@
 // Copyright (C) 2026 Fang Luo
 //! What the units of this deck know, step by step.
 
-use avionics_base::readings::{Bearing, State};
 use avionics_base::step::{Clock, Event, Gate, OtherNumber, StepError};
 use avionics_base::time::Time;
-use avionics_systems::selected::SelectedHeading;
+use sim5000_avionics::crew::{Act, Crew};
 use sim5000_avionics::screens::Display;
 use sim5000_avionics::unit::FlightUnit;
 
-use crate::flight::flight;
+use crate::flight::{flight, present};
 use crate::sensed::{Sensed, Sources};
 
 /// The units of a set. They change in a step and nowhere else.
@@ -19,18 +18,9 @@ pub(crate) struct Deck {
     gate: Gate,
     left: Place,
     right: Place,
-    /// Both displays show the same one. The controller of the autopilot, where its knob is, has no supply
-    /// here that is known, so it is kept while either display has power. Basis of that: assumed.
-    heading: SelectedHeading,
-}
-
-/// What the crew does at the knobs.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Act {
-    /// Turns the one for the selected heading by so many clicks of a degree, to the right above zero.
-    TurnHeading(i8),
-    /// Pushes it, which selects the present heading.
-    TakeHeading,
+    /// Both displays show the same. The controller of the autopilot, where the knobs are, has no supply here
+    /// that is known, so it is kept while either display has power. Basis of that: assumed.
+    crew: Crew,
 }
 
 /// Where a display unit is built in.
@@ -56,10 +46,10 @@ impl Place {
     /// Takes a step at `now` with what the units of its side say.
     ///
     /// A unit without power forgets everything, and begins anew when the power is back.
-    fn go_on(&mut self, now: Time, sources: &Sources, selected: SelectedHeading) {
+    fn go_on(&mut self, now: Time, sources: &Sources, crew: &Crew) {
         if sources.has_power {
             let unit = self.unit.get_or_insert(FlightUnit::START);
-            unit.step(&flight(now, sources, selected));
+            unit.step(&flight(now, sources, crew));
             self.steps = self.steps.wrapping_add(1);
         } else {
             self.unit = None;
@@ -73,25 +63,17 @@ impl Deck {
     pub(crate) fn go_on(&mut self, sensed: &Sensed, acts: &[Act]) -> Result<(), StepError> {
         self.clock.tick(sensed.now)?;
         if sensed.left.has_power || sensed.right.has_power {
+            let present = present(sensed.now, [&sensed.left, &sensed.right]);
             for act in acts {
-                self.act(*act, sensed);
+                self.crew.act(*act, &present);
             }
+            self.crew.step(sensed.now, &present);
         } else {
-            self.heading = SelectedHeading::default();
+            self.crew = Crew::default();
         }
-        self.left.go_on(sensed.now, &sensed.left, self.heading);
-        self.right.go_on(sensed.now, &sensed.right, self.heading);
+        self.left.go_on(sensed.now, &sensed.left, &self.crew);
+        self.right.go_on(sensed.now, &sensed.right, &self.crew);
         Ok(())
-    }
-
-    /// Without a present heading a push changes nothing.
-    fn act(&mut self, act: Act, sensed: &Sensed) {
-        self.heading = match act {
-            Act::TurnHeading(clicks) => self.heading.turned(clicks),
-            Act::TakeHeading => present(sensed)
-                .and_then(SelectedHeading::next_to)
-                .unwrap_or(self.heading),
-        };
     }
 
     /// Hears of an event. What was measured before it is no longer taken.
@@ -109,17 +91,6 @@ impl Deck {
         let steps = place.steps;
         place.unit.as_ref().map(|unit| Running { unit, steps })
     }
-}
-
-/// The present heading: that of the left side, or of the right one when the left has none. Basis: assumed;
-/// the original has one knob for both displays and does not say whose heading it takes.
-fn present(sensed: &Sensed) -> Option<Bearing> {
-    let of = |sources: &Sources| {
-        let heading = sources.heading?.read_at(sensed.now).magnetic;
-        // That of a unit which tests itself is made up.
-        heading.valid().filter(|_| heading.state() == State::Valid)
-    };
-    of(&sensed.left).or_else(|| of(&sensed.right))
 }
 
 #[cfg(test)]

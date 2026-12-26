@@ -379,7 +379,13 @@ fn a_mach_number_that_is_known_stays_when_the_airspeed_is_lost() {
 fn a_crossed_out_tape_has_no_edge_of_its_own() {
     let of_a_tape = |one: &&Seen| [FILM, TAPE_EDGE].contains(&one.colour);
     assert!(seen(&whole()).iter().any(|one| of_a_tape(&one)));
-    let left = seen(&Flight::UNKNOWN);
+    // The box of the selected altitude above the tape keeps its edge.
+    let is_above = |one: &&Seen| match &one.shape {
+        Shape::Line(points, _) => points.iter().all(|at| at[1] < ALTITUDE.y + 0.1),
+        _ => false,
+    };
+    let mut left = seen(&Flight::UNKNOWN);
+    left.retain(|one| !is_above(&one));
     assert_eq!(left.iter().find(of_a_tape), None);
 }
 

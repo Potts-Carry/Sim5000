@@ -13,9 +13,9 @@ use avionics_base::time::{STEP, Time};
 use avionics_simulate::instant;
 use sim_avionics_bay::{InstalledAvionics, PanelKey, Readings, ServoDemand, Signal, Units, Wanted};
 use sim_core::{TICKS_PER_SECOND, TickSpan};
+use sim5000_avionics::crew::Act;
 
 use crate::Supply;
-use crate::deck::Act;
 use crate::flight::RANGES;
 use crate::set::Set;
 
@@ -182,7 +182,7 @@ impl InstalledAvionics for Set {
         false
     }
 
-    /// The altimeter cannot be set yet.
+    /// The altimeter cannot be set yet, and the simulator has no key for the selected altitude.
     fn press(&mut self, key: PanelKey) {
         match key {
             PanelKey::HeadingLeft => self.act(Act::TurnHeading(-1)),

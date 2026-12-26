@@ -1,26 +1,40 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Fang Luo
-//! The tape of the altitude at the right, its pointer, and the altimeter setting below it.
+//! The tape of the altitude at the right, its pointer, the selected altitude above it with its bug, and the
+//! altimeter setting below it.
 //!
 //! Places and sizes are derived: measured in 02537-03a#fig-2-59, #fig-2-62, #fig-2-14 and #fig-2-1, to
 //! about a unit. What is assumed says so.
 
-use sim_glass::{Align, Canvas, FaceId, LayerId, Rect, Rgba8, Text, pt};
-use sim5000_avionics::flight::{Flight, Setting};
+use sim_glass::{Align, Canvas, FaceId, LayerId, Point, Rect, Rgba8, Text, pt};
+use sim5000_avionics::flight::{AltitudeLook, Flight, SelectedAltitude, Setting};
 use sim5000_avionics::rolling::{higher, lowest};
 use sim5000_avionics::scales::{Mark, Scale};
 
 use super::missing::{self, Missing};
 use super::tape::{HIGHER, Outer, Window, film, plate, pointer};
 use super::{MIDDLE, Scales};
-use crate::colours::{BLACK, CYAN, TAPE_FIGURE, WHITE};
+use crate::colours::{AMBER, BLACK, BOX, CYAN, TAPE_EDGE, TAPE_FIGURE, WHITE};
 
 /// All of it.
-pub(super) const WHOLE: Rect = Rect::new(1318.5, 156.5, 158.5, 550.5);
+pub(super) const WHOLE: Rect = Rect::new(1318.5, 107.8, 158.5, 599.2);
 /// The tape between the boxes at its two ends.
 const TAPE: Rect = Rect::new(1318.5, 156.5, 158.5, 506.0);
 /// The box of the altimeter setting.
 const SETTING: Rect = Rect::new(1318.5, 662.5, 158.5, 44.5);
+/// The box of the selected altitude: 02537-03a#fig-2-1.
+const SELECTED: Rect = Rect::new(1318.5, 107.8, 158.5, 48.7);
+/// Heights of its figures, the last two smaller. They are lower than in the original, whose figures are
+/// narrower: five of them have to stay clear of the symbol.
+const SELECTED_HEIGHTS: [f32; 2] = [31.0, 24.0];
+/// The symbol of the bug in that box.
+const SYMBOL: Bug = Bug {
+    part: Rect::new(1329.1, 121.3, 12.4, 24.8),
+    notch: [4.8, 5.3],
+};
+/// How wide and how high the bug on the tape is, and its notch: 02537-03a#fig-2-14.
+const BUG: [f32; 2] = [16.5, 40.0];
+const BUG_NOTCH: [f32; 2] = [11.2, 9.0];
 /// Units for a foot.
 const FOOT: f32 = 0.466;
 /// The part of the pointer with the hundreds and what is above them.
@@ -50,12 +64,18 @@ pub(super) fn draw(canvas: &mut Canvas<'_>, scales: &Scales, flight: &Flight) {
     // Beyond this the first figure would be missing, and what is left would look like an altitude.
     let altitude = flight.altitude_ft.valid();
     if let Some(altitude) = altitude.filter(|altitude| altitude.abs() <= GREATEST) {
-        film(canvas, &plate(TAPE, Outer::Right, [true, false]));
+        film(canvas, &plate(TAPE, Outer::Right, [false; 2]));
         canvas.clipped(TAPE, |canvas| scale(canvas, scales, altitude as f32));
+        if let Some(selected) = flight.selected_altitude {
+            canvas.clipped(TAPE, |canvas| {
+                bug(canvas, height(altitude as f32, selected.feet as f32))
+            });
+        }
         number(canvas, altitude);
     } else {
         without(canvas, scales);
     }
+    selected(canvas, flight.selected_altitude);
     setting(canvas, flight.setting);
 }
 
@@ -150,6 +170,71 @@ fn number(canvas: &mut Canvas<'_>, altitude: f64) {
     // Assumed: the original shows no altitude below zero. The sign stands before the first figure.
     if altitude < 0.0 {
         window(free).roll(canvas, [("-".to_owned(), 0.0)].into_iter());
+    }
+}
+
+/// A cyan plate with a notch at its right.
+#[derive(Debug, Clone, Copy)]
+struct Bug {
+    part: Rect,
+    /// How deep the notch is, and half of how high.
+    notch: [f32; 2],
+}
+
+impl Bug {
+    fn corners(self) -> [Point; 7] {
+        let Self { part, notch } = self;
+        let ([deep, half], middle) = (notch, part.centre().y);
+        [
+            pt(part.x, part.y),
+            pt(part.right(), part.y),
+            pt(part.right(), middle - half),
+            pt(part.right() - deep, middle),
+            pt(part.right(), middle + half),
+            pt(part.right(), part.bottom()),
+            pt(part.x, part.bottom()),
+        ]
+    }
+}
+
+/// The bug on the tape at the height `y`, or at the nearer end. Assumed: half of it is seen there.
+fn bug(canvas: &mut Canvas<'_>, y: f32) {
+    let [wide, high] = BUG;
+    let y = y.clamp(TAPE.y, TAPE.bottom());
+    let bug = Bug {
+        part: Rect::new(1322.0, y - high / 2.0, wide, high),
+        notch: BUG_NOTCH,
+    };
+    canvas.edged_polygon(&bug.corners(), CYAN, 1.0, BLACK);
+}
+
+/// The box with the selected altitude: 02537-03a#fig-2-1, #fig-2-53, and #fig-2-62 without one. Assumed: only
+/// the figures flash.
+fn selected(canvas: &mut Canvas<'_>, selected: Option<SelectedAltitude>) {
+    let (ground, ink) = match selected.map_or(AltitudeLook::Plain, |selected| selected.look) {
+        AltitudeLook::Plain => (BOX, CYAN),
+        AltitudeLook::Approaching => (CYAN, BLACK),
+        AltitudeLook::Left => (AMBER, BLACK),
+    };
+    let corners = plate(SELECTED, Outer::Right, [true, false]);
+    canvas.polygon(&corners, ground);
+    canvas.outline(&corners, 1.0, TAPE_EDGE);
+    canvas.polygon(&SYMBOL.corners(), ink);
+    let Some(selected) = selected else {
+        for left in [1359.0, 1380.0, 1401.0, 1422.0] {
+            canvas.line(pt(left, 139.2), pt(left + 17.0, 139.2), 3.0, ink);
+        }
+        return;
+    };
+    if selected.figures {
+        let [high, low] = SELECTED_HEIGHTS;
+        let large = Text::new(FaceId::Flight, high, ink);
+        let figures = selected.feet.to_string();
+        let small = figures.len().saturating_sub(2);
+        // Assumed: an altitude of one or two figures has none that is large.
+        let (large_ones, small_ones) = figures.split_at_checked(small).unwrap_or(("", &figures));
+        let runs = [(large, large_ones), (large.sized(low), small_ones)];
+        canvas.runs(pt(1466.4, 135.3), Align::Right, &runs);
     }
 }
 
