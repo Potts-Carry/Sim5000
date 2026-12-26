@@ -203,7 +203,7 @@ licenses() {
     sed -i.tmp '/^without=/s/ indicate-sha256 / /' "$tree/scripts/check-licenses.sh"
     rejects check-licenses "no licence in the manifest: indicate-sha256"
     # The simulator's crates go by the licence of their repository, at one revision and by name.
-    sed -i.tmp 's|Simulate?rev=835b|Simulate?rev=935b|' "$tree/scripts/check-licenses.sh"
+    sed -i.tmp 's|Simulate?rev=[0-9a-f]\{4\}|Simulate?rev=0000|' "$tree/scripts/check-licenses.sh"
     rejects check-licenses "no licence in the manifest: sim-apollo"
     sed -i.tmp '/^at_the_top=/s/ sim-render / /' "$tree/scripts/check-licenses.sh"
     rejects check-licenses "no licence in the manifest: sim-render"

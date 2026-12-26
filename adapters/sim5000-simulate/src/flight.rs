@@ -5,60 +5,72 @@
 //! The ranges are those of the units, never limits of the aircraft. Basis: assumed; no paper that may be
 //! named here says them.
 
-use std::ops::RangeInclusive;
-
-use avionics_base::laws::{Lie, pressure_altitude, side_force};
+use avionics_base::readings::{self as told, Quantity, Range, State};
+use avionics_simulate::Ranges;
 use sim5000_avionics::flight::{Flight, Setting};
 use sim5000_avionics::reading::Reading;
 
 use crate::sensed::Sensed;
 
-const PITCH_DEG: RangeInclusive<f64> = -90.0..=90.0;
-const BANK_DEG: RangeInclusive<f64> = -180.0..=180.0;
-const HEADING_DEG: RangeInclusive<f64> = 0.0..=360.0;
-const SIDE_FORCE_G: RangeInclusive<f64> = -6.0..=6.0;
-const TURN_DEG_S: RangeInclusive<f64> = -200.0..=200.0;
-const ALTITUDE_FT: RangeInclusive<f64> = -2_000.0..=60_000.0;
+/// What the units of this deck can measure. It does not show the last three yet, and the last two are of a
+/// satellite receiver, which it does not read.
+pub(crate) const RANGES: Ranges = Ranges {
+    side_force: range(-6.0, 6.0),
+    turn: range(-200.0, 200.0),
+    airspeed: range(0.0, 600.0),
+    mach: range(0.0, 1.0),
+    pressure_altitude: range(-2_000.0, 60_000.0),
+    vertical_speed: range(-20_000.0, 20_000.0),
+    outside_temperature: range(-90.0, 70.0),
+    height_above_sea: range(-2_000.0, 60_000.0),
+    ground_speed: range(0.0, 1_000.0),
+};
 
-/// What the displays are told of `sensed`. What it does not speak of has no data.
+/// From one end to the other, in whatever order they come. Ends that are no numbers do not compile in a
+/// constant, since turning them round never ends.
+const fn range<Q: Quantity>(one: f64, other: f64) -> Range<Q> {
+    match Range::new(one, other) {
+        Some(found) => found,
+        None => range(other, one),
+    }
+}
+
+/// What the displays are told of `sensed`. What it does not speak of has no data, and a message that is too
+/// old has none either.
 ///
-/// The crew cannot set the altimeter yet, so it stands at standard pressure, and the display says so.
+/// The crew cannot set the altimeter yet, so it stands at standard pressure, and the display says so. The
+/// track is measured against true north and the display wants magnetic north, so it is not shown yet.
 pub(crate) fn flight(sensed: &Sensed) -> Flight {
     let mut flight = Flight {
         setting: Some(Setting::Standard),
         ..Flight::UNKNOWN
     };
-    match Lie::of(sensed.to_level) {
-        Some(lie) => {
-            flight.pitch_deg = Reading::measured(lie.pitch().0, PITCH_DEG);
-            flight.bank_deg = Reading::measured(lie.bank().0, BANK_DEG);
-            flight.heading_deg = Reading::measured(lie.heading().0, HEADING_DEG);
-            // Near the vertical there is no rate of turn, and nothing is broken.
-            if let Some(turn) = lie.turn(sensed.rates_rad_s) {
-                flight.turn_rate_deg_s = Reading::measured(turn.0, TURN_DEG_S);
-            }
-        }
-        None => {
-            flight.pitch_deg = Reading::FAILED;
-            flight.bank_deg = Reading::FAILED;
-            flight.heading_deg = Reading::FAILED;
-            flight.turn_rate_deg_s = Reading::FAILED;
-        }
+    if let Some(attitude) = sensed.attitude.map(|message| message.read_at(sensed.now)) {
+        flight.pitch_deg = shown(attitude.pitch);
+        flight.bank_deg = shown(attitude.bank);
+        flight.side_force_g = shown(attitude.side_force);
+        flight.turn_rate_deg_s = shown(attitude.turn);
     }
-    if let Some([_, right, _]) = sensed.force_m_s2 {
-        let force = side_force(right).map(|force| force.0);
-        flight.side_force_g = known(force, SIDE_FORCE_G);
+    if let Some(heading) = sensed.heading.map(|message| message.read_at(sensed.now)) {
+        flight.heading_deg = shown(heading.magnetic);
     }
-    if let Some(static_pa) = sensed.static_pa {
-        let altitude = pressure_altitude(static_pa).map(|altitude| altitude.0);
-        flight.altitude_ft = known(altitude, ALTITUDE_FT);
+    if let Some(air) = sensed.air.map(|message| message.read_at(sensed.now)) {
+        flight.airspeed_kt = shown(air.airspeed);
+        flight.mach = shown(air.mach);
+        flight.altitude_ft = shown(air.pressure_altitude);
+        flight.vertical_speed_fpm = shown(air.vertical_speed);
     }
     flight
 }
 
-/// What a law made of a measurement. Where it has no result the measurement cannot be true.
-fn known(value: Option<f64>, range: RangeInclusive<f64>) -> Reading<f64> {
-    value.map_or(Reading::FAILED, |value| Reading::measured(value, range))
+/// The same reading for the displays. Its range was checked where it was made. The value of a unit that
+/// tests itself is made up and not shown.
+fn shown<Q: Quantity>(reading: told::Reading<Q>) -> Reading<f64> {
+    match (reading.state(), reading.valid()) {
+        (State::Valid, Some(value)) => Reading::measured(value.value(), f64::MIN..=f64::MAX),
+        (State::Failed(_), _) => Reading::FAILED,
+        _ => Reading::NO_DATA,
+    }
 }
 
 #[cfg(test)]
