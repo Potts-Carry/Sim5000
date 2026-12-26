@@ -18,5 +18,6 @@ pub mod screens;
 pub mod softkeys;
 pub mod strip;
 pub mod table;
+pub mod timer;
 pub mod unit;
 pub mod units;

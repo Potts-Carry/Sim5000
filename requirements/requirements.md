@@ -11,7 +11,7 @@ One row is one behaviour that can be tested. The program `rows` reads this file,
 
 ## What is here
 
-The rows are written part by part. Here are the displays, the controllers, their controls, the softkeys with all their levels, the first screens and the panes: of chapter 1 of 02537-03a the two headings about the system and its controls, and of the third power-on with the alignment, the normal operation, the reversion, the failure of a touchscreen controller and the annunciations. Of chapter 2 they are the flight instruments: attitude, airspeed with the speed bugs, altitude with its alerts, the altimeter setting, vertical speed, compass, turn rate, course deviation, bearing pointers, wind, temperature and minimums, the units of the other side, and what stands in place of a value that is missing.
+The rows are written part by part. Here are the displays, the controllers, their controls, the softkeys with all their levels, the first screens and the panes: of chapter 1 of 02537-03a the two headings about the system and its controls, and of the third power-on with the alignment, the normal operation, the reversion, the failure of a touchscreen controller and the annunciations. Of the sixth part, the utilities, there is the timer. Of chapter 2 they are the flight instruments: attitude, airspeed with the speed bugs, altitude with its alerts, the altimeter setting, vertical speed, compass, turn rate, course deviation, bearing pointers, wind, temperature and minimums, the units of the other side, and what stands in place of a value that is missing.
 
 The two tables of softkeys say which level a softkey stands on, and in which order, but not at which place below the screen. Pictures show places: of the two top levels, and figure 6-111 of one lower level, where the softkeys follow each other from the first place on and `Back` comes after them (SYS-305). The rows of the other levels give the order alone.
 
@@ -30,7 +30,7 @@ Not yet here from chapter 2:
 
 - vertical deviation, glideslope, glidepath and the marks for vertical navigation
 - angle of attack, pitch limit, flight path marker, headings on the horizon and synthetic vision
-- the altimeter setting for zero at the airport (QFE), the target for the engines on `Speed Bugs`, how the timer is worked, and the time of day in another form than `UTC`
+- the altimeter setting for zero at the airport (QFE), the target for the engines on `Speed Bugs`, and the time of day in another form than `UTC`
 - marker beacons, the warning for a low altitude, differences between two sensors (black on amber), the plate `VDI`, how these plates and those of PFD-140 flash when they are new, dead reckoning, and what an unusual attitude takes away and adds: the red chevrons, and the band of sky or ground at the edge of the screen, whose height no figure shows
 - when the deviation scale of the flight plan changes between phases of flight and on an approach, and when the source changes by itself
 
@@ -48,6 +48,7 @@ Of the other chapters only the places that the rows cite have been read: the pag
 
 Where the original is not at one with itself, or leaves something open:
 
+- `Timer`: the steps let the crew choose among several timers, and figure 1-31 shows the screen of one without a way to another. SYS-317 follows the figure; how a timer is chosen is open.
 - `CAS Up` and `CAS Dn` on a flight display: table 1-1 has them on its first level. The third chapter says and shows that in reversion `CAS` leads to them; SYS-188 follows it. The picture of the first level in reversion, figure 1-23, is too coarse to read every label.
 - `Split` in the button bar: figure 1-7 names it, table 1-4 does not, and nothing says what it does.
 - `FPA`: the table of Split Mode has the choices `Auto`, `On` and `Off`, the table of Full Mode none, and chapter 2 has `Off`, `Manual` and `Auto` without naming a mode. SYS-303 takes those of chapter 2 for Full Mode, SYS-259 keeps those of the table for Split Mode.
@@ -262,6 +263,20 @@ Where the original is not at one with itself, or leaves something open:
 | SYS-140 | 02537-03a#s1-2-perf-performance-screen | 'PERF', two rows of three below a box that names the data in use: 'Weight and Fuel', 'Takeoff Data', 'Active PERF'; 'Landing Data', 'Speed Bugs', 'Flap Speeds'. | std | assumed | medium |
 | SYS-141 | 02537-03a#s1-2-waypoint-info-screen | 'Waypoint Info': 'Airport', 'INT', 'VOR'; 'NDB', 'VRP', 'User Waypoint'; 'Create Waypoint' alone in the middle of the last row. | std | sourced | medium |
 | SYS-142 | 02537-03a#s1-2-nearest-screen | 'Nearest': 'Airport', 'INT', 'VOR'; 'NDB', 'VRP', 'User'; 'Airspace', 'ARTCC', 'FSS', 'Weather'. | std | sourced | medium |
+
+### Timer
+
+| id | source | requirement | gear | basis | level |
+|---|---|---|---|---|---|
+| SYS-314 | 02537-03a#s1-6-timer | A timer counts up or down from the time that the crew gave it, in hours, minutes and seconds. | std | sourced | medium |
+| SYS-315 | 02537-03a#s1-6-timer | A timer that has counted down to zero goes on from there and counts up. | std | sourced | medium |
+| SYS-316 | 02537-03a#s1-6-timer | 'Reset' puts a timer that counts down back to the time it was given, and one that counts up to zero. | std | sourced | medium |
+| SYS-317 | 02537-03a#fig-1-31 | 'Timer': at the top the button 'Time' with the time in cyan, below it 'Count' with 'Up' above 'Down', at its left 'Reset', at its right 'Start' or 'Stop'. The way in which the timer counts has the green bar. | std | sourced | medium |
+| SYS-318 | 02537-03a#s1-6-timer | 'Start' starts the timer and then reads 'Stop', which stops it. | std | sourced | medium |
+| SYS-319 | 02537-03a#s1-6-timer | 'Add Timer' brings timers of the crew's own beside that of the flight display. Such a timer can have a message for its end and goes with 'Delete'; that of the flight display has neither. | std | sourced | low |
+| SYS-320 | 02537-03a#s1-6-timer | The time of a timer is given on a keypad or with the right knobs. | std | sourced | medium |
+| SYS-321 | 02537-03a#s1-6-timer | Each flight display has a timer of its own, and the touchscreen controller of its side works it. | std | assumed | medium |
+| SYS-322 | 02537-03a#s1-6-timer | 'Reset' stops a timer that runs. Choosing the other way to count changes neither the time nor whether the timer runs, and a countdown that is chosen so has that time as the one it was given. | std | assumed | low |
 
 ### Who controls which pane
 

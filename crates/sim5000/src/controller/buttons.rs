@@ -9,14 +9,17 @@
 use sim_glass::{Canvas, Point, Rect, Rgba8, pt};
 use sim5000_avionics::controller::{Button, Controller};
 
-use super::words;
-use crate::colours::{BLACK, SIGN, SIGN_LOW};
+use super::tiles::write;
+use crate::colours::{BLACK, SIGN, SIGN_LOW, WHITE};
 
 /// The ground of a button at its upper edge and at its foot, and its edge.
 const GROUND: [Rgba8; 2] = [Rgba8::rgb(76, 114, 140), Rgba8::rgb(40, 45, 46)];
 const EDGE: Rgba8 = Rgba8::rgb(86, 108, 123);
 /// The colour of the arrows, between the light and the dark of the original.
 const ARROW: Rgba8 = Rgba8::rgb(107, 188, 209);
+/// An arrow and a label that lead nowhere now, as at the ends of a list: 02537-03a#fig-4-24.
+const DIM: Rgba8 = Rgba8::rgb(66, 92, 101);
+pub(super) const SUBDUED: Rgba8 = Rgba8::rgb(93, 96, 98);
 /// The upper edge and the height of every button.
 const TOP: f32 = 536.8;
 const HIGH: f32 = 65.4;
@@ -26,33 +29,62 @@ const LETTERS: f32 = 11.5;
 /// How far down the light of a button goes.
 const LIGHT: f32 = 14.0;
 
-/// Where a button is.
-pub(super) const fn place(button: Button) -> Rect {
-    let (left, right) = match button {
-        Button::Back => (2.0, 68.5),
-        Button::Message => (172.0, 238.5),
-        Button::Up => (346.0, 412.5),
-        Button::Down => (412.5, 479.0),
-    };
-    Rect::new(left, TOP, right - left, HIGH)
+/// The buttons of the bar from left to right, and where each of them is.
+const PLACES: [(Button, [f32; 2]); 5] = [
+    (Button::Back, [2.0, 68.5]),
+    (Button::Home, [87.0, 153.5]),
+    (Button::Message, [172.0, 238.5]),
+    (Button::Up, [346.0, 412.5]),
+    (Button::Down, [412.5, 479.0]),
+];
+
+/// Where each button is.
+pub(super) fn places() -> impl Iterator<Item = (Button, Rect)> {
+    let place = |[left, right]: [f32; 2]| Rect::new(left, TOP, right - left, HIGH);
+    PLACES
+        .map(|(button, ends)| (button, place(ends)))
+        .into_iter()
 }
 
-/// Draws the buttons that are there now.
+/// Draws the buttons that are there now. One that does nothing now is subdued.
 pub(super) fn draw(canvas: &mut Canvas<'_>, controller: &Controller) {
-    for button in controller.buttons() {
-        let place = place(button);
+    for (button, place) in places() {
+        if !controller.shows(button) {
+            continue;
+        }
+        let (letters, colour) = if controller.page.has(button, &controller.messages) {
+            (WHITE, ARROW)
+        } else {
+            (SUBDUED, DIM)
+        };
         canvas.fill(place, GROUND[1]);
         let light = Rect::new(place.x, place.y, place.w, LIGHT);
         canvas.shade(light, GROUND[0], GROUND[1]);
         canvas.frame(place, 1.5, EDGE);
-        match button {
-            Button::Back => back(canvas),
-            Button::Message => message(canvas),
-            Button::Up => arrow(canvas, place, [581.5, 544.0]),
-            Button::Down => arrow(canvas, place, [544.0, 581.5]),
-        }
+        let label = match button {
+            Button::Back => {
+                back(canvas);
+                "Back"
+            }
+            Button::Home => {
+                house(canvas, place.centre().x);
+                "Home"
+            }
+            Button::Up => {
+                arrow(canvas, place, [581.5, 544.0], colour);
+                "Up"
+            }
+            Button::Down => {
+                arrow(canvas, place, [544.0, 581.5], colour);
+                "Down"
+            }
+            _ => {
+                message(canvas);
+                "MSG"
+            }
+        };
         let middle = pt(place.centre().x, LABEL);
-        canvas.text_within(middle, words(LETTERS), place.w - 10.0, button.label());
+        write(canvas, middle, (LETTERS, letters), place.w - 10.0, label);
     }
 }
 
@@ -81,6 +113,14 @@ fn back(canvas: &mut Canvas<'_>) {
     canvas.polygon(&end, ARROW);
 }
 
+/// A house with its middle at `x`: 02537-03a#fig-4-24.
+fn house(canvas: &mut Canvas<'_>, x: f32) {
+    let roof = [pt(x, 546.0), pt(x + 31.0, 567.5), pt(x - 31.0, 567.5)];
+    canvas.polygon(&roof, ARROW);
+    canvas.fill(Rect::new(x - 22.0, 567.0, 44.0, 14.5), ARROW);
+    canvas.fill(Rect::new(x - 4.0, 565.0, 8.0, 16.5), GROUND[1]);
+}
+
 /// The letter in its field, as in the sign on the flight displays.
 fn message(canvas: &mut Canvas<'_>) {
     const FIELD: Rect = Rect::new(186.0, 544.0, 38.7, 38.0);
@@ -98,11 +138,11 @@ fn message(canvas: &mut Canvas<'_>) {
 }
 
 /// An arrow head from the height `back` to the height of its `tip`.
-fn arrow(canvas: &mut Canvas<'_>, place: Rect, [back, tip]: [f32; 2]) {
+fn arrow(canvas: &mut Canvas<'_>, place: Rect, [back, tip]: [f32; 2], colour: Rgba8) {
     let x = place.centre().x;
     let notch = back + (tip - back) * 0.19;
     let half = [pt(x, tip), pt(x + 16.0, back), pt(x, notch)];
-    canvas.polygon(&half, ARROW);
+    canvas.polygon(&half, colour);
     let other = [pt(x, tip), pt(x, notch), pt(x - 16.0, back)];
-    canvas.polygon(&other, ARROW);
+    canvas.polygon(&other, colour);
 }
