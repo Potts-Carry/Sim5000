@@ -6,7 +6,9 @@
 //! errors of their own, and the world around it. Neither is taken: the shared adapter makes messages of
 //! what the sensors measure, and nothing else goes on from here.
 
-use avionics_base::readings::{AirData, Attitude, Heading, Message, Track, Utc, Variation};
+use avionics_base::readings::{
+    self as told, AirData, Attitude, Heading, Message, Track, Unit, UnitKind, Utc, Variation,
+};
 use avionics_base::time::{STEP, Time};
 use avionics_simulate::instant;
 use sim_avionics_bay::{InstalledAvionics, PanelKey, Readings, ServoDemand, Signal, Units, Wanted};
@@ -16,12 +18,12 @@ use crate::Supply;
 use crate::flight::RANGES;
 use crate::set::Set;
 
-/// The units that this deck reads: one attitude reference, one air data unit and one satellite receiver. It
-/// asks for no standby instrument, for which the simulator would tell how the aircraft really moves.
+/// The units that this deck reads: an attitude reference, an air data unit and a satellite receiver for each
+/// side. It asks for no standby instrument, for which the simulator would tell how the aircraft really moves.
 const UNITS: Units = Units {
-    receivers: 1,
-    attitudes: 1,
-    air: 1,
+    receivers: 2,
+    attitudes: 2,
+    air: 2,
     standby: 0,
 };
 
@@ -29,21 +31,41 @@ const UNITS: Units = Units {
 #[derive(Debug, Clone)]
 pub(crate) struct Sensors {
     wanted: Wanted,
-    /// From which voltage on the left flight display works, where its supply is known.
-    left_least_v: Option<f64>,
+    /// What is known of the supply of the left flight display.
+    left_feed: Option<Feed>,
+    /// And of that of the right one.
+    right_feed: Option<Feed>,
     /// The units, with what each of them said last. When a flight is taken back, the copy that goes on has
     /// what they had said by then, so the event need not be told to them.
     units: avionics_simulate::Sensors,
 }
 
-/// What the deck takes of one step. Each message has the instant at which its unit measured; one that is
-/// not there has never come.
+/// The voltage of a display that the aircraft tells.
+#[derive(Debug, Clone, Copy)]
+struct Feed {
+    /// Where it stands among the signals wanted.
+    nth: usize,
+    /// The display works from this voltage on.
+    least_v: f64,
+}
+
+/// What the deck takes of one step.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Sensed {
     /// The instant of the step.
     pub(crate) now: Time,
-    /// Whether the left flight display has power.
-    pub(crate) left_has_power: bool,
+    /// What there is for the left flight display.
+    pub(crate) left: Sources,
+    /// What there is for the right one.
+    pub(crate) right: Sources,
+}
+
+/// What a flight display has of the units of its side. Each message has the instant at which its unit
+/// measured; one that is not there has never come.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Sources {
+    /// Whether the display has power.
+    pub(crate) has_power: bool,
     /// How the aircraft lies and turns.
     pub(crate) attitude: Option<Message<Attitude>>,
     /// Where its nose points.
@@ -52,56 +74,85 @@ pub(crate) struct Sensed {
     pub(crate) air: Option<Message<AirData>>,
     /// How it goes over the ground.
     pub(crate) track: Option<Message<Track>>,
-    /// How far magnetic north is from true north where it is.
+    /// How far magnetic north is from true north where it is. Both sides have the same.
     pub(crate) variation: Option<Message<Variation>>,
     /// What time it is.
     pub(crate) utc: Option<Message<Utc>>,
 }
 
 impl Sensors {
-    /// Finds what a set reads among the signals `told` in its aircraft: the voltage of `left_supply`. Its
-    /// units have said nothing yet.
-    pub(crate) fn among(told: &[Signal], left_supply: Option<&Supply>) -> Self {
-        let volts = left_supply.map(|supply| Signal::quantity(&supply.signal, "V"));
+    /// Finds what a set reads among the signals `told` in its aircraft: the voltages of the supplies of the
+    /// left and the right flight display. Its units have said nothing yet.
+    pub(crate) fn among(told: &[Signal], supplies: [Option<&Supply>; 2]) -> Self {
+        let volts = supplies.iter().flatten();
+        let volts = volts.map(|supply| Signal::quantity(&supply.signal, "V"));
+        let wanted = Wanted::among(told, volts.collect());
+        let mut nth = 0..;
+        let [left_feed, right_feed] = supplies.map(|supply| {
+            let (supply, nth) = (supply?, nth.next()?);
+            let mut untold = wanted.untold().iter();
+            let is_told = untold.all(|untold| untold.wanted.name != supply.signal);
+            let least_v = supply.least_v;
+            is_told.then_some(Feed { nth, least_v })
+        });
         Self {
-            wanted: Wanted::among(told, volts.into_iter().collect()),
-            left_least_v: left_supply.map(|supply| supply.least_v),
+            wanted,
+            left_feed,
+            right_feed,
             units: avionics_simulate::Sensors::new(UNITS, RANGES),
         }
     }
 
-    /// Whether the left flight display has power, by the values of the signals.
+    /// Whether the display on `feed` has power, by the values of the signals.
     ///
     /// Where no supply is named, or the aircraft does not tell its voltage, nothing is known of it, and the
     /// display has power for as long as the set is switched on. The simulator warns of every signal that is
     /// wanted and not told. Where the voltage is told and has no value now, its sensor has no power,
     /// nor has the display.
-    pub(crate) fn left_has_power(&self, values: &[Option<f64>]) -> bool {
-        let Some(least_v) = self
-            .left_least_v
-            .filter(|_| self.wanted.untold().is_empty())
-        else {
-            return true;
-        };
-        let volts = self.wanted.read(values, 0);
-        volts.is_some_and(|volts| volts >= least_v)
+    fn has_power(&self, feed: Option<Feed>, values: &[Option<f64>]) -> bool {
+        feed.is_none_or(|feed| {
+            let volts = self.wanted.read(values, feed.nth);
+            volts.is_some_and(|volts| volts >= feed.least_v)
+        })
     }
 
-    /// Takes what the deck needs of `readings`: the first unit of each kind.
+    /// Takes what the deck needs of `readings`: the first unit of each kind for the left flight display, the
+    /// second for the right one.
     fn sensed(&mut self, readings: &Readings<'_>) -> Sensed {
-        let left_has_power = self.left_has_power(readings.signals);
+        let [left, right] =
+            [self.left_feed, self.right_feed].map(|feed| self.has_power(feed, readings.signals));
         let units = self.units.sense(readings).readings();
         Sensed {
             now: instant(readings.now),
-            left_has_power,
-            attitude: units.attitude.first().copied(),
-            heading: units.heading.first().copied(),
-            air: units.air.first().copied(),
-            track: units.track.first().copied(),
-            variation: units.variation,
-            utc: units.utc.first().copied(),
+            left: Sources::among(&units, 1, left),
+            right: Sources::among(&units, 2, right),
         }
     }
+}
+
+impl Sources {
+    /// What the units with this `number` say, for a display that has power or not.
+    ///
+    /// They are found by their number and never by their place: a unit that has not spoken yet is not among
+    /// them, and the display would pass the values of the other side for its own.
+    fn among(units: &told::Readings<'_>, number: u8, has_power: bool) -> Self {
+        Self {
+            has_power,
+            attitude: of(units.attitude, UnitKind::Attitude, number),
+            heading: of(units.heading, UnitKind::Attitude, number),
+            air: of(units.air, UnitKind::AirData, number),
+            track: of(units.track, UnitKind::SatelliteReceiver, number),
+            variation: units.variation,
+            utc: of(units.utc, UnitKind::SatelliteReceiver, number),
+        }
+    }
+}
+
+/// What unit `number` of its `kind` says among `messages`.
+fn of<T: Copy>(messages: &[Message<T>], kind: UnitKind, number: u8) -> Option<Message<T>> {
+    let unit = Unit { kind, number };
+    let mut messages = messages.iter();
+    messages.find(|said| said.from().unit() == unit).copied()
 }
 
 /// There is no route, no autopilot and no knob yet. A set says so, and leaves the controls to the pilot.
@@ -138,24 +189,33 @@ impl InstalledAvionics for Set {
     }
 }
 
-/// Steps `set` at `now` in an aircraft whose units have `attitude`, `air` and `fix`.
+/// What the units of one side of an aircraft have measured, if they give anything.
+#[cfg(test)]
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Measured {
+    pub(crate) attitude: Option<sim_core::StampedReading<sim_avionics_bay::Attitude>>,
+    pub(crate) air: Option<sim_core::StampedReading<sim_avionics_bay::AirData>>,
+    pub(crate) fix: Option<sim_avionics_bay::SatelliteFix>,
+}
+
+/// Steps `set` at `now` in an aircraft whose units on the left and on the right have measured `sides`, and
+/// that tells `signals`.
 #[cfg(test)]
 pub(crate) fn step_with(
     set: &mut Set,
     now: sim_core::SimInstant,
-    attitude: Option<sim_core::StampedReading<sim_avionics_bay::Attitude>>,
-    air: Option<sim_core::StampedReading<sim_avionics_bay::AirData>>,
-    fix: Option<sim_avionics_bay::SatelliteFix>,
+    sides: [Measured; 2],
+    signals: &[Option<f64>],
 ) {
     let calm = sim_atmosphere::StandardAtmosphere;
     let _: ServoDemand = set.step(&Readings {
         now,
-        receivers: &[sim_avionics_bay::SatelliteReceiver {
-            fix,
+        receivers: &sides.map(|side| sim_avionics_bay::SatelliteReceiver {
+            fix: side.fix,
             satellites: &[],
-        }],
-        attitudes: &[attitude],
-        air: &[air],
+        }),
+        attitudes: &sides.map(|side| side.attitude),
+        air: &sides.map(|side| side.air),
         standby: &[],
         airframe: &sim_core::AirframeArticulation::default(),
         airframe_at: now,
@@ -178,7 +238,7 @@ pub(crate) fn step_with(
         traffic: &[],
         weather: &calm,
         servos: sim_avionics_bay::ServoReport::default(),
-        signals: &[],
+        signals,
         signals_at: None,
     });
 }
