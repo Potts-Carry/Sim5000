@@ -642,7 +642,9 @@ Where the original is not at one with itself, or leaves something open:
 | PFD-145 | 02537-03a#s2-1-turn-rate-indicator, 02537-03a#fig-2-29 | Without a rate of turn its arc and its ticks are not there. | std | assumed | medium |
 | PFD-146 | 02537-03a#s2-1-horizontal-situation-indicator-hsi, 02537-03a#s1-3-annunciations | Without a track the diamond is not on the compass. | std | assumed | medium |
 | PFD-147 | 02537-03a#s1-3-annunciations | While the unit for attitude and heading aligns, 'HDG ALIGN' stands in white on the compass, the box above it is empty and 'HDG' stands in black on white at its right. The compass has ticks and no letters. | std | sourced | medium |
-| PFD-148 | 02537-03a#s1-3-annunciations | 'GPS LOI' in black on amber stands left of the compass when the position by satellite is missing or not good enough for navigation. | std | sourced | high |
+| PFD-148 | 02537-03a#s1-3-annunciations, 02537-03a#tab-2-5 | 'GPS LOI' in black on amber stands left of the compass when the position by satellite is missing or not good enough for navigation. | std | sourced | high |
+| PFD-167 | 02537-03a#tab-2-5, 02537-03a#fig-2-61 | When the position by satellite is good again 'GPS INTEG OK' stands left of the compass for five seconds, in white on black, one word below the other. | std | sourced | high |
+| PFD-168 | 02537-03a#tab-2-5 | A position is good enough while its receiver vouches for it. The first good one after the power came is not called good again. | std | assumed | medium |
 | PFD-149 | 02537-03a#fig-2-62 | An altimeter setting that is not known has cyan dashes ('----') in its box. | std | assumed | medium |
 | PFD-150 | 02537-03a#s1-3-annunciations | A Mach number that is valid stays in its box while the airspeed is lost. | std | assumed | medium |
 | PFD-151 | 02537-03a#s2-4-comparator-annunciations | While the attitude is crossed out both plates stand there, 'ROL' and 'PIT', also when only one of the two values is missing. | std | assumed | medium |
