@@ -15,6 +15,12 @@ use crate::colours::{CYAN, WHITE};
 /// The first button of the first row, and from one to the next to the right and down.
 const FIRST: Rect = Rect::new(5.0, 155.0, 110.0, 89.0);
 const PITCH: [f32; 2] = [120.0, 95.0];
+/// The upper edge of the first row on 'PERF', from one button to the next there, and the box above them:
+/// 02537-03a#s1-2-perf-performance-screen.
+const OF_PERFORMANCE: f32 = 309.0;
+const PERFORMANCE_PITCH: [f32; 2] = [159.0, 125.0];
+const DATA: Rect = Rect::new(96.0, 180.0, 286.0, 98.0);
+const DATA_EDGE: Rgba8 = Rgba8::rgb(122, 139, 152);
 /// From the upper edge of a button to the middle of a label of one line, and of the two lines of a longer one.
 const LINE: f32 = 68.0;
 const LINES: [f32; 2] = [58.0, 76.0];
@@ -36,13 +42,17 @@ pub(super) const SUBDUED: Rgba8 = Rgba8::rgb(123, 127, 130);
 /// Where the button of each function on `screen` is.
 pub(super) fn places(screen: Screen) -> impl Iterator<Item = (Function, Rect)> {
     let rows = (0_u8..).zip(Function::rows(screen));
-    rows.flat_map(|(row, functions)| {
+    let (first, [right, down]) = match screen {
+        Screen::Performance => (OF_PERFORMANCE, PERFORMANCE_PITCH),
+        _ => (FIRST.y, PITCH),
+    };
+    rows.flat_map(move |(row, functions)| {
         let gaps = functions.len().saturating_sub(1) as f32;
         // Every row has its middle in that of the screen.
-        let left = (super::SCREEN.w - FIRST.w - PITCH[0] * gaps) / 2.0;
-        let top = FIRST.y + PITCH[1] * f32::from(row);
+        let left = (super::SCREEN.w - FIRST.w - right * gaps) / 2.0;
+        let top = first + down * f32::from(row);
         (0_u8..).zip(*functions).map(move |(column, function)| {
-            let left = left + PITCH[0] * f32::from(column);
+            let left = left + right * f32::from(column);
             (*function, Rect::new(left, top, FIRST.w, FIRST.h))
         })
     })
@@ -50,6 +60,14 @@ pub(super) fn places(screen: Screen) -> impl Iterator<Item = (Function, Rect)> {
 
 /// Draws the buttons of `screen`.
 pub(super) fn draw(canvas: &mut Canvas<'_>, screen: Screen, set: Minimums) {
+    if screen == Screen::Performance {
+        // It names the data in use, and this deck has none: dashes stand for them. Basis: assumed.
+        canvas.rounded(DATA, 4.0, None, Some((1.5, DATA_EDGE)));
+        for (said, down) in ["TOLD: ---", "PERF: ---"].into_iter().zip([38.0, 60.0]) {
+            let at = pt(DATA.centre().x, DATA.y + down);
+            write(canvas, at, (LETTERS, WHITE), DATA.w - 10.0, said);
+        }
+    }
     for (function, place) in places(screen) {
         let colour = plate(canvas, place, function.opens().is_some());
         if function == Function::Minimums {

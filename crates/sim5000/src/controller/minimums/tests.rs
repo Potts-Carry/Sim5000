@@ -5,8 +5,10 @@ use sim5000_avionics::controller::{Page, Screen};
 use sim5000_avionics::minimums::Minimums;
 use sim5000_avionics::screens::Display;
 
+use super::super::keypad::LIGHT;
 use super::super::{ControllerScreen, is_in};
 use super::*;
+use crate::colours::WHITE;
 use crate::seen::{Seen, areas, of, texts};
 
 fn controller(page: Page, source: Source, feet: u16) -> Controller {

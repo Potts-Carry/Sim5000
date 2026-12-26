@@ -48,6 +48,7 @@ pub(super) fn places(page: Page) -> impl Iterator<Item = (Button, Rect)> {
         Page::Code { .. }
         | Page::Time { .. }
         | Page::Minimums { .. }
+        | Page::Speed { .. }
         | Page::Of(Screen::Minimums) => &OF_ENTRY,
         Page::Of(_) | Page::Transponder { .. } | Page::Source { .. } => &[],
     };

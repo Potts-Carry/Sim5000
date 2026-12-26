@@ -8,6 +8,7 @@ mod buttons;
 mod code;
 mod functions;
 mod number;
+mod page;
 mod pages;
 mod time;
 
@@ -18,13 +19,15 @@ use avionics_base::readings::{Kilohertz, Radio, Reading, Transponder};
 use crate::messages::Messages;
 use crate::minimums::Minimums;
 use crate::screens::Display;
+use crate::speed_bugs::SpeedBugs;
 use crate::timer::TimerFace;
 
 pub use buttons::Button;
 pub use code::{CodeEntry, DIGITS};
-pub use functions::Function;
+pub use functions::{Calculation, Function};
 pub use number::NumberEntry;
-pub use pages::{Before, Page, ROWS, Screen, Works};
+pub use page::{Before, Page, Screen};
+pub use pages::{ROWS, Works, name};
 pub use time::{TIME_DIGITS, TimeEntry};
 
 /// Units of a controller's screen from left to right. The original does not say how many pixels it has.
@@ -167,6 +170,10 @@ pub struct Controller {
     pub timer: TimerFace,
     /// The minimum altitude, which both controllers work.
     pub minimums: Minimums,
+    /// The speed bugs, which both controllers work.
+    pub speed_bugs: SpeedBugs,
+    /// Whether the aircraft stands on its wheels, if that is told.
+    pub on_ground: Option<bool>,
 }
 
 impl Controller {
@@ -181,6 +188,8 @@ impl Controller {
             message_sign: false,
             timer: TimerFace::default(),
             minimums: Minimums::default(),
+            speed_bugs: SpeedBugs::default(),
+            on_ground: None,
         }
     }
 

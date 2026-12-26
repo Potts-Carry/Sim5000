@@ -6,108 +6,17 @@ use avionics_base::readings::{Unit, UnitKind};
 use avionics_base::time::Time;
 use avionics_base::transponder::{Mode, Squawk, Working};
 
-use super::{BarEnd, Button, CodeEntry, Controller, Function, NumberEntry, TimeEntry};
+use super::{
+    BarEnd, Button, Calculation, CodeEntry, Controller, Function, NumberEntry, Page, Screen,
+    TimeEntry,
+};
 use crate::messages::Messages;
 use crate::minimums::Minimums;
+use crate::speed_bugs::{Phase, Speed, SpeedBugs};
 use crate::timer::Timer;
 
 /// So many messages have room on the screen: 02537-03a#fig-a-3.
 pub const ROWS: usize = 4;
-
-/// A screen that is reached from the first one, or the first one itself.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum Screen {
-    /// The first screen.
-    #[default]
-    Home,
-    /// 'Utilities'.
-    Utilities,
-    /// 'Timer'.
-    Timer,
-    /// 'Minimums', which is a keypad. While something is entered it is [`Page::Minimums`].
-    Minimums,
-}
-
-impl Screen {
-    /// The only screen that leads to it. The first one has none.
-    const fn before(self) -> Self {
-        match self {
-            Self::Home | Self::Utilities => Self::Home,
-            Self::Timer | Self::Minimums => Self::Utilities,
-        }
-    }
-}
-
-/// What was there before a screen that can be opened from everywhere.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Before {
-    /// One of the screens.
-    Screen(Screen),
-    /// 'Transponder', which itself was opened from this screen.
-    Transponder(Screen),
-}
-
-impl Before {
-    const fn page(self) -> Page {
-        match self {
-            Self::Screen(screen) => Page::Of(screen),
-            Self::Transponder(over) => Page::Transponder { over },
-        }
-    }
-
-    const fn screen(self) -> Screen {
-        match self {
-            Self::Screen(screen) | Self::Transponder(screen) => screen,
-        }
-    }
-}
-
-/// What a controller shows.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Page {
-    /// One of the screens.
-    Of(Screen),
-    /// The screen 'Notifications' with the system messages.
-    Messages {
-        /// So many of the newest messages are above what is seen.
-        above: usize,
-        /// Where it was opened.
-        over: Before,
-    },
-    /// 'Transponder', with its modes.
-    Transponder {
-        /// The screen from which it was opened.
-        over: Screen,
-    },
-    /// The keypad for the code of the transponder.
-    Code {
-        /// What has been entered. It is forgotten with the page.
-        entry: CodeEntry,
-        /// Where it was opened.
-        over: Before,
-    },
-    /// The keypad for the time of the timer, which only 'Timer' opens.
-    Time {
-        /// What has been entered. It is forgotten with the page.
-        entry: TimeEntry,
-    },
-    /// 'Minimums' after a touch of its keypad.
-    Minimums {
-        /// What has been entered. It is forgotten with the page.
-        entry: NumberEntry,
-    },
-    /// The window 'Minimums Source' over 'Minimums'.
-    Source {
-        /// What has been entered below it, which stays.
-        entry: NumberEntry,
-    },
-}
-
-impl Default for Page {
-    fn default() -> Self {
-        Self::HOME
-    }
-}
 
 /// What the buttons of a controller work beside its own page.
 #[derive(Debug)]
@@ -118,93 +27,8 @@ pub struct Works<'a> {
     pub timer: &'a mut Timer,
     /// The minimum altitude.
     pub minimums: &'a mut Minimums,
-}
-
-impl Page {
-    /// The first screen.
-    pub const HOME: Self = Self::Of(Screen::Home);
-
-    /// The digits that an altitude has room for.
-    const FEET: u32 = 5;
-
-    /// 'Minimums' with this `entry`.
-    fn minimums(entry: NumberEntry) -> Self {
-        match entry {
-            NumberEntry::Present => Self::Of(Screen::Minimums),
-            NumberEntry::Typed(_) => Self::Minimums { entry },
-        }
-    }
-
-    /// What has been entered on 'Minimums', if this is that screen.
-    #[must_use]
-    pub const fn minimums_entry(self) -> Option<NumberEntry> {
-        match self {
-            Self::Of(Screen::Minimums) => Some(NumberEntry::Present),
-            Self::Minimums { entry } => Some(entry),
-            _ => None,
-        }
-    }
-
-    /// What stays when another screen is opened over this one. The list of the messages and the keypad do not:
-    /// 'Back' leads to where they were opened.
-    const fn stays(self) -> Before {
-        match self {
-            Self::Of(screen) => Before::Screen(screen),
-            Self::Transponder { over } => Before::Transponder(over),
-            Self::Messages { over, .. } | Self::Code { over, .. } => over,
-            Self::Time { .. } => Before::Screen(Screen::Timer),
-            Self::Minimums { .. } | Self::Source { .. } => Before::Screen(Screen::Minimums),
-        }
-    }
-
-    /// The page that 'Back' leads to.
-    fn before(self) -> Self {
-        match self {
-            Self::Of(screen) => Self::Of(screen.before()),
-            Self::Transponder { over } => Self::Of(over),
-            Self::Messages { over, .. } | Self::Code { over, .. } => over.page(),
-            Self::Time { .. } => Self::Of(Screen::Timer),
-            Self::Minimums { .. } => Self::Of(Screen::Minimums.before()),
-            Self::Source { entry } => Self::minimums(entry),
-        }
-    }
-
-    /// The keypad after a touch of one of its own buttons.
-    fn entered(self, button: Button, now: Time) -> Self {
-        match self {
-            Self::Code { entry, over } => Self::Code {
-                entry: match button {
-                    Button::Digit(digit) => entry.with(digit, now),
-                    Button::Visual => CodeEntry::Visual,
-                    _ => entry.without_last(),
-                },
-                over,
-            },
-            Self::Time { entry } => Self::Time {
-                entry: match button {
-                    Button::Digit(digit) => entry.with(digit),
-                    _ => entry.without_last(),
-                },
-            },
-            _ => self.minimums_entry().map_or(self, |entry| {
-                Self::minimums(match button {
-                    Button::Digit(digit) => entry.with(digit, Self::FEET),
-                    _ => entry.without_last(),
-                })
-            }),
-        }
-    }
-
-    /// Whether something has been entered that 'Cancel' gives up.
-    #[must_use]
-    pub fn has_entry(self) -> bool {
-        match self {
-            Self::Code { entry, .. } => entry != CodeEntry::Present,
-            Self::Time { entry } => entry != TimeEntry::Present,
-            Self::Minimums { .. } => true,
-            _ => false,
-        }
-    }
+    /// The speed bugs.
+    pub speed_bugs: &'a mut SpeedBugs,
 }
 
 impl Controller {
@@ -217,6 +41,9 @@ impl Controller {
             Page::Of(Screen::Timer) | Page::Time { .. } => "Timer",
             Page::Of(Screen::Minimums) | Page::Minimums { .. } => "Minimums",
             Page::Source { .. } => "Minimums Source",
+            Page::Of(Screen::Performance) => "PERF",
+            Page::Of(Screen::SpeedBugs(_)) => "Speed Bugs",
+            Page::Speed { speed, .. } => name(speed),
             Page::Messages { .. } => "Notifications",
             Page::Transponder { .. } => "Transponder",
             Page::Code { .. } if self.communication.transponder_number == 2 => "Transponder 2",
@@ -229,7 +56,8 @@ impl Controller {
     pub fn is_there(&self, button: Button) -> bool {
         let is_code = matches!(self.page, Page::Code { .. });
         let is_minimums = self.page.minimums_entry().is_some();
-        let is_number = is_minimums || matches!(self.page, Page::Time { .. });
+        let is_number = is_minimums || matches!(self.page, Page::Time { .. } | Page::Speed { .. });
+        let is_speeds = matches!(self.page, Page::Of(Screen::SpeedBugs(_)));
         match button {
             Button::Back | Button::Home => self.page != Page::HOME,
             Button::Message => self.messages.list().next().is_some(),
@@ -258,6 +86,10 @@ impl Controller {
             Button::Visual | Button::Identify => is_code,
             Button::Source => is_minimums,
             Button::From(_) => matches!(self.page, Page::Source { .. }),
+            Button::Tab(_) | Button::All(_) | Button::Restore => is_speeds,
+            Button::Switch(speed) | Button::Speed(speed) => {
+                self.page == Page::Of(Screen::SpeedBugs(speed.phase()))
+            }
         }
     }
 
@@ -280,6 +112,9 @@ impl Controller {
                         || (entry.code().is_some() && transponder.code.known().is_some())
                 }
                 Page::Time { entry } => entry == TimeEntry::Present || entry.seconds().is_some(),
+                Page::Speed { entry, .. } => {
+                    entry == NumberEntry::Present || knots(entry.number()).is_some()
+                }
                 page => match page.minimums_entry() {
                     Some(NumberEntry::Typed(feet)) => altitude(feet).is_some(),
                     entry => entry.is_some(),
@@ -289,9 +124,23 @@ impl Controller {
                 let works = transponder.working.known() != Some(Working::Standby);
                 works && matches!(transponder.mode.known(), Some(Mode::On | Mode::Altitude))
             }
+            Button::Switch(speed) => self.speed_bugs.value(speed).is_some(),
+            // The figures of the original have no frame round this value.
+            Button::Speed(speed) => speed != Speed::EnRoute,
+            Button::All(on) => self.can_switch_all(on),
             _ => true,
         };
         does && self.is_there(button)
+    }
+
+    /// Whether 'All On' or 'All Off' would change a bug of the open tab.
+    fn can_switch_all(&self, on: bool) -> bool {
+        let Page::Of(Screen::SpeedBugs(phase)) = self.page else {
+            return false;
+        };
+        let bugs = &self.speed_bugs;
+        let changes = |speed: &Speed| bugs.value(*speed).is_some() && bugs.is_on(*speed) != on;
+        phase.speeds().iter().any(changes)
     }
 
     /// The part of the list that 'Up' or 'Down' leads to. That the last page is as full as the others is
@@ -320,7 +169,20 @@ impl Controller {
                 over: page.stays(),
             },
             Button::Up | Button::Down => self.scrolled(button),
+            Button::Function(Function::Of(Calculation::SpeedBugs)) => {
+                let phase = if self.on_ground == Some(false) {
+                    Phase::Landing
+                } else {
+                    Phase::Takeoff
+                };
+                Page::Of(Screen::SpeedBugs(phase))
+            }
             Button::Function(function) => function.opens().map_or(page, Page::Of),
+            Button::Tab(phase) => Page::Of(Screen::SpeedBugs(phase)),
+            Button::Speed(speed) => Page::Speed {
+                speed,
+                entry: NumberEntry::Present,
+            },
             Button::Transponder => Page::Transponder {
                 over: page.stays().screen(),
             },
@@ -341,18 +203,23 @@ impl Controller {
             | Button::Reset
             | Button::Run
             | Button::Choose(_)
+            | Button::Switch(_)
+            | Button::All(_)
+            | Button::Restore
             | Button::Identify => page,
         }
     }
 
-    /// Does what a touch of `button` at `now` does, to its page and to what it `works`. Gives what the transponder is asked, if it is asked something. The host hands that
-    /// to the transponder of the deck, and the bar shows it when that one says so.
+    /// Does what a touch of `button` at `now` does, to its page and to what it `works`. Gives what the
+    /// transponder is asked, if it is asked something. The host hands that to the transponder of the deck, and
+    /// the bar shows it when that one says so.
     #[must_use = "the transponder has to be asked"]
     pub fn touch(&mut self, button: Button, now: Time, works: Works<'_>) -> Option<Squawk> {
         let Works {
             messages,
             timer,
             minimums,
+            speed_bugs,
         } = works;
         if !self.has(button) {
             return None;
@@ -371,8 +238,9 @@ impl Controller {
             _ => None,
         };
         if button == Button::Enter {
-            self.enter(timer, minimums);
+            self.enter(timer, minimums, speed_bugs);
         }
+        self.work_speeds(button, speed_bugs);
         self.page = self.after(button, now);
         match button {
             Button::Message => messages.look(),
@@ -385,8 +253,25 @@ impl Controller {
         asks
     }
 
-    /// Gives what has been entered to the `timer` or to the `minimums`.
-    fn enter(&self, timer: &mut Timer, minimums: &mut Minimums) {
+    /// Does what `button` does to the `speed_bugs`.
+    fn work_speeds(&self, button: Button, speed_bugs: &mut SpeedBugs) {
+        match (button, self.page) {
+            (Button::Switch(speed), _) => speed_bugs.switch(speed, !speed_bugs.is_on(speed)),
+            (Button::All(on), Page::Of(Screen::SpeedBugs(phase))) => {
+                speed_bugs.switch_all(phase, on)
+            }
+            (Button::Restore, _) => speed_bugs.restore(),
+            _ => {}
+        }
+    }
+
+    /// Gives what has been entered to what the page is for.
+    fn enter(&self, timer: &mut Timer, minimums: &mut Minimums, speed_bugs: &mut SpeedBugs) {
+        if let Page::Speed { speed, entry } = self.page
+            && let Some(knots) = knots(entry.number())
+        {
+            speed_bugs.set(speed, knots);
+        }
         if let Page::Time { entry } = self.page
             && let Some(seconds) = entry.seconds()
         {
@@ -435,6 +320,26 @@ impl Controller {
             ..self.nothing_asked()
         })
     }
+}
+
+/// What the buttons and the keypad call a speed. Those for landing have no figure: they are named after the
+/// others. Basis of that: assumed.
+#[must_use]
+pub const fn name(speed: Speed) -> &'static str {
+    match speed {
+        Speed::Decision => "V1",
+        Speed::Rotation => "Vr",
+        Speed::Safety => "V2",
+        Speed::EnRoute => "Venr",
+        Speed::Reference => "Vref",
+        Speed::Approach => "Vapp",
+    }
+}
+
+/// The speed that has been entered, if it can be set.
+fn knots(entered: Option<u32>) -> Option<u16> {
+    let knots = u16::try_from(entered?).ok()?;
+    (1..=SpeedBugs::MOST_KT).contains(&knots).then_some(knots)
 }
 
 /// The minimum altitude that has been entered, if it can be set.

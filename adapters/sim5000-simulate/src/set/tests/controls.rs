@@ -3,8 +3,9 @@
 //! From a touch on a controller to the transponder and to the timers.
 
 use avionics_base::transponder::{Code, Mode};
-use sim5000_avionics::controller::{Button, Function, Page};
+use sim5000_avionics::controller::{Button, Calculation, Function, Page, Screen};
 use sim5000_avionics::minimums::{Minimum, Minimums, Source};
+use sim5000_avionics::speed_bugs::{Phase, Speed, SpeedBugs};
 use sim5000_avionics::timer::{Counts, TimerFace};
 
 use super::*;
@@ -172,5 +173,42 @@ fn the_minimum_altitude_of_either_controller_is_that_of_the_deck() {
         let (shown, told) = minimum(&set);
         assert!(shown.is_some() && shown == told.in_use(), "{shown:?}");
         assert_eq!((told.source(), told.feet()), (Source::Baro, 750));
+    }
+}
+
+/// The bugs that each flight display and each controller shows, when all say the same.
+fn speed_bugs(set: &Set) -> SpeedBugs {
+    let all = SIDES.map(|side| {
+        let display = set.flight_display(side).unwrap().unit.flight().speed_bugs;
+        [display, set.controller(side).unwrap().unit.speed_bugs]
+    });
+    let [[one, second], [third, fourth]] = all;
+    assert_eq!([one; 3], [second, third, fourth]);
+    one
+}
+
+/// [3: PFD-028, PFD-034]
+#[test]
+fn a_speed_from_either_controller_is_that_of_the_deck() {
+    let perf = [Function::Performance, Function::Of(Calculation::SpeedBugs)];
+    for side in SIDES {
+        let mut set = Set::switched_on(&[], [None; 5]);
+        fly(&mut set, 3);
+        touch(&mut set, side, &perf.map(Button::Function));
+        fly(&mut set, 1);
+        // It flies, so the page opens with the speeds for the landing.
+        let page = set.controller(side).unwrap().unit.page;
+        assert_eq!(page, Page::Of(Screen::SpeedBugs(Phase::Landing)));
+        let entry = [1, 1, 8].map(Button::Digit);
+        touch(&mut set, side, &[Button::Speed(Speed::Reference)]);
+        touch(&mut set, side, &entry);
+        touch(&mut set, side, &[Button::Enter]);
+        fly(&mut set, 1);
+        let bugs = speed_bugs(&set);
+        assert_eq!(bugs.value(Speed::Reference), Some(118));
+        assert!(!bugs.is_on(Speed::Reference));
+        touch(&mut set, side, &[Button::Switch(Speed::Reference)]);
+        fly(&mut set, 1);
+        assert!(speed_bugs(&set).is_on(Speed::Reference));
     }
 }

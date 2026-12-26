@@ -281,6 +281,9 @@ Where the original is not at one with itself, or leaves something open:
 | SYS-334 | 02537-03a#s1-6-timer | A time with more than 59 minutes or seconds cannot be taken, and a seventh digit does nothing. A timer that is given a time stands until 'Start'. | std | assumed | low |
 | SYS-336 | 02537-03a#fig-2-56 | 'Minimums' has the button of the source at the upper left with the source in cyan, and the keypad with the altitude in feet at its right. In the window the source in use is lit in blue. | std | derived | medium |
 | SYS-337 | 02537-03a#s2-4-setting-the-minimum-altitude-alert-and-bug | An altitude above 16,000 ft cannot be taken. A source counts as soon as it is touched, and what has been entered stays meanwhile. While the source is 'Off', 'Utilities' has dashes for the altitude. | std | assumed | low |
+| SYS-338 | 02537-03a#fig-2-5, 02537-03a#fig-2-6, 02537-03a#fig-2-7 | 'Speed Bugs' has the tabs at the left. Each speed has a button with a bar that is green while its bug is on, and beside it the value in knots, which leads to the keypad with the name of the speed. | std | derived | medium |
+| SYS-339 | 02537-03a#s2-1-airspeed-indicator | 'Speed Bugs': a speed from 1 to 999 kt can be entered. The value for en route cannot be entered. 'N1%' is subdued, and so are 'All On' and 'All Off' where they would change nothing. While nothing tells whether the aircraft is in the air, it opens with 'Takeoff'. | std | assumed | low |
+| SYS-340 | 02537-03a#s1-2-perf-performance-screen | While no performance data are in use, the box on 'PERF' has dashes for them. | std | assumed | low |
 
 ### Transponder
 

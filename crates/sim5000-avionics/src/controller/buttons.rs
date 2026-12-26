@@ -6,6 +6,7 @@ use avionics_base::transponder::Mode;
 
 use super::Function;
 use crate::minimums::Source;
+use crate::speed_bugs::{Phase, Speed};
 use crate::timer::Counts;
 
 /// A button on the glass.
@@ -51,6 +52,16 @@ pub enum Button {
     Source,
     /// In that window: takes the height from here.
     From(Source),
+    /// On 'Speed Bugs': shows the speeds of this phase.
+    Tab(Phase),
+    /// On 'Speed Bugs': puts the bug of this speed on or off.
+    Switch(Speed),
+    /// On 'Speed Bugs': the value of this speed, which leads to the keypad.
+    Speed(Speed),
+    /// On 'Speed Bugs': puts every bug of the open tab on, or off.
+    All(bool),
+    /// On 'Speed Bugs': forgets every value and puts every bug off.
+    Restore,
 }
 
 impl Button {
