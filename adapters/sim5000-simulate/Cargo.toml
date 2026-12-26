@@ -14,7 +14,6 @@ workspace = true
 [dependencies]
 avionics-base = { workspace = true }
 avionics-simulate = { workspace = true }
-avionics-systems = { workspace = true }
 pollster = { workspace = true }
 sim-avionics-bay = { workspace = true }
 sim-avionics-panel = { workspace = true }

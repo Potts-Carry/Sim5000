@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Fang Luo
-use avionics_base::readings::{Heading, Message, Range, Reading, UnitKind};
+use avionics_base::readings::{AirData, Heading, Message, Range, Reading, UnitKind};
 use avionics_base::time::Time;
+use sim5000_avionics::flight::AltitudeLook;
 
 use super::*;
 
@@ -50,7 +51,7 @@ fn a_unit_counts_the_steps_it_has_taken() {
     let running = deck.unit(Display::LeftFlight).unwrap();
     assert_eq!(
         running.unit.flight(),
-        &flight(at(40).now, &at(40).left, SelectedHeading::NORTH)
+        &flight(at(40).now, &at(40).left, &Crew::default())
     );
 }
 
@@ -74,7 +75,7 @@ fn a_unit_without_power_is_not_there_and_begins_anew() {
     deck.go_on(&at(60), &[]).unwrap();
     assert_eq!(steps(&deck), Some(2), "no count comes twice");
     let mut fresh = FlightUnit::START;
-    fresh.step(&flight(at(60).now, &at(60).left, SelectedHeading::NORTH));
+    fresh.step(&flight(at(60).now, &at(60).left, &Crew::default()));
     assert_eq!(deck.unit(Display::LeftFlight).unwrap().unit, &fresh);
 }
 
@@ -166,4 +167,45 @@ fn the_selected_heading_outlasts_one_display_and_not_both() {
     assert_eq!(selected(&deck), [None; 2]);
     deck.go_on(&at(100), &[]).unwrap();
     assert_eq!(selected(&deck), [Some(360); 2]);
+}
+
+#[test]
+fn one_knob_sets_the_selected_altitude_of_both_displays_and_the_altitude_of_the_left_counts() {
+    let mut deck = Deck::default();
+    let flying = |millis: u64, altitudes: [Option<f64>; 2]| {
+        let mut sensed = at(millis);
+        let range = Range::new(0.0, 50_000.0).unwrap();
+        let [left, right] = altitudes.map(|altitude| AirData {
+            pressure_altitude: altitude
+                .map_or(Reading::no_data(), |feet| Reading::measured(feet, range)),
+            ..AirData::default()
+        });
+        let said = |number, air| {
+            Some(Message::measured(
+                sensed.now,
+                UnitKind::AirData,
+                number,
+                air,
+            ))
+        };
+        (sensed.left.air, sensed.right.air) = (said(1, left), said(2, right));
+        sensed
+    };
+    let mut after = |sensed: Sensed, acts: &[Act]| {
+        deck.go_on(&sensed, acts).unwrap();
+        [Display::LeftFlight, Display::RightFlight].map(|one| {
+            let selected = deck.unit(one).unwrap().unit.flight().selected_altitude;
+            selected.map(|selected| (selected.feet, selected.look))
+        })
+    };
+    assert_eq!(after(flying(20, [Some(8_000.0); 2]), &[]), [None; 2]);
+    let up = Act::TurnAltitude {
+        clicks: 2,
+        held: false,
+    };
+    let both = [Some(8_000.0), Some(9_100.0)];
+    let far = Some((10_000, AltitudeLook::Plain));
+    assert_eq!(after(flying(40, both), &[up]), [far; 2]);
+    let near = Some((10_000, AltitudeLook::Approaching));
+    assert_eq!(after(flying(60, [None, Some(9_100.0)]), &[]), [near; 2]);
 }

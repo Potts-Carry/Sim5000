@@ -18,7 +18,7 @@ pub enum Instrument {
     LowerEdge,
     /// The tape of the airspeed with the Mach number.
     Airspeed,
-    /// The tape of the altitude with the altimeter setting.
+    /// The tape of the altitude with the selected one and the altimeter setting.
     Altitude,
     /// The scale of the vertical speed.
     VerticalSpeed,

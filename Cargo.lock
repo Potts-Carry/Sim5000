@@ -1591,6 +1591,10 @@ dependencies = [
 [[package]]
 name = "sim5000-avionics"
 version = "0.1.0"
+dependencies = [
+ "avionics-base",
+ "avionics-systems",
+]
 
 [[package]]
 name = "sim5000-simulate"
@@ -1598,7 +1602,6 @@ version = "0.1.0"
 dependencies = [
  "avionics-base",
  "avionics-simulate",
- "avionics-systems",
  "glam",
  "pollster",
  "sim-atmosphere",
