@@ -47,7 +47,7 @@ checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
 [[package]]
 name = "avionics-base"
 version = "0.1.0"
-source = "git+https://github.com/luofang34/avionics-core?rev=0b2f26e926b6aca9bccda0e0ded3350088dc814a#0b2f26e926b6aca9bccda0e0ded3350088dc814a"
+source = "git+https://github.com/luofang34/avionics-core?rev=2d530755bc9756aef401569b60e2d335e55efb40#2d530755bc9756aef401569b60e2d335e55efb40"
 dependencies = [
  "libm",
  "serde",
@@ -56,11 +56,12 @@ dependencies = [
 [[package]]
 name = "avionics-simulate"
 version = "0.1.0"
-source = "git+https://github.com/luofang34/avionics-core?rev=0b2f26e926b6aca9bccda0e0ded3350088dc814a#0b2f26e926b6aca9bccda0e0ded3350088dc814a"
+source = "git+https://github.com/luofang34/avionics-core?rev=2d530755bc9756aef401569b60e2d335e55efb40#2d530755bc9756aef401569b60e2d335e55efb40"
 dependencies = [
  "avionics-base",
  "sim-avionics-bay",
  "sim-core",
+ "sim-navaids",
  "sim-transponder",
  "thiserror",
  "world-core",
@@ -1403,7 +1404,7 @@ dependencies = [
 [[package]]
 name = "sim-glass"
 version = "0.1.0"
-source = "git+https://github.com/luofang34/avionics-core?rev=0b2f26e926b6aca9bccda0e0ded3350088dc814a#0b2f26e926b6aca9bccda0e0ded3350088dc814a"
+source = "git+https://github.com/luofang34/avionics-core?rev=2d530755bc9756aef401569b60e2d335e55efb40#2d530755bc9756aef401569b60e2d335e55efb40"
 dependencies = [
  "indicate-instrument-glyphs",
  "indicate-instrument-scene",
@@ -1415,7 +1416,7 @@ dependencies = [
 [[package]]
 name = "sim-glass-screen"
 version = "0.1.0"
-source = "git+https://github.com/luofang34/avionics-core?rev=0b2f26e926b6aca9bccda0e0ded3350088dc814a#0b2f26e926b6aca9bccda0e0ded3350088dc814a"
+source = "git+https://github.com/luofang34/avionics-core?rev=2d530755bc9756aef401569b60e2d335e55efb40#2d530755bc9756aef401569b60e2d335e55efb40"
 dependencies = [
  "sim-glass",
  "thiserror",
@@ -1424,7 +1425,7 @@ dependencies = [
 [[package]]
 name = "sim-glass-view"
 version = "0.1.0"
-source = "git+https://github.com/luofang34/avionics-core?rev=0b2f26e926b6aca9bccda0e0ded3350088dc814a#0b2f26e926b6aca9bccda0e0ded3350088dc814a"
+source = "git+https://github.com/luofang34/avionics-core?rev=2d530755bc9756aef401569b60e2d335e55efb40#2d530755bc9756aef401569b60e2d335e55efb40"
 dependencies = [
  "sim-glass",
  "sim-indicate",
