@@ -140,7 +140,7 @@ impl Place<FlightUnit> {
 /// What the crew sees on the two displays.
 fn seen(sensed: &Sensed, crew: &Crew, references: &References) -> Present {
     let [(_, left), (_, right)] = sensed.taken(crew.units());
-    let minimum = references.minimums.in_use().map(|minimum| minimum.feet());
+    let minimum = Some(references.minimums.feet());
     present(sensed.now, [&left, &right], crew, minimum)
 }
 
