@@ -32,6 +32,8 @@ pub const TAPE_EDGE: Rgba8 = Rgba8::rgba(110, 150, 198, 128);
 pub const TAPE_FIGURE: Rgba8 = Rgba8::rgb(206, 220, 240);
 /// What the crew has set.
 pub const CYAN: Rgba8 = Rgba8::rgb(0, 255, 255);
+/// What the crew has prepared and what does not act yet: 02537-03a#fig-2-11.
+pub const GREY: Rgba8 = Rgba8::rgb(170, 170, 170);
 /// The track, and where a turn leads.
 pub const MAGENTA: Rgba8 = Rgba8::rgb(255, 0, 255);
 /// Over the ground, beneath the compass: 02537-03a#fig-2-29. How dense it is is assumed.

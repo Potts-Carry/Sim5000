@@ -9,6 +9,7 @@ use sim_avionics_bay::{AirData, Attitude, SatelliteFix};
 use sim_core::{SimInstant, SourceValidity, StampedReading, TICKS_PER_SECOND};
 use sim_geo::{Geodetic, UtcTime};
 use sim_gnss::Bounds;
+use sim5000_avionics::flight::Setting;
 use sim5000_avionics::reading::State;
 use sim5000_avionics::screens::Display;
 
