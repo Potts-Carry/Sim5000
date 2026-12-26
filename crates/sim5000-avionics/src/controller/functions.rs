@@ -119,7 +119,7 @@ impl Function {
         match screen {
             Screen::Home => &HOME,
             Screen::Utilities => &UTILITIES,
-            Screen::Timer => &[],
+            Screen::Timer | Screen::Minimums => &[],
         }
     }
 
@@ -129,11 +129,12 @@ impl Function {
         match self {
             Self::Utilities => Some(Screen::Utilities),
             Self::Timer => Some(Screen::Timer),
+            Self::Minimums => Some(Screen::Minimums),
             _ => None,
         }
     }
 
-    /// The lines of its label. That 'Minimums' says 'Off' is true as long as nobody can set one.
+    /// The lines of its label. 'Minimums' shows the source and the altitude below it.
     #[must_use]
     pub const fn label(self) -> &'static [&'static str] {
         match self {
@@ -154,7 +155,7 @@ impl Function {
             Self::WaypointInfo => &["Waypoint", "Info"],
             Self::Nearest => &["Nearest"],
             Self::TripPlanning => &["Trip", "Planning"],
-            Self::Minimums => &["Minimums", "Off"],
+            Self::Minimums => &["Minimums"],
             Self::TripStatistics => &["Trip Stats"],
             Self::Timer => &["Timer"],
             Self::ScheduledMessages => &["Scheduled", "Messages"],

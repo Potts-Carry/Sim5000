@@ -58,12 +58,12 @@ fn the_field_shows_the_time_that_is_there_and_then_what_is_entered() {
 fn the_digits_stand_in_rows_of_three_and_0_below_8() {
     let controller = controller(TimeEntry::Present);
     let at = |[x, y]: [f32; 2]| ControllerScreen::button_at(&controller, [x, y]);
-    for (digit, middle) in digits() {
+    for (digit, middle) in digits(FIRST) {
         assert_eq!(at([middle.x, middle.y]), Some(Button::Digit(digit)));
         let is_whole = middle.x > 80.0 && middle.y + 36.0 < 528.0;
         assert!(is_whole, "{digit}");
     }
-    let place = |wanted| digits().find(|(digit, _)| *digit == wanted).unwrap().1;
+    let place = |wanted| digits(FIRST).find(|(digit, _)| *digit == wanted).unwrap().1;
     assert_eq!(place(0).x, place(8).x);
     assert!(place(0).y > place(8).y && place(1).x < place(3).x);
     let back = BACK.centre();

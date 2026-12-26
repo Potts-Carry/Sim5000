@@ -4,8 +4,10 @@
 //!
 //! What stands in the label bar is not here yet.
 
+mod buttons;
 mod code;
 mod functions;
+mod number;
 mod pages;
 mod time;
 
@@ -14,12 +16,15 @@ use core::fmt;
 use avionics_base::readings::{Kilohertz, Radio, Reading, Transponder};
 
 use crate::messages::Messages;
+use crate::minimums::Minimums;
 use crate::screens::Display;
 use crate::timer::TimerFace;
 
+pub use buttons::Button;
 pub use code::{CodeEntry, DIGITS};
 pub use functions::Function;
-pub use pages::{Before, Button, Page, ROWS, Screen};
+pub use number::NumberEntry;
+pub use pages::{Before, Page, ROWS, Screen, Works};
 pub use time::{TIME_DIGITS, TimeEntry};
 
 /// Units of a controller's screen from left to right. The original does not say how many pixels it has.
@@ -160,6 +165,8 @@ pub struct Controller {
     pub message_sign: bool,
     /// The timer that it works.
     pub timer: TimerFace,
+    /// The minimum altitude, which both controllers work.
+    pub minimums: Minimums,
 }
 
 impl Controller {
@@ -173,6 +180,7 @@ impl Controller {
             messages: Messages::default(),
             message_sign: false,
             timer: TimerFace::default(),
+            minimums: Minimums::default(),
         }
     }
 

@@ -279,6 +279,8 @@ Where the original is not at one with itself, or leaves something open:
 | SYS-322 | 02537-03a#s1-6-timer | 'Reset' stops a timer that runs. Choosing the other way to count changes neither the time nor whether the timer runs, and a countdown that is chosen so has that time as the one it was given. | std | assumed | low |
 | SYS-333 | 02537-03a#s1-6-timer, 02537-03a#fig-4-122 | The keypad for the time of a timer has the digits 1 to 9 in rows of three, 0 below 8, and 'BKSP' at the right of the field. The digits come in from the right, and the place of the next one is lit. | std | derived | medium |
 | SYS-334 | 02537-03a#s1-6-timer | A time with more than 59 minutes or seconds cannot be taken, and a seventh digit does nothing. A timer that is given a time stands until 'Start'. | std | assumed | low |
+| SYS-336 | 02537-03a#fig-2-56 | 'Minimums' has the button of the source at the upper left with the source in cyan, and the keypad with the altitude in feet at its right. In the window the source in use is lit in blue. | std | derived | medium |
+| SYS-337 | 02537-03a#s2-4-setting-the-minimum-altitude-alert-and-bug | An altitude above 16,000 ft cannot be taken. A source counts as soon as it is touched, and what has been entered stays meanwhile. While the source is 'Off', 'Utilities' has dashes for the altitude. | std | assumed | low |
 
 ### Transponder
 
