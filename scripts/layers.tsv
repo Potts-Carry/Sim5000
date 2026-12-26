@@ -5,5 +5,5 @@
 # part of the product; `*`: anything).
 sim5000-avionics	logic	-
 sim5000	drawing	sim5000-avionics sim-glass indicate-alerts indicate-frames indicate-instrument-glyphs indicate-instrument-scene indicate-instrument-state indicate-sha256 libm serde serde_core serde_derive thiserror thiserror-impl proc-macro2 quote syn unicode-ident
-sim5000-simulate	adapter	sim5000 sim5000-avionics avionics-base sim-glass sim-glass-screen sim-glass-view sim-apollo sim-atmosphere sim-avionics-bay sim-avionics-panel sim-core sim-geo sim-gnss sim-indicate sim-navaids sim-render sim-rf sim-scenery sim-spacetime
+sim5000-simulate	adapter	sim5000 sim5000-avionics avionics-base avionics-simulate sim-glass sim-glass-screen sim-glass-view sim-apollo sim-atmosphere sim-avionics-bay sim-avionics-panel sim-core sim-geo sim-gnss sim-indicate sim-navaids sim-render sim-rf sim-scenery sim-spacetime
 no-alloc	tool	*

@@ -3,50 +3,64 @@
 //! What the simulator tells a set, and the only file here that sees it.
 //!
 //! The simulator's readings also hold how the aircraft really moves, for standby instruments that bring
-//! errors of their own, and the world around it. Neither is taken.
+//! errors of their own, and the world around it. Neither is taken: the shared adapter makes messages of
+//! what the sensors measure, and nothing else goes on from here.
 
+use avionics_base::readings::{AirData, Attitude, Heading, Message};
 use avionics_base::time::{STEP, Time};
-use sim_avionics_bay::{
-    InstalledAvionics, PanelKey, Readings, RoutePoint, ServoDemand, Signal, Wanted,
-};
+use avionics_simulate::instant;
+use sim_avionics_bay::{InstalledAvionics, PanelKey, Readings, ServoDemand, Signal, Units, Wanted};
 use sim_core::{TICKS_PER_SECOND, TickSpan};
 
 use crate::Supply;
+use crate::flight::RANGES;
 use crate::set::Set;
 
-/// What a set reads of the signals that its aircraft tells by name.
+/// The units that this deck reads: one attitude reference and one air data unit. It asks for no standby
+/// instrument, for which the simulator would tell how the aircraft really moves.
+const UNITS: Units = Units {
+    receivers: 0,
+    attitudes: 1,
+    air: 1,
+    standby: 0,
+};
+
+/// What a set reads of its aircraft. A copy goes on from the same moment.
 #[derive(Debug, Clone)]
 pub(crate) struct Sensors {
     wanted: Wanted,
     /// From which voltage on the left flight display works, where its supply is known.
     left_least_v: Option<f64>,
+    /// The units, with what each of them said last. When a flight is taken back, the copy that goes on has
+    /// what they had said by then, so the event need not be told to them.
+    units: avionics_simulate::Sensors,
 }
 
-/// What the deck takes of the readings of one step, in the units they come in.
+/// What the deck takes of one step. Each message has the instant at which its unit measured; one that is
+/// not there has never come.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Sensed {
     /// The instant of the step.
     pub(crate) now: Time,
     /// Whether the left flight display has power.
     pub(crate) left_has_power: bool,
-    /// The rotation from the axes of the aircraft, forward, right and down, to magnetic north, east and
-    /// down: a quaternion, its real part first.
-    pub(crate) to_level: [f64; 4],
-    /// The turning about these axes, radians a second.
-    pub(crate) rates_rad_s: [f64; 3],
-    /// What the accelerometers feel along these axes, metres a second squared.
-    pub(crate) force_m_s2: Option<[f64; 3]>,
-    /// The pressure at the static port, pascals.
-    pub(crate) static_pa: Option<f64>,
+    /// How the aircraft lies and turns.
+    pub(crate) attitude: Option<Message<Attitude>>,
+    /// Where its nose points.
+    pub(crate) heading: Option<Message<Heading>>,
+    /// What the air says.
+    pub(crate) air: Option<Message<AirData>>,
 }
 
 impl Sensors {
-    /// Finds what a set reads among the signals `told` in its aircraft: the voltage of `left_supply`.
+    /// Finds what a set reads among the signals `told` in its aircraft: the voltage of `left_supply`. Its
+    /// units have said nothing yet.
     pub(crate) fn among(told: &[Signal], left_supply: Option<&Supply>) -> Self {
         let volts = left_supply.map(|supply| Signal::quantity(&supply.signal, "V"));
         Self {
             wanted: Wanted::among(told, volts.into_iter().collect()),
             left_least_v: left_supply.map(|supply| supply.least_v),
+            units: avionics_simulate::Sensors::new(UNITS, RANGES),
         }
     }
 
@@ -67,20 +81,16 @@ impl Sensors {
         volts.is_some_and(|volts| volts >= least_v)
     }
 
-    /// Takes what the deck needs of `readings`.
-    ///
-    /// The indicated airspeed is left: it is worked out as if air could not be compressed, which is too low
-    /// at the speeds of this aircraft. The vertical speed needs the instants of the pressures, which do not
-    /// come yet.
-    fn sensed(&self, now: Time, readings: &Readings<'_>) -> Sensed {
-        let turned = readings.attitude;
+    /// Takes what the deck needs of `readings`: the first unit of each kind.
+    fn sensed(&mut self, readings: &Readings<'_>) -> Sensed {
+        let left_has_power = self.left_has_power(readings.signals);
+        let units = self.units.sense(readings).readings();
         Sensed {
-            now,
-            left_has_power: self.left_has_power(readings.signals),
-            to_level: [turned.w, turned.x, turned.y, turned.z],
-            rates_rad_s: readings.rates_body_rad_s.to_array(),
-            force_m_s2: readings.specific_force_m_s2.map(|force| force.to_array()),
-            static_pa: readings.air.and_then(|air| air.static_pa),
+            now: instant(readings.now),
+            left_has_power,
+            attitude: units.attitude.first().copied(),
+            heading: units.heading.first().copied(),
+            air: units.air.first().copied(),
         }
     }
 }
@@ -92,9 +102,13 @@ impl InstalledAvionics for Set {
         TickSpan::from_ticks((TICKS_PER_SECOND / 1_000).saturating_mul(millis))
     }
 
+    fn units(&self) -> Units {
+        UNITS
+    }
+
     fn step(&mut self, readings: &Readings<'_>) -> ServoDemand {
-        let now = self.next_instant();
-        let sensed = self.sensors().sensed(now, readings);
+        self.begin(instant(readings.now));
+        let sensed = self.sensors_mut().sensed(readings);
         self.go_on(&sensed);
         ServoDemand::default()
     }
@@ -103,23 +117,57 @@ impl InstalledAvionics for Set {
         Box::new(self.clone())
     }
 
-    fn route(&self) -> Vec<RoutePoint> {
-        Vec::new()
+    fn take_autopilot(&mut self) -> bool {
+        false
     }
-
-    fn offer_route(&mut self, _points: &[RoutePoint]) {}
-
-    fn active_point(&self) -> Option<usize> {
-        None
-    }
-
-    fn take_autopilot(&mut self) {}
 
     fn press(&mut self, _key: PanelKey) {}
 
-    fn wanted_signals(&self) -> Vec<Signal> {
-        self.sensors().wanted.signals().to_vec()
+    fn wanted(&self) -> Option<&Wanted> {
+        let wanted = &self.sensors().wanted;
+        (!wanted.signals().is_empty()).then_some(wanted)
     }
+}
+
+/// Steps `set` at `now` in an aircraft whose two units have `attitude` and `air`.
+#[cfg(test)]
+pub(crate) fn step_with(
+    set: &mut Set,
+    now: sim_core::SimInstant,
+    attitude: Option<sim_core::StampedReading<sim_avionics_bay::Attitude>>,
+    air: Option<sim_core::StampedReading<sim_avionics_bay::AirData>>,
+) {
+    let calm = sim_atmosphere::StandardAtmosphere;
+    let _: ServoDemand = set.step(&Readings {
+        now,
+        receivers: &[],
+        attitudes: &[attitude],
+        air: &[air],
+        standby: &[],
+        airframe: &sim_core::AirframeArticulation::default(),
+        airframe_at: now,
+        antenna: sim_navaids::Listener {
+            at: now,
+            position: sim_geo::Geodetic::from_degrees(60.0, -30.0, 1_000.0),
+            velocity_ecef_m_s: glam::DVec3::ZERO,
+            geoid_m: 60.0,
+            heading_rad: 0.0,
+            pitch_rad: 0.0,
+            roll_rad: 0.0,
+            runway: None,
+        },
+        around: sim_rf::RfScene {
+            air: &calm,
+            surface: &sim_rf::OpenSea,
+            emitters: &[],
+            utc: sim_geo::UtcTime::from_unix_seconds(0.0),
+        },
+        traffic: &[],
+        weather: &calm,
+        servos: sim_avionics_bay::ServoReport::default(),
+        signals: &[],
+        signals_at: None,
+    });
 }
 
 #[cfg(test)]

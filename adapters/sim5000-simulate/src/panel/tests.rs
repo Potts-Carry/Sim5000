@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Fang Luo
+use avionics_base::time::Time;
+use sim_avionics_bay::AirData;
 use sim_glass::UnitFrame;
 use sim5000_avionics::flight::Flight;
 use sim5000_avionics::reading::Reading;
 
 use super::*;
-use crate::flight::tests::LEVEL;
+use crate::flight::tests::{AIR, LIES, fly as step_at};
 use crate::sensed::Sensed;
 use crate::set::tests::fly;
 
@@ -61,11 +63,14 @@ fn the_left_display_shows_its_unit_with_the_steps_of_the_unit() {
 fn without_power_the_screen_is_dark() {
     let (mut face, mut set, mut camera) = flown();
     show(&mut face, &set, &mut camera);
-    let now = set.next_instant();
+    let now = Time::from_micros(80_000);
+    set.begin(now);
     set.go_on(&Sensed {
         now,
         left_has_power: false,
-        ..LEVEL
+        attitude: None,
+        heading: None,
+        air: None,
     });
     show(&mut face, &set, &mut camera);
     assert!(face.cockpit_screen(LEFT).is_none());
@@ -75,12 +80,11 @@ fn without_power_the_screen_is_dark() {
 fn a_frame_that_cannot_be_drawn_leaves_no_old_picture() {
     let (mut face, mut set, mut camera) = flown();
     show(&mut face, &set, &mut camera);
-    let now = set.next_instant();
-    set.go_on(&Sensed {
-        now,
+    let blocked = AirData {
         static_pa: None,
-        ..LEVEL
-    });
+        ..AIR
+    };
+    step_at(&mut set, 80, Some(LIES), Some(blocked));
     camera.broken = true;
     show(&mut face, &set, &mut camera);
     assert!(face.cockpit_screen(LEFT).is_none());
@@ -101,10 +105,17 @@ fn without_a_frame_the_screen_is_dark() {
 
 #[test]
 fn it_hides_the_instruments_of_the_simulator_only_with_all_that_one_flies_by() {
-    let (mut face, set, mut camera) = flown();
+    let (mut face, mut set, mut camera) = flown();
+    show(&mut face, &set, &mut camera);
+    assert!(face.cockpit_screen(LEFT).unwrap().primary);
+    let blocked = AirData {
+        impact_pa: None,
+        ..AIR
+    };
+    step_at(&mut set, 80, Some(LIES), Some(blocked));
     show(&mut face, &set, &mut camera);
     let screen = face.cockpit_screen(LEFT).unwrap();
-    assert!(!screen.primary, "there is no airspeed yet");
+    assert!(!screen.primary, "there is no airspeed");
 
     let is = |value| Reading::measured(value, -1e6..=1e6);
     let all = Flight {

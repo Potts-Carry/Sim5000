@@ -1,13 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Fang Luo
-use super::*;
-use crate::flight::tests::LEVEL;
+use avionics_base::time::STEP;
+use sim_avionics_bay::AirData;
 
-/// Takes `steps` steps of level flight.
+use super::*;
+use crate::flight::tests::{AIR, LIES, fly as step_at};
+
+/// Takes `steps` steps of a level flight in which the pressure falls.
 pub(crate) fn fly(set: &mut Set, steps: u32) {
     for _ in 0..steps {
-        let now = set.next_instant();
-        set.go_on(&Sensed { now, ..LEVEL });
+        let millis = set.now.after(STEP).micros() / 1_000;
+        let static_pa = 90_000.0 - 0.1 * set.now.since(Time::START).unwrap().as_secs_f64();
+        let air = AirData {
+            static_pa: Some(static_pa),
+            ..AIR
+        };
+        step_at(set, millis, Some(LIES), Some(air));
     }
 }
 
@@ -19,10 +27,13 @@ fn events(set: &Set) -> u64 {
 }
 
 #[test]
-fn steps_follow_one_another_by_a_step() {
+fn a_set_goes_by_the_clock_of_the_simulator() {
     let mut set = Set::switched_on(&[], None);
-    assert_eq!(set.next_instant(), Time::START.after(STEP));
-    assert_eq!(set.next_instant(), Time::START.after(STEP).after(STEP));
+    for millis in [3_600_000, 3_600_020] {
+        step_at(&mut set, millis, Some(LIES), Some(AIR));
+        assert_eq!(set.now, Time::from_micros(millis * 1_000));
+    }
+    assert_eq!(set.unit(Display::LeftFlight).unwrap().steps, 2);
     assert_eq!(events(&set), 0);
 }
 

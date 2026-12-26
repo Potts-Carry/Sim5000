@@ -1,14 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Fang Luo
+use avionics_base::readings::{Heading, Message, UnitKind};
 use avionics_base::time::Time;
 
 use super::*;
-use crate::flight::tests::LEVEL;
 
+/// A step at `millis` that finds a compass which works and has no heading.
 fn at(millis: u64) -> Sensed {
+    let now = Time::from_micros(millis * 1_000);
+    let heading = Message::measured(now, UnitKind::Attitude, 1, Heading::default());
     Sensed {
-        now: Time::from_micros(millis * 1_000),
-        ..LEVEL
+        now,
+        left_has_power: true,
+        attitude: None,
+        heading: Some(heading),
+        air: None,
     }
 }
 
