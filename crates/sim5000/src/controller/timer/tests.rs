@@ -75,14 +75,21 @@ fn a_time_without_room_is_not_cut() {
 
 #[test]
 fn a_touch_finds_every_button_and_not_the_time() {
-    let page = Page::Of(Screen::Timer);
+    let mut controller = Controller {
+        page: Page::Of(Screen::Timer),
+        ..Controller::new(Display::MultiFunction)
+    };
     for button in Button::TIMER {
         let middle = place(button).unwrap().centre();
-        let found = ControllerScreen::button_at(page, [middle.x, middle.y]);
+        let found = ControllerScreen::button_at(&controller, [middle.x, middle.y]);
         assert_eq!(found, Some(button));
     }
-    assert_eq!(ControllerScreen::button_at(page, [240.0, 225.0]), None);
+    assert_eq!(
+        ControllerScreen::button_at(&controller, [240.0, 225.0]),
+        None
+    );
     // On the first screen there are other buttons in the same places.
-    let found = ControllerScreen::button_at(Page::HOME, [85.0, 415.0]);
+    controller.page = Page::HOME;
+    let found = ControllerScreen::button_at(&controller, [85.0, 415.0]);
     assert!(matches!(found, Some(Button::Function(_))));
 }

@@ -2,11 +2,16 @@
 // Copyright (C) 2026 Fang Luo
 extern crate std;
 
+use core::time::Duration;
 use std::vec::Vec;
+
+use avionics_base::readings::Reading;
+use avionics_base::transponder::Code;
 
 use super::*;
 use crate::messages::Health;
 use crate::reading::State;
+use crate::screens::Display;
 
 const WORKS: Health = Health {
     air: State::Valid,
@@ -45,9 +50,27 @@ fn ten() -> Messages {
     told(&[[no_fix, WORKS], [WORKS, no_fix], [failed; 2]])
 }
 
+const NOW: Time = Time::START;
+
+/// A controller of the multi-function display.
+fn on(page: Page, messages: &Messages) -> Controller {
+    Controller {
+        page,
+        messages: *messages,
+        ..Controller::new(Display::MultiFunction)
+    }
+}
+
+fn after(page: Page, button: Button, messages: &Messages) -> Page {
+    let mut controller = on(page, messages);
+    let works = (&mut Messages::default(), &mut Timer::default());
+    assert_eq!(controller.touch(button, NOW, works), None);
+    controller.page
+}
+
 fn bar(page: Page, messages: &Messages) -> Vec<Button> {
     let mut all = Vec::from(BAR);
-    all.retain(|button| page.has(*button, messages));
+    all.retain(|button| on(page, messages).has(*button));
     all
 }
 
@@ -63,7 +86,7 @@ const LIST: Page = list(0);
 
 /// The messages below the first `above`, opened from the first screen.
 const fn list(above: usize) -> Page {
-    let over = Screen::Home;
+    let over = Before::Screen(Screen::Home);
     Page::Messages { above, over }
 }
 
@@ -72,7 +95,7 @@ const fn list(above: usize) -> Page {
 fn a_message_brings_its_button_into_the_bar() {
     let none = Messages::default();
     assert_eq!(bar(Page::HOME, &none), []);
-    assert_eq!(Page::HOME.after(Button::Message, &none), Page::HOME);
+    assert_eq!(after(Page::HOME, Button::Message, &none), Page::HOME);
     assert_eq!(one().list().count(), 1);
     assert_eq!(bar(Page::HOME, &one()), [Button::Message]);
     assert_eq!(
@@ -84,13 +107,22 @@ fn a_message_brings_its_button_into_the_bar() {
 /// [3: SYS-057, SYS-066]
 #[test]
 fn it_opens_the_messages_and_back_leads_home() {
-    let list = Page::HOME.after(Button::Message, &one());
+    let list = after(Page::HOME, Button::Message, &one());
     assert_eq!(list, LIST);
     for display in Display::ALL {
-        assert_eq!(list.title(display), "Notifications");
-        assert_eq!(Page::HOME.title(display), crate::controller::home(display));
+        let title = |page| {
+            let works_on = display;
+            let controller = on(page, &one());
+            Controller {
+                works_on,
+                ..controller
+            }
+            .title()
+        };
+        assert_eq!(title(list), "Notifications");
+        assert_eq!(title(Page::HOME), crate::controller::home(display));
     }
-    assert_eq!(list.after(Button::Back, &one()), Page::HOME);
+    assert_eq!(after(list, Button::Back, &one()), Page::HOME);
 }
 
 /// [3: SYS-064, SYS-071, SYS-082]
@@ -105,7 +137,7 @@ fn a_long_list_is_scrolled_by_pages() {
         assert_eq!(bar(list(above), &messages), live);
         assert!(
             BAR.iter()
-                .all(|button| list(above).shows(*button, &messages))
+                .all(|button| on(list(above), &messages).is_there(*button))
         );
     }
     let mut page = LIST;
@@ -117,14 +149,14 @@ fn a_long_list_is_scrolled_by_pages() {
         (Button::Up, 2),
         (Button::Up, 0),
     ] {
-        page = page.after(button, &messages);
+        page = after(page, button, &messages);
         assert_eq!(page, list(above), "{button:?}");
     }
     // A touch of its button shows the newest again.
-    let page = page.after(Button::Down, &messages);
-    assert_eq!(page.after(Button::Message, &messages), LIST);
+    let page = after(page, Button::Down, &messages);
+    assert_eq!(after(page, Button::Message, &messages), LIST);
     // Four have room.
-    assert_eq!(LIST.after(Button::Down, &one()), LIST);
+    assert_eq!(after(LIST, Button::Down, &one()), LIST);
 }
 
 /// Every function on `screen`, row by row.
@@ -168,16 +200,20 @@ fn only_a_function_with_a_screen_does_something() {
         let page = Page::Of(screen);
         for function in functions(screen) {
             let button = Button::Function(function);
-            assert!(page.shows(button, &none));
-            assert_eq!(page.has(button, &none), function == live, "{function:?}");
-            let after = if function == live { Page::Of(to) } else { page };
-            assert_eq!(page.after(button, &none), after, "{function:?}");
+            assert!(on(page, &none).is_there(button));
+            assert_eq!(
+                on(page, &none).has(button),
+                function == live,
+                "{function:?}"
+            );
+            let next = if function == live { Page::Of(to) } else { page };
+            assert_eq!(after(page, button, &none), next, "{function:?}");
         }
     }
     // A button of another screen is not there.
     let timer = Button::Function(Function::Timer);
-    assert_eq!(Page::HOME.after(timer, &none), Page::HOME);
-    assert!(!LIST.shows(Button::Function(Function::Map), &one()));
+    assert_eq!(after(Page::HOME, timer, &none), Page::HOME);
+    assert!(!on(LIST, &one()).is_there(Button::Function(Function::Map)));
 }
 
 /// [3: SYS-057, SYS-058]
@@ -186,14 +222,14 @@ fn back_leads_one_screen_up_and_home_to_the_first() {
     let messages = one();
     let [home, utilities, timer] = [Screen::Home, Screen::Utilities, Screen::Timer].map(Page::Of);
     for (page, back) in [(timer, utilities), (utilities, home), (home, home)] {
-        assert_eq!(page.after(Button::Back, &messages), back);
-        assert_eq!(page.after(Button::Home, &messages), home);
+        assert_eq!(after(page, Button::Back, &messages), back);
+        assert_eq!(after(page, Button::Home, &messages), home);
         // The messages lead back to where they were opened, also when their button is touched twice.
-        let list = page.after(Button::Message, &messages);
-        assert_eq!(list.after(Button::Back, &messages), page);
-        let again = list.after(Button::Message, &messages);
-        assert_eq!(again.after(Button::Back, &messages), page);
-        assert_eq!(list.after(Button::Home, &messages), home);
+        let list = after(page, Button::Message, &messages);
+        assert_eq!(after(list, Button::Back, &messages), page);
+        let again = after(list, Button::Message, &messages);
+        assert_eq!(after(again, Button::Back, &messages), page);
+        assert_eq!(after(list, Button::Home, &messages), home);
     }
     assert_eq!(bar(home, &Messages::default()), []);
     let both = [Button::Back, Button::Home];
@@ -203,25 +239,211 @@ fn back_leads_one_screen_up_and_home_to_the_first() {
 #[test]
 fn a_touch_does_what_its_button_says_and_only_where_that_is() {
     let (mut messages, mut timer) = (one(), Timer::default());
-    let mut page = Page::HOME;
+    let mut controller = on(Page::HOME, &messages);
+    let mut touch = |controller: &mut Controller, button| {
+        let asks = controller.touch(button, NOW, (&mut messages, &mut timer));
+        assert_eq!(asks, None);
+        controller.messages = messages;
+        controller.timer = timer.face();
+    };
     // The timer has its buttons on its own screen only.
     for button in Button::TIMER {
-        page.touch(button, &mut messages, &mut timer);
+        touch(&mut controller, button);
     }
-    assert_eq!((page, &timer), (Page::HOME, &Timer::default()));
+    assert_eq!(controller, on(Page::HOME, &one()));
     for function in [Function::Utilities, Function::Timer] {
-        page.touch(Button::Function(function), &mut messages, &mut timer);
+        touch(&mut controller, Button::Function(function));
     }
-    assert_eq!(page, Page::Of(Screen::Timer));
-    page.touch(Button::Run, &mut messages, &mut timer);
-    page.touch(Button::Count(Counts::Down), &mut messages, &mut timer);
-    let face = timer.face();
+    assert_eq!(controller.page, Page::Of(Screen::Timer));
+    touch(&mut controller, Button::Run);
+    touch(&mut controller, Button::Count(Counts::Down));
+    let face = controller.timer;
     assert_eq!((face.runs, face.counts), (true, Counts::Down));
-    page.touch(Button::Reset, &mut messages, &mut timer);
-    assert!(!timer.face().runs);
+    touch(&mut controller, Button::Reset);
+    assert!(!controller.timer.runs);
     // Only the button of the messages has them seen.
-    assert!(messages.list().all(|told| told.is_new));
-    page.touch(Button::Message, &mut messages, &mut timer);
-    assert!(messages.list().all(|told| !told.is_new));
-    assert_eq!(page.title(Display::MultiFunction), "Notifications");
+    assert!(controller.messages.list().all(|told| told.is_new));
+    touch(&mut controller, Button::Message);
+    assert!(controller.messages.list().all(|told| !told.is_new));
+    assert_eq!(controller.title(), "Notifications");
+}
+
+/// A controller whose transponder has the code 4521 and this mode.
+fn with(mode: Mode, page: Page) -> Controller {
+    let mut controller = on(page, &one());
+    let transponder = &mut controller.communication.transponder;
+    transponder.code = Reading::told(Code::new(0o4521).unwrap());
+    transponder.mode = Reading::told(mode);
+    controller
+}
+
+fn touch(controller: &mut Controller, button: Button) -> Option<Squawk> {
+    let works = (&mut one(), &mut Timer::default());
+    controller.touch(button, NOW, works)
+}
+
+fn code(entry: CodeEntry) -> Page {
+    let over = Before::Screen(Screen::Home);
+    Page::Code { entry, over }
+}
+
+const FIRST: Squawk = Squawk::nothing(Unit {
+    kind: UnitKind::Transponder,
+    number: 1,
+});
+
+/// [3: SYS-058, SYS-323]
+#[test]
+fn the_bar_opens_both_screens_of_the_transponder_from_everywhere() {
+    let timer = Page::Of(Screen::Timer);
+    let modes = Page::Transponder {
+        over: Screen::Timer,
+    };
+    let mut controller = with(Mode::On, timer);
+    assert_eq!(touch(&mut controller, Button::Transponder), None);
+    assert_eq!(
+        (controller.page, controller.title()),
+        (modes, "Transponder")
+    );
+    // Over that the keypad and the messages, each in the place of the other.
+    for button in [Button::Code, Button::Message, Button::Code] {
+        assert_eq!(touch(&mut controller, button), None);
+    }
+    assert_eq!(controller.title(), "Transponder 1");
+    controller.communication.transponder_number = 2;
+    assert_eq!(controller.title(), "Transponder 2");
+    for page in [modes, timer, Page::Of(Screen::Utilities), Page::HOME] {
+        assert_eq!(touch(&mut controller, Button::Back), None);
+        assert_eq!(controller.page, page);
+    }
+    // A flight display's controller has the traffic map there.
+    controller.works_on = Display::LeftFlight;
+    for button in [Button::Transponder, Button::Code] {
+        assert_eq!(touch(&mut controller, button), None);
+        assert_eq!(controller.page, Page::HOME);
+    }
+}
+
+/// [3: SYS-324, SYS-325]
+#[test]
+fn a_mode_is_asked_of_the_transponder_in_use() {
+    let modes = Page::Transponder { over: Screen::Home };
+    let mut controller = with(Mode::Standby, modes);
+    controller.communication.transponder_number = 2;
+    for button in Button::MODES {
+        let Button::Choose(mode) = button else {
+            continue;
+        };
+        let asked = touch(&mut controller, button).unwrap();
+        assert_eq!(
+            (asked.mode, asked.code, asked.ident),
+            (Some(mode), None, false)
+        );
+        assert_eq!(asked.transponder.number, 2);
+        // The screen stays, and shows what the transponder says of itself.
+        assert_eq!(controller.page, modes);
+    }
+    // One that says nothing is asked nothing.
+    let mut silent = on(modes, &one());
+    assert_eq!(touch(&mut silent, Button::Choose(Mode::On)), None);
+    assert_eq!(touch(&mut controller, Button::Digit(1)), None);
+}
+
+/// [3: SYS-072, SYS-172, SYS-327, SYS-330]
+#[test]
+fn a_code_is_asked_for_only_when_it_is_whole() {
+    let mut controller = with(Mode::Altitude, code(CodeEntry::Present));
+    for digit in [0, 6, 1, 7] {
+        assert!(digit == 0 || !controller.has(Button::Enter));
+        assert_eq!(touch(&mut controller, Button::Digit(digit)), None);
+    }
+    let code_asked = Code::new(0o0617);
+    assert_eq!(
+        touch(&mut controller, Button::Enter),
+        Some(Squawk {
+            code: code_asked,
+            ..FIRST
+        })
+    );
+    assert_eq!(controller.page, Page::HOME);
+    // 'Back' and 'Home' give a whole code up, and it is not there when the keypad is opened again.
+    for leave in [Button::Back, Button::Home] {
+        assert_eq!(touch(&mut controller, Button::Code), None);
+        assert_eq!(controller.page, code(CodeEntry::Present));
+        for digit in 1..=4 {
+            assert_eq!(touch(&mut controller, Button::Digit(digit)), None);
+        }
+        // Its own button in the bar does not disturb it.
+        let entered = controller.page;
+        assert_ne!(entered, code(CodeEntry::Present));
+        assert_eq!(touch(&mut controller, Button::Code), None);
+        assert_eq!(controller.page, entered);
+        assert!(controller.has(Button::Enter));
+        assert_eq!(touch(&mut controller, leave), None);
+        assert_eq!(controller.page, Page::HOME);
+    }
+    // 'Enter' without an entry only leads back.
+    assert_eq!(touch(&mut controller, Button::Code), None);
+    assert_eq!(touch(&mut controller, Button::Enter), None);
+    assert_eq!(controller.page, Page::HOME);
+    assert!(!with(Mode::On, code(CodeEntry::Present)).is_there(Button::Digit(8)));
+}
+
+/// [3: SYS-176]
+#[test]
+fn a_whole_code_counts_by_itself_after_a_second_and_a_half() {
+    let mut controller = with(Mode::Altitude, code(CodeEntry::Present));
+    let at = |millis| NOW.after(Duration::from_millis(millis));
+    for digit in 1..=4 {
+        assert_eq!(controller.step(at(10_000)), None);
+        assert_eq!(touch(&mut controller, Button::Digit(digit)), None);
+    }
+    assert_eq!(controller.step(at(1_499)), None);
+    let mut given_up = controller;
+    assert_eq!(touch(&mut given_up, Button::Backspace), None);
+    assert_eq!(given_up.step(at(1_500)), None);
+    let mut failed = controller;
+    failed.communication.transponder.code = Reading::no_data();
+    assert_eq!(failed.step(at(1_500)), None);
+    let asked = controller.step(at(1_500)).unwrap();
+    assert_eq!(asked.code, Code::new(0o1234));
+    assert_eq!(controller.page, Page::HOME);
+    // Once only.
+    assert_eq!(controller.step(at(3_000)), None);
+}
+
+/// [3: SYS-328]
+#[test]
+fn the_code_for_visual_rules_waits_for_enter() {
+    let mut controller = with(Mode::Altitude, code(CodeEntry::Present));
+    assert_eq!(touch(&mut controller, Button::Visual), None);
+    let late = NOW.after(Duration::from_secs(60));
+    assert_eq!(controller.step(late), None);
+    let asked = touch(&mut controller, Button::Enter).unwrap();
+    assert_eq!(asked.code, Some(Code::VISUAL));
+}
+
+/// [3: SYS-329]
+#[test]
+fn it_identifies_unless_it_is_in_standby() {
+    for (mode, works) in [
+        (Mode::Altitude, true),
+        (Mode::On, true),
+        (Mode::Standby, false),
+    ] {
+        let mut controller = with(mode, code(CodeEntry::Present));
+        let asked = touch(&mut controller, Button::Identify);
+        assert_eq!(
+            asked,
+            works.then_some(Squawk {
+                ident: true,
+                ..FIRST
+            })
+        );
+        assert_eq!(controller.page, code(CodeEntry::Present));
+    }
+    // One that has gone into standby by itself does not either.
+    let mut controller = with(Mode::On, code(CodeEntry::Present));
+    controller.communication.transponder.working = Reading::told(Working::Standby);
+    assert!(!controller.has(Button::Identify));
 }

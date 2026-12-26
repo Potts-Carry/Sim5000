@@ -7,8 +7,9 @@
 //! colour.
 
 use sim_glass::{Canvas, Point, Rect, Rgba8, pt};
-use sim5000_avionics::controller::{Button, Controller};
+use sim5000_avionics::controller::{Button, CodeEntry, Controller, Page};
 
+use super::keypad;
 use super::tiles::write;
 use crate::colours::{BLACK, SIGN, SIGN_LOW, WHITE};
 
@@ -29,30 +30,36 @@ const LETTERS: f32 = 11.5;
 /// How far down the light of a button goes.
 const LIGHT: f32 = 14.0;
 
-/// The buttons of the bar from left to right, and where each of them is.
-const PLACES: [(Button, [f32; 2]); 5] = [
+/// The buttons that every page can have, from left to right, and where each of them is.
+const LEFT: [(Button, [f32; 2]); 3] = [
     (Button::Back, [2.0, 68.5]),
     (Button::Home, [87.0, 153.5]),
     (Button::Message, [172.0, 238.5]),
-    (Button::Up, [346.0, 412.5]),
-    (Button::Down, [412.5, 479.0]),
 ];
+/// Those of a list, and that of an entry: 02537-03a#fig-4-61.
+const OF_LIST: [(Button, [f32; 2]); 2] =
+    [(Button::Up, [346.0, 412.5]), (Button::Down, [412.5, 479.0])];
+const OF_ENTRY: [(Button, [f32; 2]); 1] = [(Button::Enter, [372.0, 477.0])];
 
-/// Where each button is.
-pub(super) fn places() -> impl Iterator<Item = (Button, Rect)> {
+/// Where each button that `page` can have is.
+pub(super) fn places(page: Page) -> impl Iterator<Item = (Button, Rect)> {
+    let right: &[(Button, [f32; 2])] = match page {
+        Page::Messages { .. } => &OF_LIST,
+        Page::Code { .. } => &OF_ENTRY,
+        Page::Of(_) | Page::Transponder { .. } => &[],
+    };
     let place = |[left, right]: [f32; 2]| Rect::new(left, TOP, right - left, HIGH);
-    PLACES
-        .map(|(button, ends)| (button, place(ends)))
-        .into_iter()
+    let all = LEFT.into_iter().chain(right.iter().copied());
+    all.map(move |(button, ends)| (button, place(ends)))
 }
 
 /// Draws the buttons that are there now. One that does nothing now is subdued.
 pub(super) fn draw(canvas: &mut Canvas<'_>, controller: &Controller) {
-    for (button, place) in places() {
+    for (button, place) in places(controller.page) {
         if !controller.shows(button) {
             continue;
         }
-        let (letters, colour) = if controller.page.has(button, &controller.messages) {
+        let (letters, colour) = if controller.has(button) {
             (WHITE, ARROW)
         } else {
             (SUBDUED, DIM)
@@ -63,8 +70,16 @@ pub(super) fn draw(canvas: &mut Canvas<'_>, controller: &Controller) {
         canvas.frame(place, 1.5, EDGE);
         let label = match button {
             Button::Back => {
-                back(canvas);
-                "Back"
+                // Assumed: it says 'Cancel' as soon as there is something to give up.
+                if matches!(controller.page, Page::Code { entry, .. } if entry != CodeEntry::Present)
+                {
+                    back(canvas, DIM);
+                    cross(canvas);
+                    "Cancel"
+                } else {
+                    back(canvas, ARROW);
+                    "Back"
+                }
             }
             Button::Home => {
                 house(canvas, place.centre().x);
@@ -78,6 +93,12 @@ pub(super) fn draw(canvas: &mut Canvas<'_>, controller: &Controller) {
                 arrow(canvas, place, [544.0, 581.5], colour);
                 "Down"
             }
+            Button::Enter => {
+                enter(canvas, colour);
+                let at = pt(place.centre().x, 566.0);
+                write(canvas, at, (LETTERS, letters), place.w - 10.0, "Enter");
+                continue;
+            }
             _ => {
                 message(canvas);
                 "MSG"
@@ -89,9 +110,9 @@ pub(super) fn draw(canvas: &mut Canvas<'_>, controller: &Controller) {
 }
 
 /// An arrow that turns back to the left.
-fn back(canvas: &mut Canvas<'_>) {
+fn back(canvas: &mut Canvas<'_>, colour: Rgba8) {
     let head = [pt(8.6, 563.2), pt(26.1, 548.5), pt(28.1, 570.0)];
-    canvas.polygon(&head, ARROW);
+    canvas.polygon(&head, colour);
     let body: [Point; 9] = [
         pt(26.1, 553.5),
         pt(41.6, 551.5),
@@ -103,14 +124,27 @@ fn back(canvas: &mut Canvas<'_>) {
         pt(40.6, 562.0),
         pt(27.1, 563.0),
     ];
-    canvas.polygon(&body, ARROW);
+    canvas.polygon(&body, colour);
     let end = [
         pt(48.6, 568.0),
         pt(52.1, 578.5),
         pt(29.6, 581.5),
         pt(30.6, 572.0),
     ];
-    canvas.polygon(&end, ARROW);
+    canvas.polygon(&end, colour);
+}
+
+/// The cross over that arrow while it gives an entry up: 02537-03a#fig-4-122.
+fn cross(canvas: &mut Canvas<'_>) {
+    for [from, to] in [[561.0, 580.0], [580.0, 561.0]] {
+        canvas.line(pt(27.0, from), pt(44.0, to), 3.5, ARROW);
+    }
+}
+
+/// The arrow below 'Enter', which comes down from the right and leads to the left.
+fn enter(canvas: &mut Canvas<'_>, colour: Rgba8) {
+    canvas.line(pt(459.0, 573.0), pt(459.0, 585.0), 3.0, colour);
+    keypad::arrow(canvas, [391.0, 460.5], 585.0, colour);
 }
 
 /// A house with its middle at `x`: 02537-03a#fig-4-24.

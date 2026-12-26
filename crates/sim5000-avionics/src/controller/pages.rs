@@ -2,9 +2,12 @@
 // Copyright (C) 2026 Fang Luo
 //! The screens of a touchscreen controller, the buttons on them, and what a touch of each does.
 
-use super::Function;
+use avionics_base::readings::{Unit, UnitKind};
+use avionics_base::time::Time;
+use avionics_base::transponder::{Mode, Squawk, Working};
+
+use super::{BarEnd, CodeEntry, Controller, Function};
 use crate::messages::Messages;
-use crate::screens::Display;
 use crate::timer::{Counts, Timer};
 
 /// So many messages have room on the screen: 02537-03a#fig-a-3.
@@ -32,6 +35,30 @@ impl Screen {
     }
 }
 
+/// What was there before a screen that can be opened from everywhere.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Before {
+    /// One of the screens.
+    Screen(Screen),
+    /// 'Transponder', which itself was opened from this screen.
+    Transponder(Screen),
+}
+
+impl Before {
+    const fn page(self) -> Page {
+        match self {
+            Self::Screen(screen) => Page::Of(screen),
+            Self::Transponder(over) => Page::Transponder { over },
+        }
+    }
+
+    const fn screen(self) -> Screen {
+        match self {
+            Self::Screen(screen) | Self::Transponder(screen) => screen,
+        }
+    }
+}
+
 /// What a controller shows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Page {
@@ -41,8 +68,20 @@ pub enum Page {
     Messages {
         /// So many of the newest messages are above what is seen.
         above: usize,
+        /// Where it was opened.
+        over: Before,
+    },
+    /// 'Transponder', with its modes.
+    Transponder {
         /// The screen from which it was opened.
         over: Screen,
+    },
+    /// The keypad for the code of the transponder.
+    Code {
+        /// What has been entered. It is forgotten with the page.
+        entry: CodeEntry,
+        /// Where it was opened.
+        over: Before,
     },
 }
 
@@ -73,6 +112,22 @@ pub enum Button {
     Reset,
     /// On 'Timer': starts it, or stops it.
     Run,
+    /// In the communication bar: the mode of the transponder, which leads to 'Transponder'.
+    Transponder,
+    /// In the communication bar: the code of the transponder, which leads to the keypad.
+    Code,
+    /// On 'Transponder': has it work in this mode.
+    Choose(Mode),
+    /// On the keypad.
+    Digit(u8),
+    /// On the keypad: takes the last digit back.
+    Backspace,
+    /// On the keypad: the code for flight under visual rules.
+    Visual,
+    /// On the keypad: has the transponder identify.
+    Identify,
+    /// In the button bar: takes the entry.
+    Enter,
 }
 
 impl Button {
@@ -83,101 +138,196 @@ impl Button {
         Self::Reset,
         Self::Run,
     ];
+
+    /// Every button on 'Transponder' that does something, from above. 'Auto' and 'TA Only' differ from the
+    /// first only in what a traffic system does, and this deck has none.
+    pub const MODES: [Self; 3] = [
+        Self::Choose(Mode::Altitude),
+        Self::Choose(Mode::On),
+        Self::Choose(Mode::Standby),
+    ];
+
+    /// The greatest digit of a code.
+    pub const LAST_DIGIT: u8 = 7;
 }
 
 impl Page {
     /// The first screen.
     pub const HOME: Self = Self::Of(Screen::Home);
 
-    /// Its title on a controller that works on `display`.
-    #[must_use]
-    pub const fn title(self, display: Display) -> &'static str {
+    /// What stays when another screen is opened over this one. The list of the messages and the keypad do not:
+    /// 'Back' leads to where they were opened.
+    const fn stays(self) -> Before {
         match self {
-            Self::Of(Screen::Home) => super::home(display),
-            Self::Of(Screen::Utilities) => "Utilities",
-            Self::Of(Screen::Timer) => "Timer",
-            Self::Messages { .. } => "Notifications",
+            Self::Of(screen) => Before::Screen(screen),
+            Self::Transponder { over } => Before::Transponder(over),
+            Self::Messages { over, .. } | Self::Code { over, .. } => over,
         }
     }
 
-    /// Whether `button` is on the glass while there are these `messages`, though it may be subdued.
+    /// The page that 'Back' leads to.
+    const fn before(self) -> Self {
+        match self {
+            Self::Of(screen) => Self::Of(screen.before()),
+            Self::Transponder { over } => Self::Of(over),
+            Self::Messages { over, .. } | Self::Code { over, .. } => over.page(),
+        }
+    }
+}
+
+impl Controller {
+    /// The title of its page.
     #[must_use]
-    pub fn shows(self, button: Button, messages: &Messages) -> bool {
-        let is_list = matches!(self, Self::Messages { .. });
+    pub const fn title(&self) -> &'static str {
+        match self.page {
+            Page::Of(Screen::Home) => super::home(self.works_on),
+            Page::Of(Screen::Utilities) => "Utilities",
+            Page::Of(Screen::Timer) => "Timer",
+            Page::Messages { .. } => "Notifications",
+            Page::Transponder { .. } => "Transponder",
+            Page::Code { .. } if self.communication.transponder_number == 2 => "Transponder 2",
+            Page::Code { .. } => "Transponder 1",
+        }
+    }
+
+    /// Whether `button` is on the glass, though it may be subdued.
+    #[must_use]
+    pub fn is_there(&self, button: Button) -> bool {
+        let is_keypad = matches!(self.page, Page::Code { .. });
         match button {
-            Button::Back | Button::Home => self != Self::HOME,
-            Button::Message => messages.list().next().is_some(),
-            Button::Up | Button::Down => is_list && messages.list().count() > ROWS,
-            Button::Function(function) => match self {
-                Self::Of(screen) => {
+            Button::Back | Button::Home => self.page != Page::HOME,
+            Button::Message => self.messages.list().next().is_some(),
+            Button::Up | Button::Down => {
+                let is_list = matches!(self.page, Page::Messages { .. });
+                is_list && self.messages.list().count() > ROWS
+            }
+            Button::Function(function) => match self.page {
+                Page::Of(screen) => {
                     let mut rows = Function::rows(screen).iter();
                     rows.any(|row| row.contains(&function))
                 }
-                Self::Messages { .. } => false,
+                _ => false,
             },
-            Button::Count(_) | Button::Reset | Button::Run => self == Self::Of(Screen::Timer),
+            Button::Count(_) | Button::Reset | Button::Run => self.page == Page::Of(Screen::Timer),
+            Button::Transponder | Button::Code => {
+                super::bar_end(self.works_on) == BarEnd::Transponder
+            }
+            Button::Choose(_) => matches!(self.page, Page::Transponder { .. }),
+            Button::Digit(digit) => is_keypad && digit <= Button::LAST_DIGIT,
+            Button::Backspace | Button::Visual | Button::Identify | Button::Enter => is_keypad,
         }
     }
 
     /// Whether `button` is there and does something. One that does not is subdued: SYS-085.
     #[must_use]
-    pub fn has(self, button: Button, messages: &Messages) -> bool {
+    pub fn has(&self, button: Button) -> bool {
+        let transponder = &self.communication.transponder;
         let does = match button {
             Button::Function(function) => function.opens().is_some(),
             // At the ends of the list there is nowhere to go.
-            Button::Up | Button::Down => self.scrolled(button, messages) != self,
+            Button::Up | Button::Down => self.scrolled(button) != self.page,
+            // Nobody is asked who does not say what he does.
+            Button::Choose(_) => transponder.mode.known().is_some(),
+            Button::Digit(_) | Button::Backspace | Button::Visual => {
+                transponder.code.known().is_some()
+            }
+            Button::Enter => {
+                let Page::Code { entry, .. } = self.page else {
+                    return false;
+                };
+                entry == CodeEntry::Present
+                    || (entry.code().is_some() && transponder.code.known().is_some())
+            }
+            Button::Identify => {
+                let works = transponder.working.known() != Some(Working::Standby);
+                works && matches!(transponder.mode.known(), Some(Mode::On | Mode::Altitude))
+            }
             _ => true,
         };
-        does && self.shows(button, messages)
+        does && self.is_there(button)
     }
 
     /// The part of the list that 'Up' or 'Down' leads to. That the last page is as full as the others is
     /// assumed.
-    fn scrolled(self, button: Button, messages: &Messages) -> Self {
-        let Self::Messages { above, over } = self else {
-            return self;
+    fn scrolled(&self, button: Button) -> Page {
+        let Page::Messages { above, over } = self.page else {
+            return self.page;
         };
-        let last = messages.list().count().saturating_sub(ROWS);
+        let last = self.messages.list().count().saturating_sub(ROWS);
         let above = match button {
             Button::Up => above.saturating_sub(ROWS),
             Button::Down => above.saturating_add(ROWS).min(last),
             _ => above,
         };
-        Self::Messages { above, over }
+        Page::Messages { above, over }
     }
 
-    /// The screen after a touch of `button`. One that does nothing changes nothing.
-    #[must_use]
-    pub fn after(self, button: Button, messages: &Messages) -> Self {
-        if !self.has(button, messages) {
-            return self;
-        }
-        match button {
-            Button::Home => Self::HOME,
-            Button::Back => Self::Of(match self {
-                Self::Of(screen) => screen.before(),
-                Self::Messages { over, .. } => over,
-            }),
-            Button::Message => Self::Messages {
-                above: 0,
-                over: match self {
-                    Self::Of(screen) => screen,
-                    Self::Messages { over, .. } => over,
-                },
+    /// The page after a touch of `button` at `now`. One that does nothing changes nothing.
+    fn after(&self, button: Button, now: Time) -> Page {
+        let page = self.page;
+        let entered = |change: &dyn Fn(CodeEntry) -> CodeEntry| match page {
+            Page::Code { entry, over } => Page::Code {
+                entry: change(entry),
+                over,
             },
-            Button::Up | Button::Down => self.scrolled(button, messages),
-            Button::Function(function) => function.opens().map_or(self, Self::Of),
-            Button::Count(_) | Button::Reset | Button::Run => self,
+            _ => page,
+        };
+        match button {
+            Button::Home => Page::HOME,
+            Button::Back | Button::Enter => page.before(),
+            Button::Message => Page::Messages {
+                above: 0,
+                over: page.stays(),
+            },
+            Button::Up | Button::Down => self.scrolled(button),
+            Button::Function(function) => function.opens().map_or(page, Page::Of),
+            Button::Transponder => Page::Transponder {
+                over: page.stays().screen(),
+            },
+            // What has been entered stays when its own button is touched again.
+            Button::Code if matches!(page, Page::Code { .. }) => page,
+            Button::Code => Page::Code {
+                entry: CodeEntry::Present,
+                over: page.stays(),
+            },
+            Button::Digit(digit) => entered(&|entry| entry.with(digit, now)),
+            Button::Backspace => entered(&CodeEntry::without_last),
+            Button::Visual => entered(&|_| CodeEntry::Visual),
+            Button::Count(_)
+            | Button::Reset
+            | Button::Run
+            | Button::Choose(_)
+            | Button::Identify => page,
         }
     }
 
-    /// Does what a touch of `button` does: to this page, to the `messages` when their list is opened, and to
-    /// the `timer`.
-    pub fn touch(&mut self, button: Button, messages: &mut Messages, timer: &mut Timer) {
-        if !self.has(button, messages) {
-            return;
+    /// Does what a touch of `button` at `now` does: to its page, to the `messages` when their list is opened,
+    /// and to the `timer`. Gives what the transponder is asked, if it is asked something. The host hands that
+    /// to the transponder of the deck, and the bar shows it when that one says so.
+    #[must_use = "the transponder has to be asked"]
+    pub fn touch(
+        &mut self,
+        button: Button,
+        now: Time,
+        (messages, timer): (&mut Messages, &mut Timer),
+    ) -> Option<Squawk> {
+        if !self.has(button) {
+            return None;
         }
-        *self = self.after(button, messages);
+        let nothing = self.nothing_asked();
+        let asks = match button {
+            Button::Choose(mode) => Some(Squawk {
+                mode: Some(mode),
+                ..nothing
+            }),
+            Button::Identify => Some(Squawk {
+                ident: true,
+                ..nothing
+            }),
+            Button::Enter => self.new_code(),
+            _ => None,
+        };
+        self.page = self.after(button, now);
         match button {
             Button::Message => messages.look(),
             Button::Count(counts) => timer.count(counts),
@@ -185,6 +335,38 @@ impl Page {
             Button::Run => timer.start_or_stop(),
             _ => {}
         }
+        asks
+    }
+
+    /// Goes on to `now`: a whole code counts by itself after a while. Gives what the transponder is asked then.
+    #[must_use = "the transponder has to be asked"]
+    pub fn step(&mut self, now: Time) -> Option<Squawk> {
+        let Page::Code { entry, .. } = self.page else {
+            return None;
+        };
+        if !entry.counts_at(now) || !self.has(Button::Enter) {
+            return None;
+        }
+        let asks = self.new_code();
+        self.page = self.page.before();
+        asks
+    }
+
+    const fn nothing_asked(&self) -> Squawk {
+        Squawk::nothing(Unit {
+            kind: UnitKind::Transponder,
+            number: self.communication.transponder_number,
+        })
+    }
+
+    fn new_code(&self) -> Option<Squawk> {
+        let Page::Code { entry, .. } = self.page else {
+            return None;
+        };
+        entry.code().map(|code| Squawk {
+            code: Some(code),
+            ..self.nothing_asked()
+        })
     }
 }
 
