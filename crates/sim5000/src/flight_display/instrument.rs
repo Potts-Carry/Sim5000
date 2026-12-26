@@ -37,7 +37,7 @@ impl Instrument {
     /// How far to the right it stands in a view of the display.
     pub(super) const fn aside(self, view: View) -> f32 {
         match self {
-            Self::MessageSign => view.left,
+            Self::MessageSign => view.left * 0.0,
             _ => view.aside,
         }
     }
