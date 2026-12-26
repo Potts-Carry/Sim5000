@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Fang Luo
 use sim5000_avionics::crew::Side;
-use sim5000_avionics::flight::{Flight, Setting};
+use sim5000_avionics::flight::Flight;
 use sim5000_avionics::reading::State;
 
 use super::*;
@@ -222,51 +222,6 @@ fn a_display_whose_supply_fails_goes_dark_and_the_other_goes_on() {
         let runs = [Side::Left, Side::Right].map(|one| set.flight_display(one).is_some());
         assert_eq!(runs, wanted, "{volts:?}");
     }
-}
-
-#[test]
-fn the_keys_for_the_heading_work_with_the_next_step_and_a_copy_has_them_too() {
-    let mut set = Set::switched_on(&[], [None; 5]);
-    let selected = |set: &Set| {
-        let unit = set.flight_display(Side::Right).unwrap().unit;
-        unit.flight().selected_heading_deg
-    };
-    let step = |set: &mut Set, millis| step_with(set, sim(millis), [works(millis); 2], &[]);
-    step(&mut set, 20);
-    set.press(PanelKey::HeadingRight);
-    set.press(PanelKey::HeadingRight);
-    assert_eq!(selected(&set), Some(360), "not before the step");
-    let mut copy = set.clone();
-    step(&mut set, 40);
-    assert_eq!(selected(&set), Some(2));
-    set.press(PanelKey::HeadingLeft);
-    step(&mut set, 60);
-    assert_eq!(selected(&set), Some(1));
-    set.press(PanelKey::HeadingSync);
-    step(&mut set, 80);
-    assert_eq!(selected(&set), Some(360), "it flies to the north");
-    step(&mut copy, 40);
-    assert_eq!(selected(&copy), Some(2));
-}
-
-#[test]
-fn the_keys_for_the_altimeter_are_the_knob_of_the_left_side_and_its_push() {
-    let mut set = Set::switched_on(&[], [None; 5]);
-    let mut after = |keys: &[PanelKey], millis: u64| {
-        for key in keys {
-            set.press(*key);
-        }
-        step_with(&mut set, sim(millis), [works(millis); 2], &[]);
-        let flight = *set.flight_display(Side::Left).unwrap().unit.flight();
-        (flight.setting.unwrap(), flight.prepared_setting)
-    };
-    let turned = after(
-        &[PanelKey::BaroUp, PanelKey::BaroUp, PanelKey::BaroDown],
-        20,
-    );
-    assert_eq!(turned, (Setting::Standard, Some(Setting::Inches(2_993))));
-    let pushed = after(&[PanelKey::BaroLocal], 40);
-    assert_eq!(pushed, (Setting::Inches(2_993), None));
 }
 
 /// [3: PFD-156]

@@ -18,10 +18,14 @@
 //! The system messages can be opened on either controller, and both flight displays have the sign for a new
 //! one. The controller of each side works the timer of the flight display on its side.
 //!
+//! Of the knobs in the cockpit those for the selected heading, the selected altitude and the two altimeter
+//! settings work, with the mouse and, as far as the simulator has keys for them, from the keyboard.
+//!
 //! It is not for a browser, where nobody can wait for the picture of a frame, and it shows no map: cameras
 //! aboard see the cockpit, and what they see is recorded.
 
 mod controller;
+mod controls;
 mod deck;
 mod engines;
 mod flight;
