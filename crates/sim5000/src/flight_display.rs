@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Fang Luo
-//! The flight display of either pilot in Full Mode.
+//! The flight display of either pilot in Full Mode and in reversion.
 
 mod airspeed;
 mod altitude;
@@ -15,17 +15,24 @@ mod vertical_speed;
 pub use instrument::Instrument;
 use sim_glass::{
     Canvas, CanvasBuffers, Faces, GlassError, Keep, LayerId, Rect, SceneSlot, Sheet, Theme,
-    UnitFrame,
+    UnitFrame, pt,
 };
 use sim5000_avionics::reading::Reading;
 use sim5000_avionics::scales::{Mark, Marks, Scale, scales};
-use sim5000_avionics::screens::{HEIGHT, WIDTH};
+use sim5000_avionics::screens::{HEIGHT, SPLIT_MIDDLE, SPLIT_PANE, WIDTH};
+use sim5000_avionics::strip::EngineStrip;
 use sim5000_avionics::unit::FlightUnit;
 
 use crate::DisplayError;
+use crate::engine_strip::{self, CONDENSED};
 
 /// The whole screen, in units of the original.
 const SCREEN: Rect = Rect::new(0.0, 0.0, WIDTH as f32, HEIGHT as f32);
+
+/// In reversion the left part of the screen is not for the instruments. All of them move to the right so far
+/// that the middle of the attitude is where it is in Split Mode: 02537-03a#fig-3-12.
+const LEFT_PART: Rect = Rect::new(0.0, 0.0, (WIDTH * SPLIT_PANE) as f32 / 100.0, SCREEN.h);
+const ASIDE: f32 = LEFT_PART.w + (SCREEN.w - LEFT_PART.w) * SPLIT_MIDDLE as f32 / 100.0 - 960.0;
 
 /// How high on the screen the nose points and the pointers of the tapes stand.
 const MIDDLE: f32 = 410.5;
@@ -53,12 +60,57 @@ impl FlightDisplay {
     /// An instrument that cannot be drawn is crossed out, and the others stay. Without a picture at all the
     /// host has to make the screen dark: the last one would show a flight that is over.
     pub fn picture(&mut self, unit: &FlightUnit) -> Result<Picture, DisplayError> {
-        self.picture_by(|instrument, canvas, scales| instrument.draw(canvas, scales, unit))
+        self.picture_by(0.0, |instrument, canvas, scales| {
+            instrument.draw(canvas, scales, unit);
+        })
     }
 
-    /// The picture in which `draw` draws each instrument.
+    /// The picture of `unit` in reversion, with the engine indications of `strip` at the upper left. Below
+    /// them, where the pane will be, it is black.
+    ///
+    /// What cannot be drawn is crossed out, as in [`picture`](Self::picture).
+    pub fn in_reversion(
+        &mut self,
+        unit: &FlightUnit,
+        strip: &EngineStrip,
+    ) -> Result<Picture, DisplayError> {
+        let picture = self.picture_by(ASIDE, |instrument, canvas, scales| {
+            instrument.draw(canvas, scales, unit);
+        })?;
+        self.beside(picture, |canvas| {
+            engine_strip::draw(canvas, &CONDENSED, strip);
+        })
+    }
+
+    /// `picture` with what `draw` draws in the part at the left of the instruments.
+    fn beside(
+        &mut self,
+        mut picture: Picture,
+        draw: impl Fn(&mut Canvas<'_>),
+    ) -> Result<Picture, DisplayError> {
+        let mut left_part = |draw: &dyn Fn(&mut Canvas<'_>)| {
+            self.buffers.scene(|canvas| {
+                canvas.layer(LayerId::Background);
+                canvas.fill(LEFT_PART, Theme::BLACK);
+                draw(canvas);
+            })
+        };
+        let scene = match left_part(&draw) {
+            Ok(scene) => scene,
+            Err(why) => {
+                picture.failed_engines = Some(why);
+                left_part(&|canvas| engine_strip::cross_out(canvas, &CONDENSED))?
+            }
+        };
+        let [instruments, _] = &mut picture.frame.sheets;
+        instruments.scenes.push(slot(scene));
+        Ok(picture)
+    }
+
+    /// The picture in which `draw` draws each instrument, all of them so far `aside`.
     fn picture_by(
         &mut self,
+        aside: f32,
         draw: impl Fn(Instrument, &mut Canvas<'_>, &Scales),
     ) -> Result<Picture, DisplayError> {
         let mut failed = Vec::new();
@@ -68,14 +120,18 @@ impl FlightDisplay {
         })?)];
         for instrument in Instrument::ALL {
             let scales = &self.scales;
-            let drawn = self
-                .buffers
-                .scene(|canvas| draw(instrument, canvas, scales));
+            let drawn = self.buffers.scene(|canvas| {
+                canvas.placed(pt(aside, 0.0), 0.0, |canvas| {
+                    draw(instrument, canvas, scales)
+                });
+            });
             scenes.push(slot(match drawn {
                 Ok(scene) => scene,
                 Err(why) => {
                     failed.push((instrument, why));
-                    self.buffers.scene(|canvas| instrument.cross_out(canvas))?
+                    self.buffers.scene(|canvas| {
+                        canvas.placed(pt(aside, 0.0), 0.0, |canvas| instrument.cross_out(canvas));
+                    })?
                 }
             }));
         }
@@ -88,7 +144,11 @@ impl FlightDisplay {
             brightness: 1.0,
             sheets: [instruments, Sheet::default()],
         };
-        Ok(Picture { frame, failed })
+        Ok(Picture {
+            frame,
+            failed,
+            failed_engines: None,
+        })
     }
 }
 
@@ -99,6 +159,8 @@ pub struct Picture {
     pub frame: UnitFrame,
     /// The instruments that are crossed out in it because they could not be drawn, and why.
     pub failed: Vec<(Instrument, GlassError)>,
+    /// Why the engine indications are crossed out, if they are there and could not be drawn.
+    pub failed_engines: Option<GlassError>,
 }
 
 /// One turn, in degrees.
