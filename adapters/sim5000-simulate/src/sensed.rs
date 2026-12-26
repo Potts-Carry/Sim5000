@@ -7,15 +7,18 @@
 //! what the sensors measure, and nothing else goes on from here.
 
 use avionics_base::readings::{
-    self as told, AirData, Attitude, Heading, Message, Track, Unit, UnitKind, Utc, Variation,
+    self as told, AirData, Attitude, Engine, Heading, Message, Tank, Track, Unit, UnitKind, Utc,
+    Variation,
 };
 use avionics_base::time::{STEP, Time};
 use avionics_simulate::instant;
 use sim_avionics_bay::{InstalledAvionics, PanelKey, Readings, ServoDemand, Signal, Units, Wanted};
 use sim_core::{TICKS_PER_SECOND, TickSpan};
 use sim5000_avionics::crew::{Act, Side};
+use sim5000_avionics::strip::MOST_TANKS;
 
 use crate::Supply;
+use crate::engines::POWERPLANT;
 use crate::flight::RANGES;
 use crate::set::Set;
 
@@ -36,6 +39,8 @@ pub(crate) struct Sensors {
     left_feed: Option<Feed>,
     /// And of that of the right one.
     right_feed: Option<Feed>,
+    /// And of that of the multi-function display.
+    centre_feed: Option<Feed>,
     /// The units, with what each of them said last. When a flight is taken back, the copy that goes on has
     /// what they had said by then, so the event need not be told to them.
     units: avionics_simulate::Sensors,
@@ -59,6 +64,19 @@ pub(crate) struct Sensed {
     pub(crate) left: Sources,
     /// What there is for the right one.
     pub(crate) right: Sources,
+    /// What there is for the multi-function display, which takes the air of either side.
+    pub(crate) centre: Machinery,
+}
+
+/// What the multi-function display has of the unit that hears the engines and the tanks.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Machinery {
+    /// Whether the display has power.
+    pub(crate) has_power: bool,
+    /// The left and the right engine.
+    pub(crate) engines: [Option<Message<Engine>>; 2],
+    /// Every tank that the simulator can tell of.
+    pub(crate) tanks: [Option<Message<Tank>>; MOST_TANKS],
 }
 
 /// What a flight display has of the units of its side. Each message has the instant at which its unit
@@ -83,13 +101,13 @@ pub(crate) struct Sources {
 
 impl Sensors {
     /// Finds what a set reads among the signals `told` in its aircraft: the voltages of the supplies of the
-    /// left and the right flight display. Its units have said nothing yet.
-    pub(crate) fn among(told: &[Signal], supplies: [Option<&Supply>; 2]) -> Self {
+    /// left and the right flight display and of the multi-function display. Its units have said nothing yet.
+    pub(crate) fn among(told: &[Signal], supplies: [Option<&Supply>; 3]) -> Self {
         let volts = supplies.iter().flatten();
         let volts = volts.map(|supply| Signal::quantity(&supply.signal, "V"));
         let wanted = Wanted::among(told, volts.collect());
         let mut nth = 0..;
-        let [left_feed, right_feed] = supplies.map(|supply| {
+        let [left_feed, right_feed, centre_feed] = supplies.map(|supply| {
             let (supply, nth) = (supply?, nth.next()?);
             let mut untold = wanted.untold().iter();
             let is_told = untold.all(|untold| untold.wanted.name != supply.signal);
@@ -100,7 +118,8 @@ impl Sensors {
             wanted,
             left_feed,
             right_feed,
-            units: avionics_simulate::Sensors::new(UNITS, RANGES),
+            centre_feed,
+            units: avionics_simulate::Sensors::new(UNITS, RANGES).with_powerplant(POWERPLANT),
         }
     }
 
@@ -120,13 +139,14 @@ impl Sensors {
     /// Takes what the deck needs of `readings`: the first unit of each kind for the left flight display, the
     /// second for the right one.
     fn sensed(&mut self, readings: &Readings<'_>) -> Sensed {
-        let [left, right] =
-            [self.left_feed, self.right_feed].map(|feed| self.has_power(feed, readings.signals));
+        let feeds = [self.left_feed, self.right_feed, self.centre_feed];
+        let [left, right, centre] = feeds.map(|feed| self.has_power(feed, readings.signals));
         let units = self.units.sense(readings).readings();
         Sensed {
             now: instant(readings.now),
             left: Sources::among(&units, 1, left),
             right: Sources::among(&units, 2, right),
+            centre: Machinery::among(&units, centre),
         }
     }
 }
@@ -145,6 +165,26 @@ impl Sources {
             track: of(units.track, UnitKind::SatelliteReceiver, number),
             variation: units.variation,
             utc: of(units.utc, UnitKind::SatelliteReceiver, number),
+        }
+    }
+}
+
+impl Machinery {
+    /// What is said of each engine and of each tank, found by its number.
+    fn among(units: &told::Readings<'_>, has_power: bool) -> Self {
+        let numbers = |place: usize| u8::try_from(place).ok()?.checked_add(1);
+        let engine = |place| {
+            let mut engines = units.engines.iter().copied();
+            engines.find(|said| Some(said.read_at(said.at()).engine.get()) == numbers(place))
+        };
+        let tank = |place| {
+            let mut tanks = units.tanks.iter().copied();
+            tanks.find(|said| Some(said.read_at(said.at()).tank.get()) == numbers(place))
+        };
+        Self {
+            has_power,
+            engines: std::array::from_fn(engine),
+            tanks: std::array::from_fn(tank),
         }
     }
 }
@@ -221,6 +261,24 @@ pub(crate) fn step_with(
     sides: [Measured; 2],
     signals: &[Option<f64>],
 ) {
+    step_in(
+        set,
+        now,
+        sides,
+        signals,
+        &sim_core::AirframeArticulation::default(),
+    );
+}
+
+/// The same in an aircraft whose engines and tanks are as `airframe` has them.
+#[cfg(test)]
+pub(crate) fn step_in(
+    set: &mut Set,
+    now: sim_core::SimInstant,
+    sides: [Measured; 2],
+    signals: &[Option<f64>],
+    airframe: &sim_core::AirframeArticulation,
+) {
     let calm = sim_atmosphere::StandardAtmosphere;
     let _: ServoDemand = set.step(&Readings {
         now,
@@ -231,7 +289,7 @@ pub(crate) fn step_with(
         attitudes: &sides.map(|side| side.attitude),
         air: &sides.map(|side| side.air),
         standby: &[],
-        airframe: &sim_core::AirframeArticulation::default(),
+        airframe,
         airframe_at: now,
         antenna: sim_navaids::Listener {
             at: now,

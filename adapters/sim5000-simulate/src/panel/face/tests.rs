@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Fang Luo
 use sim_avionics_bay::AirData;
+use sim5000_avionics::crew::Side;
 use sim5000_avionics::flight::Flight;
 use sim5000_avionics::reading::Reading;
-use sim5000_avionics::screens::Display;
 
 use sim_glass::UnitFrame;
 
@@ -36,13 +36,13 @@ impl Camera for Stand {
     }
 }
 
-fn show(face: &mut Face<Broken>, set: &Set, camera: &mut Stand) {
-    face.look(set.unit(Display::LeftFlight), Some(SIZE), Duration::ZERO);
+fn show(face: &mut Face<FlightDisplay, Broken>, set: &Set, camera: &mut Stand) {
+    face.look(set.flight_display(Side::Left), Some(SIZE), Duration::ZERO);
     face.draw(camera);
 }
 
-fn flown() -> (Face<Broken>, Set, Stand) {
-    let mut set = Set::switched_on(&[], [None; 2]);
+fn flown() -> (Face<FlightDisplay, Broken>, Set, Stand) {
+    let mut set = Set::switched_on(&[], [None; 3]);
     fly(&mut set, 3);
     (Face::new("pfd_left"), set, Stand::default())
 }
@@ -162,7 +162,7 @@ fn a_picture_that_waits_is_not_flown_by_when_a_sensor_has_gone() {
         ..AIR
     };
     step_at(&mut set, 80, Some(LIES), Some(blocked));
-    let due = face.look(set.unit(Display::LeftFlight), Some(SIZE), Duration::ZERO);
+    let due = face.look(set.flight_display(Side::Left), Some(SIZE), Duration::ZERO);
     assert_eq!(due, Due::Soon);
     assert!(!face.cockpit_screen().unwrap().primary);
 }

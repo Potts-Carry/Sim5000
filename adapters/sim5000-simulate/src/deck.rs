@@ -5,9 +5,10 @@
 use avionics_base::step::{Clock, Event, Gate, OtherNumber, StepError};
 use avionics_base::time::Time;
 use sim5000_avionics::crew::{Act, Crew, Side};
-use sim5000_avionics::screens::Display;
+use sim5000_avionics::strip::EngineStrip;
 use sim5000_avionics::unit::FlightUnit;
 
+use crate::engines::strip;
 use crate::flight::{flight, present};
 use crate::sensed::{Sensed, Sources};
 
@@ -16,18 +17,19 @@ use crate::sensed::{Sensed, Sources};
 pub(crate) struct Deck {
     clock: Clock,
     gate: Gate,
-    left: Place,
-    right: Place,
+    left: Place<FlightUnit>,
+    right: Place<FlightUnit>,
+    centre: Place<EngineStrip>,
     /// Both displays show the same. The controller of the autopilot, where the knobs are, has no supply here
     /// that is known, so it is kept while either display has power. Basis of that: assumed.
     crew: Crew,
 }
 
 /// Where a display unit is built in.
-#[derive(Debug, Clone, PartialEq, Default)]
-struct Place {
+#[derive(Debug, Clone, PartialEq)]
+struct Place<U> {
     /// None without power.
-    unit: Option<FlightUnit>,
+    unit: Option<U>,
     /// How many steps the units in this place have taken. It goes on when one gets its power back, so a
     /// count that stands still always means that nothing works there.
     steps: u64,
@@ -35,25 +37,48 @@ struct Place {
 
 /// A display unit that has power.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub(crate) struct Running<'a> {
+pub(crate) struct Running<'a, U> {
     /// What it knows.
-    pub(crate) unit: &'a FlightUnit,
+    pub(crate) unit: &'a U,
     /// How many steps it has taken.
     pub(crate) steps: u64,
 }
 
-impl Place {
-    /// Takes a step at `now` with what the units of its side say.
+impl<U> Default for Place<U> {
+    fn default() -> Self {
+        Self {
+            unit: None,
+            steps: 0,
+        }
+    }
+}
+
+impl<U> Place<U> {
+    /// Takes a step: `next` makes of what the unit knew, if it had power, what it knows now.
     ///
     /// A unit without power forgets everything, and begins anew when the power is back.
-    fn go_on(&mut self, now: Time, side: Side, sources: &Sources, crew: &Crew) {
-        if sources.has_power {
-            let unit = self.unit.get_or_insert(FlightUnit::START);
-            unit.step(&flight(now, side, sources, crew));
+    fn go_on(&mut self, has_power: bool, next: impl FnOnce(Option<U>) -> U) {
+        let before = self.unit.take();
+        if has_power {
+            self.unit = Some(next(before));
             self.steps = self.steps.wrapping_add(1);
-        } else {
-            self.unit = None;
         }
+    }
+
+    fn running(&self) -> Option<Running<'_, U>> {
+        let steps = self.steps;
+        self.unit.as_ref().map(|unit| Running { unit, steps })
+    }
+}
+
+impl Place<FlightUnit> {
+    /// Takes a step at `now` with what the units of its `side` say.
+    fn fly_on(&mut self, now: Time, side: Side, sources: &Sources, crew: &Crew) {
+        self.go_on(sources.has_power, |before| {
+            let mut unit = before.unwrap_or(FlightUnit::START);
+            unit.step(&flight(now, side, sources, crew));
+            unit
+        });
     }
 }
 
@@ -75,9 +100,11 @@ impl Deck {
             self.crew = Crew::default();
         }
         self.left
-            .go_on(sensed.now, Side::Left, &sensed.left, &self.crew);
+            .fly_on(sensed.now, Side::Left, &sensed.left, &self.crew);
         self.right
-            .go_on(sensed.now, Side::Right, &sensed.right, &self.crew);
+            .fly_on(sensed.now, Side::Right, &sensed.right, &self.crew);
+        self.centre
+            .go_on(sensed.centre.has_power, |_| strip(sensed));
         Ok(())
     }
 
@@ -86,15 +113,17 @@ impl Deck {
         self.gate.hear(event)
     }
 
-    /// The unit `which`, if it is there and has power.
-    pub(crate) fn unit(&self, which: Display) -> Option<Running<'_>> {
-        let place = match which {
-            Display::LeftFlight => &self.left,
-            Display::RightFlight => &self.right,
-            Display::MultiFunction => return None,
-        };
-        let steps = place.steps;
-        place.unit.as_ref().map(|unit| Running { unit, steps })
+    /// The flight display of this `side`, if it has power.
+    pub(crate) fn flight_display(&self, side: Side) -> Option<Running<'_, FlightUnit>> {
+        match side {
+            Side::Left => self.left.running(),
+            Side::Right => self.right.running(),
+        }
+    }
+
+    /// The multi-function display, if it has power.
+    pub(crate) fn multi_function(&self) -> Option<Running<'_, EngineStrip>> {
+        self.centre.running()
     }
 }
 

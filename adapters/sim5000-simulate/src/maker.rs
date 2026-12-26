@@ -29,6 +29,8 @@ pub struct Maker {
     pub left_supply: Option<Supply>,
     /// The supply of the right flight display, in the same way.
     pub right_supply: Option<Supply>,
+    /// The supply of the multi-function display, in the same way.
+    pub centre_supply: Option<Supply>,
 }
 
 impl AvionicsMaker for Maker {
@@ -37,7 +39,8 @@ impl AvionicsMaker for Maker {
     }
 
     fn switch_on(&self, _tail: &Tail<'_>, power: PowerOn) -> Box<dyn InstalledAvionics> {
-        let supplies = [self.left_supply.as_ref(), self.right_supply.as_ref()];
+        let supplies = [&self.left_supply, &self.right_supply, &self.centre_supply];
+        let supplies = supplies.map(Option::as_ref);
         Box::new(Set::switched_on(&power.signals, supplies))
     }
 }

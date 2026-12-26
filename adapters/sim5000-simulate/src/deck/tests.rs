@@ -5,6 +5,7 @@ use avionics_base::time::Time;
 use sim5000_avionics::flight::{AltitudeLook, Setting};
 
 use super::*;
+use crate::sensed::Machinery;
 
 /// What a compass on one side says at `now` that works and has no heading.
 fn compass(now: Time, number: u8) -> Sources {
@@ -27,6 +28,11 @@ fn at(millis: u64) -> Sensed {
         now,
         left: compass(now, 1),
         right: compass(now, 2),
+        centre: Machinery {
+            has_power: true,
+            engines: [None; 2],
+            tanks: [None; 5],
+        },
     }
 }
 
@@ -38,7 +44,7 @@ fn dead(millis: u64) -> Sensed {
 }
 
 fn steps(deck: &Deck) -> Option<u64> {
-    deck.unit(Display::LeftFlight).map(|running| running.steps)
+    deck.flight_display(Side::Left).map(|running| running.steps)
 }
 
 #[test]
@@ -48,7 +54,7 @@ fn a_unit_counts_the_steps_it_has_taken() {
     deck.go_on(&at(20), &[]).unwrap();
     deck.go_on(&at(40), &[]).unwrap();
     assert_eq!(steps(&deck), Some(2));
-    let running = deck.unit(Display::LeftFlight).unwrap();
+    let running = deck.flight_display(Side::Left).unwrap();
     assert_eq!(
         running.unit.flight(),
         &flight(at(40).now, Side::Left, &at(40).left, &Crew::default())
@@ -81,7 +87,7 @@ fn a_unit_without_power_is_not_there_and_begins_anew() {
         &at(60).left,
         &Crew::default(),
     ));
-    assert_eq!(deck.unit(Display::LeftFlight).unwrap().unit, &fresh);
+    assert_eq!(deck.flight_display(Side::Left).unwrap().unit, &fresh);
 }
 
 #[test]
@@ -90,20 +96,31 @@ fn a_display_without_power_leaves_the_other_running() {
     deck.go_on(&at(20), &[]).unwrap();
     deck.go_on(&dead(40), &[]).unwrap();
     assert_eq!(steps(&deck), None);
-    assert_eq!(deck.unit(Display::RightFlight).unwrap().steps, 2);
+    assert_eq!(deck.flight_display(Side::Right).unwrap().steps, 2);
 }
 
 #[test]
-fn the_multi_function_display_is_not_there_yet() {
+fn the_multi_function_display_has_power_of_its_own() {
     let mut deck = Deck::default();
+    let steps = |deck: &Deck| deck.multi_function().map(|running| running.steps);
+    assert_eq!(steps(&deck), None);
     deck.go_on(&at(20), &[]).unwrap();
-    assert_eq!(deck.unit(Display::MultiFunction), None);
+    let mut without = at(40);
+    without.centre.has_power = false;
+    deck.go_on(&without, &[]).unwrap();
+    assert_eq!(steps(&deck), None);
+    assert_eq!(deck.flight_display(Side::Left).unwrap().steps, 2);
+    let mut alone = dead(60);
+    alone.right.has_power = false;
+    deck.go_on(&alone, &[]).unwrap();
+    assert_eq!(steps(&deck), Some(2), "no count comes twice");
+    assert_eq!(deck.flight_display(Side::Right), None);
 }
 
 /// What both displays show as the selected heading, where they have power.
 fn selected(deck: &Deck) -> [Option<u16>; 2] {
-    [Display::LeftFlight, Display::RightFlight].map(|one| {
-        let running = deck.unit(one)?;
+    [Side::Left, Side::Right].map(|one| {
+        let running = deck.flight_display(one)?;
         running.unit.flight().selected_heading_deg
     })
 }
@@ -200,8 +217,13 @@ fn one_knob_sets_the_selected_altitude_of_both_displays_and_the_altitude_of_the_
     let mut deck = Deck::default();
     let mut after = |sensed: Sensed, acts: &[Act]| {
         deck.go_on(&sensed, acts).unwrap();
-        [Display::LeftFlight, Display::RightFlight].map(|one| {
-            let selected = deck.unit(one).unwrap().unit.flight().selected_altitude;
+        [Side::Left, Side::Right].map(|one| {
+            let selected = deck
+                .flight_display(one)
+                .unwrap()
+                .unit
+                .flight()
+                .selected_altitude;
             selected.map(|selected| (selected.feet, selected.look))
         })
     };
@@ -222,8 +244,8 @@ fn each_display_shows_the_altitude_of_its_own_setting_and_that_they_differ() {
     let mut deck = Deck::default();
     let flown = [Some(5_000.0); 2];
     let shown = |deck: &Deck| {
-        [Display::LeftFlight, Display::RightFlight].map(|one| {
-            let flight = *deck.unit(one).unwrap().unit.flight();
+        [Side::Left, Side::Right].map(|one| {
+            let flight = *deck.flight_display(one).unwrap().unit.flight();
             let altitude = flight.altitude_ft.valid().unwrap();
             (flight.setting.unwrap(), altitude, flight.settings_differ)
         })
