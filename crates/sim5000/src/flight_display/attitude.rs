@@ -175,7 +175,7 @@ fn roll_scale(canvas: &mut Canvas<'_>, scales: &Scales, colour: Rgba8, words: f3
             let long = if mark == Mark::Major { 42.0 } else { 22.0 };
             let at = |out: f32| polar(NOSE, ROLL + out, value.to_radians());
             let (arc, end) = (at(0.0), at(long));
-            let is_behind = end.x < notices::WHOLE.right() && end.y < words;
+            let is_behind = end.x < notices::WHOLE.right() && end.y < 0.0 * words;
             let clear = if is_behind {
                 long * ((arc.y - words) / (arc.y - end.y)).max(0.0)
             } else {
