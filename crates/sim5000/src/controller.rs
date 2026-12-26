@@ -2,17 +2,19 @@
 // Copyright (C) 2026 Fang Luo
 //! The page of a touchscreen controller: its five zones, with the communication bar and the title.
 //!
-//! The contents, the button bar and the label bar are empty until they have something to show. Places and
+//! The contents of the first screen and the label bar are empty until they have something to show. Places and
 //! colours are derived: measured in 02537-03a#fig-4-20, to about a unit. What is assumed says so.
 
+mod buttons;
 mod communication;
+mod messages;
 mod plate;
 
 use sim_glass::{
     Canvas, CanvasBuffers, FaceId, Faces, Keep, LayerId, Rect, Rgba8, SceneSlot, Sheet, Text,
     Theme, UnitFrame, pt,
 };
-use sim5000_avionics::controller::{Controller, HEIGHT, WIDTH, Zone, home};
+use sim5000_avionics::controller::{Controller, HEIGHT, Page, WIDTH, Zone};
 
 use crate::DisplayError;
 use crate::colours::WHITE;
@@ -67,7 +69,11 @@ impl ControllerScreen {
         let scene = self.buffers.scene(|canvas| {
             canvas.layer(LayerId::Background);
             ground(canvas);
-            title(canvas, home(controller.works_on));
+            title(canvas, controller.page.title(controller.works_on));
+            if let Page::Messages { above } = controller.page {
+                messages::draw(canvas, &controller.messages, above);
+            }
+            buttons::draw(canvas, controller);
             communication::draw(canvas, controller);
         })?;
         let sheet = Sheet {

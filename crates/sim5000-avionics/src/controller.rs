@@ -2,13 +2,18 @@
 // Copyright (C) 2026 Fang Luo
 //! The two touchscreen controllers: the zones of their screen, and what their communication bar is told.
 //!
-//! What stands in the contents, in the button bar and in the label bar is not here yet.
+//! What stands in the contents of the first screen and in the label bar is not here yet.
+
+mod pages;
 
 use core::fmt;
 
 use avionics_base::readings::{Kilohertz, Radio, Reading, Transponder};
 
+use crate::messages::Messages;
 use crate::screens::Display;
+
+pub use pages::{Button, Page, ROWS};
 
 /// Units of a controller's screen from left to right. The original does not say how many pixels it has.
 /// This is the size of 02537-03a#fig-4-20, and the screen in 02537-03a#fig-1-7 has the same shape.
@@ -140,6 +145,36 @@ pub struct Controller {
     pub works_on: Display,
     /// What its communication bar shows.
     pub communication: Communication,
+    /// The screen that it shows.
+    pub page: Page,
+    /// The system messages, which both controllers have.
+    pub messages: Messages,
+    /// Whether the button of the messages is lit now, while one of them is new: [`Messages::sign`].
+    pub message_sign: bool,
+}
+
+impl Controller {
+    /// A controller that works on `display`, shows its first screen, and has been told nothing.
+    #[must_use]
+    pub fn new(display: Display) -> Self {
+        Self {
+            works_on: display,
+            communication: Communication::UNKNOWN,
+            page: Page::default(),
+            messages: Messages::default(),
+            message_sign: false,
+        }
+    }
+
+    /// The buttons that are seen in the button bar, from left to right. That of the messages comes and goes
+    /// while one of them is new, as the sign on the flight displays does. Basis of that: assumed.
+    pub fn buttons(&self) -> impl Iterator<Item = Button> {
+        let has_new = self.messages.list().any(|told| told.is_new);
+        let is_dark = has_new && !self.message_sign;
+        Button::ALL.into_iter().filter(move |button| {
+            self.page.has(*button, &self.messages) && !(is_dark && *button == Button::Message)
+        })
+    }
 }
 
 /// The channel of a radio for talking, which prints as the bar shows it: with two decimals where channels

@@ -35,11 +35,14 @@ fn figure() -> Communication {
 }
 
 fn seen_on(works_on: Display, communication: Communication) -> Vec<Seen> {
-    let controller = Controller {
-        works_on,
+    shown(&Controller {
         communication,
-    };
-    of(&ControllerScreen::new().unwrap().frame(&controller).unwrap())
+        ..Controller::new(works_on)
+    })
+}
+
+fn shown(controller: &Controller) -> Vec<Seen> {
+    of(&ControllerScreen::new().unwrap().frame(controller).unwrap())
 }
 
 fn seen(communication: Communication) -> Vec<Seen> {
@@ -245,8 +248,8 @@ fn words_with_small_letters_have_a_face_that_has_them() {
     let mut worded = Vec::new();
     for works_on in Display::ALL {
         let controller = Controller {
-            works_on,
             communication: figure(),
+            ..Controller::new(works_on)
         };
         let frame = ControllerScreen::new().unwrap().frame(&controller);
         let mut face = None;
