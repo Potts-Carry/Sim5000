@@ -75,7 +75,7 @@ impl Message {
             Side::Right => (right, left),
         };
         match self {
-            Self::AirData(side) => of(side).0.air == State::Failed,
+            Self::AirData(side) => of(side).0.air != State::Valid,
             Self::Airspeed(side) => {
                 let own = of(side).0;
                 own.attitude == State::Valid && own.air != State::Valid
