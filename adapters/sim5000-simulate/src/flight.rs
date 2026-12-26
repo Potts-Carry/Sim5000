@@ -11,6 +11,7 @@ use avionics_base::readings::{
 };
 use avionics_base::time::Time;
 use avionics_simulate::Ranges;
+use avionics_systems::selected::SelectedHeading;
 use sim5000_avionics::flight::{Flight, Setting};
 use sim5000_avionics::reading::Reading;
 
@@ -43,13 +44,14 @@ const fn range<Q: Quantity>(one: f64, other: f64) -> Range<Q> {
     }
 }
 
-/// What a display is told at `now` of the `sources` of its side. What they do not speak of has no data, and a
+/// What a display is told at `now` of the `sources` of its side and of the `selected` heading. What they do not speak of has no data, and a
 /// message that is too old has none either.
 ///
 /// The crew cannot set the altimeter yet, so it stands at standard pressure, and the display says so. The
 /// receiver measures the track from true north, and the display wants it from magnetic north.
-pub(crate) fn flight(now: Time, sources: &Sources) -> Flight {
+pub(crate) fn flight(now: Time, sources: &Sources, selected: SelectedHeading) -> Flight {
     let mut flight = Flight {
+        selected_heading_deg: Some(selected.degrees()),
         setting: Some(Setting::Standard),
         ..Flight::UNKNOWN
     };

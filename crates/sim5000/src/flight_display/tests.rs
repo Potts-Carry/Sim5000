@@ -40,6 +40,7 @@ fn a_picture_with_everything_in_it_has_room_in_every_attitude() {
             vertical_speed_fpm: is(part * 500.0 - 9_000.0),
             heading_deg: is(part * 10.0),
             track_deg: is(360.0 - part * 10.0),
+            selected_heading_deg: Some(360 - step as u16),
             turn_rate_deg_s: is(part / 3.0 - 6.0),
             true_airspeed_kt: is(part * 15.0),
             ground_speed_kt: is(540.0 - part * 15.0),
