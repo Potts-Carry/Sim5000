@@ -153,7 +153,7 @@ impl Deck {
             &self.references,
             said,
         );
-        for (display, sources) in [(&mut self.left, &left), (&mut self.right, &right)] {
+        for (display, sources) in [(&mut self.left, &left), (&mut self.right, &left)] {
             if let Some(unit) = &mut display.unit {
                 unit.hear_air(&tick, sources.air.as_ref());
             }
