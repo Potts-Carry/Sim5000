@@ -6,6 +6,7 @@ use avionics_base::step::{Clock, Event, Gate, OtherNumber, StepError};
 use sim5000_avionics::crew::{Act, Crew, Present, Side};
 use sim5000_avionics::flight::Flight;
 use sim5000_avionics::minimums::Minimums;
+use sim5000_avionics::speed_bugs::SpeedBugs;
 use sim5000_avionics::strip::EngineStrip;
 use sim5000_avionics::unit::FlightUnit;
 use sim5000_avionics::units::{Notice, notices};
@@ -25,8 +26,16 @@ pub(crate) struct Deck {
     /// The controller of the autopilot, where the knobs are, has no supply here
     /// that is known, so it is kept while either display has power. Basis of that: assumed.
     crew: Crew,
-    /// The minimum altitude of both flight displays. No page sets it yet.
+    references: References,
+}
+
+/// What the crew sets for both flight displays to fly by. No page does it yet.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+struct References {
+    /// The minimum altitude.
     minimums: Minimums,
+    /// The takeoff and landing speeds.
+    speed_bugs: SpeedBugs,
 }
 
 /// Where a display unit is built in.
@@ -84,14 +93,15 @@ impl Place<FlightUnit> {
         side: Side,
         sources: &Sources,
         crew: &Crew,
-        minimums: Minimums,
+        references: &References,
         notices: [Option<Notice>; 3],
     ) {
         self.go_on(sources.has_power, |before| {
             let mut unit = before.unwrap_or(FlightUnit::START);
             unit.step(&Flight {
                 notices,
-                minimum: minimums.in_use(),
+                speed_bugs: references.speed_bugs,
+                minimum: references.minimums.in_use(),
                 on_ground: sensed.on_ground,
                 ..flight(sensed.now, side, sources, crew)
             });
@@ -121,16 +131,34 @@ impl Deck {
             self.crew.step(sensed.now, &seen);
         } else {
             self.crew = Crew::default();
-            self.minimums = Minimums::default();
+            self.references = References::default();
         }
         let [(on_left, left), (on_right, right)] = sensed.taken(self.crew.units());
         let others = |sources: &Sources, units| sources.has_power.then_some(units);
         let said = notices(Side::Left, on_left, others(&right, on_right));
-        self.left
-            .fly_on(sensed, Side::Left, &left, &self.crew, self.minimums, said);
+        self.left.fly_on(
+            sensed,
+            Side::Left,
+            &left,
+            &self.crew,
+            &self.references,
+            said,
+        );
         let said = notices(Side::Right, on_right, others(&left, on_left));
-        self.right
-            .fly_on(sensed, Side::Right, &right, &self.crew, self.minimums, said);
+        self.right.fly_on(
+            sensed,
+            Side::Right,
+            &right,
+            &self.crew,
+            &self.references,
+            said,
+        );
+        // The next step shows them without those that either airspeed has put off.
+        for display in [&self.left, &self.right] {
+            let airspeed = display.unit.map(|unit| unit.flight().airspeed_kt);
+            let airspeed = airspeed.and_then(|airspeed| airspeed.valid());
+            self.references.speed_bugs.step(airspeed);
+        }
         self.centre
             .go_on(sensed.centre.has_power, |_| strip(sensed));
         Ok(())

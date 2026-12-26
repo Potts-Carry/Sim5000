@@ -11,7 +11,7 @@ use sim5000_avionics::rolling::{higher, lowest};
 use sim5000_avionics::scales::{Mark, Scale};
 
 use super::tape::{HIGHER, Outer, Window, film, plate, pointer};
-use super::{MIDDLE, Scales};
+use super::{MIDDLE, Scales, speed_bug};
 use crate::colours::{BLACK, TAPE_FIGURE, WHITE};
 use crate::missing::{self, Missing};
 
@@ -50,6 +50,13 @@ pub(super) fn draw(canvas: &mut Canvas<'_>, scales: &Scales, flight: &Flight, ma
         film(canvas, &plate(TAPE, Outer::Left, [true, alone]));
         canvas.clipped(TAPE, |canvas| scale(canvas, scales, airspeed as f32));
         number(canvas, scales, airspeed);
+        // Assumed: of bugs in one place that of the later speed lies on top.
+        canvas.clipped(speed_bug::room(TAPE.y, TAPE.h), |canvas| {
+            let airspeed = (airspeed as f32).max(scales.airspeed_from);
+            for (speed, knots) in flight.speed_bugs.on() {
+                speed_bug::draw(canvas, height(airspeed, f32::from(knots)), speed);
+            }
+        });
     } else {
         without(canvas, scales);
     }

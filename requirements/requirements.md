@@ -534,6 +534,8 @@ Where the original is not at one with itself, or leaves something open:
 | PFD-032 | 02537-03a#s2-1-airspeed-indicator | 'Speed Bugs' has the tabs 'Takeoff' and 'Landing'. It opens on the ground with the first and in the air with the second. | std | sourced | medium |
 | PFD-033 | 02537-03a#s2-1-airspeed-indicator | 'Speed Bugs': a speed without a value has cyan dashes ('---'), its button is subdued and its bug is not on the tape. | std | sourced | medium |
 | PFD-034 | 02537-03a#s2-1-airspeed-indicator | 'Speed Bugs': a value that the crew entered is cyan and has a pencil beside it. Where a takeoff speed cannot be lower than another one, the system enters the lowest possible value itself, in cyan too. | std | sourced | medium |
+| PFD-163 | 02537-03a#s2-1-airspeed-indicator, 02537-03a#fig-2-7 | VR is never below V1, nor V2 below VR. When the crew enters one that is higher than a later one, the later one gets that value, also when it had none. One that the crew enters too low gets the value of the one before it. | std | derived | medium |
+| PFD-164 | 02537-03a#s2-1-airspeed-indicator | The entry of a speed leaves its bug on or off as it was. | std | assumed | medium |
 | PFD-035 | 02537-03a#s2-1-airspeed-indicator | 'Speed Bugs': values that the system worked out as takeoff and landing data are magenta. | std | assumed | medium |
 | PFD-036 | 02537-03a#s2-1-enabling-disabling-all-takeoff-or-landing-vspeed-bugs, 02537-03a#s2-1-restoring-all-vspeed-defaults | 'Speed Bugs': 'All On' and 'All Off' act on every bug of the open tab. 'Restore All Defaults' resets the values of both tabs and puts every bug off. | std | sourced | medium |
 
