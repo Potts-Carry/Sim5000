@@ -59,7 +59,7 @@ pub(super) fn draw(
         // Assumed: it does not go below the beginning of the scale, and there is none there.
         let from = f64::from(scales.airspeed_from);
         if let Some(trend) = trend_kt.filter(|_| airspeed >= from) {
-            let soon = (airspeed + trend).max(from);
+            let soon = airspeed + trend;
             let x = TAPE.right() - trend::WIDTH;
             trend::draw(canvas, TAPE, x, height(airspeed as f32, soon as f32));
         }
