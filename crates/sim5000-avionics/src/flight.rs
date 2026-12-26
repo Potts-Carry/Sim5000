@@ -7,6 +7,8 @@
 
 use core::fmt;
 
+use avionics_base::readings::AltimeterSetting;
+
 use crate::reading::Reading;
 
 /// What a flight display is told about the flight.
@@ -39,6 +41,10 @@ pub struct Flight {
     pub selected_altitude: Option<SelectedAltitude>,
     /// The altimeter setting of the crew, if it is known.
     pub setting: Option<Setting>,
+    /// One that is prepared while standard pressure is set. It does not act yet.
+    pub prepared_setting: Option<Setting>,
+    /// Whether the two flight displays have different altimeter settings.
+    pub settings_differ: bool,
     /// True airspeed in knots.
     pub true_airspeed_kt: Reading<f64>,
     /// Speed over the ground in knots.
@@ -67,6 +73,8 @@ impl Flight {
         selected_heading_deg: None,
         selected_altitude: None,
         setting: None,
+        prepared_setting: None,
+        settings_differ: false,
         true_airspeed_kt: Reading::NO_DATA,
         ground_speed_kt: Reading::NO_DATA,
         above_standard_c: Reading::NO_DATA,
@@ -106,6 +114,16 @@ pub enum Setting {
     Inches(u16),
     /// Whole hectopascals.
     Hectopascals(u16),
+}
+
+impl From<AltimeterSetting> for Setting {
+    fn from(setting: AltimeterSetting) -> Self {
+        match setting {
+            AltimeterSetting::Standard => Self::Standard,
+            AltimeterSetting::InchesOfMercury { hundredths } => Self::Inches(hundredths),
+            AltimeterSetting::Hectopascals { whole } => Self::Hectopascals(whole),
+        }
+    }
 }
 
 impl fmt::Display for Setting {

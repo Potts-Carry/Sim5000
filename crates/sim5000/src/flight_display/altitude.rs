@@ -14,7 +14,7 @@ use sim5000_avionics::scales::{Mark, Scale};
 use super::missing::{self, Missing};
 use super::tape::{HIGHER, Outer, Window, film, plate, pointer};
 use super::{MIDDLE, Scales};
-use crate::colours::{AMBER, BLACK, BOX, CYAN, TAPE_EDGE, TAPE_FIGURE, WHITE};
+use crate::colours::{AMBER, BLACK, BOX, CYAN, GREY, TAPE_EDGE, TAPE_FIGURE, WHITE};
 
 /// All of it.
 pub(super) const WHOLE: Rect = Rect::new(1318.5, 107.8, 158.5, 599.2);
@@ -35,6 +35,8 @@ const SYMBOL: Bug = Bug {
 /// How wide and how high the bug on the tape is, and its notch: 02537-03a#fig-2-14.
 const BUG: [f32; 2] = [16.5, 40.0];
 const BUG_NOTCH: [f32; 2] = [11.2, 9.0];
+/// What the box grows by at its top for a setting that is prepared: 02537-03a#fig-2-11.
+const PREPARED: Rect = Rect::new(1318.5, 626.0, 158.5, 36.5);
 /// Units for a foot.
 const FOOT: f32 = 0.466;
 /// The part of the pointer with the hundreds and what is above them.
@@ -76,7 +78,10 @@ pub(super) fn draw(canvas: &mut Canvas<'_>, scales: &Scales, flight: &Flight) {
         without(canvas, scales);
     }
     selected(canvas, flight.selected_altitude);
-    setting(canvas, flight.setting);
+    if let Some(setting) = flight.prepared_setting {
+        prepared(canvas, setting);
+    }
+    setting(canvas, flight);
 }
 
 /// The crossed-out tape, a plain field without the edge of the tape: 02537-03a#s1-3-annunciations.
@@ -241,13 +246,16 @@ fn selected(canvas: &mut Canvas<'_>, selected: Option<SelectedAltitude>) {
 /// The box with the altimeter setting, which stands in its middle: 02537-03a#fig-2-12 and #fig-2-59. Its
 /// unit has smaller letters. Assumed: one that is not known has dashes, as a selected altitude has in
 /// #fig-2-62.
-fn setting(canvas: &mut Canvas<'_>, setting: Option<Setting>) {
+fn setting(canvas: &mut Canvas<'_>, flight: &Flight) {
     canvas.polygon(&plate(SETTING, Outer::Right, [false, true]), BLACK);
-    let words = setting.map_or_else(|| "----".to_owned(), |setting| setting.to_string());
-    let large = Text::new(FaceId::Flight, 21.7, CYAN);
-    let unit = words.find(char::is_alphabetic).filter(|unit| *unit > 0);
+    let words = flight
+        .setting
+        .map_or_else(|| "----".to_owned(), |setting| setting.to_string());
+    // 02537-03a#fig-2-13.
+    let colour = if flight.settings_differ { AMBER } else { CYAN };
+    let large = Text::new(FaceId::Flight, 21.7, colour);
     let at = pt(SETTING.centre().x, 686.0);
-    match unit.and_then(|unit| words.split_at_checked(unit)) {
+    match with_unit(&words) {
         Some((figures, unit)) => {
             canvas.runs(
                 at,
@@ -258,6 +266,25 @@ fn setting(canvas: &mut Canvas<'_>, setting: Option<Setting>) {
         // Assumed: as high as the figures otherwise, but no wider than the box.
         None => canvas.text_within(at, large, SETTING.w - 20.0, &words),
     }
+}
+
+/// The figures of a setting and its unit, if it has figures.
+fn with_unit(words: &str) -> Option<(&str, &str)> {
+    let unit = words.find(char::is_alphabetic).filter(|unit| *unit > 0)?;
+    words.split_at_checked(unit)
+}
+
+/// The setting that is prepared, above the one in use: 02537-03a#fig-2-11. Its letters are lower than there,
+/// since those of the original are narrower.
+fn prepared(canvas: &mut Canvas<'_>, setting: Setting) {
+    canvas.fill(PREPARED, BLACK);
+    let name = Text::new(FaceId::Flight, 16.5, WHITE).left();
+    canvas.text(pt(1323.5, 651.0), name, "PRE");
+    let large = Text::new(FaceId::Flight, 19.5, GREY);
+    let words = setting.to_string();
+    let (figures, unit) = with_unit(&words).unwrap_or((&words, ""));
+    let runs = [(large, figures), (large.sized(14.0), unit)];
+    canvas.runs(pt(1470.0, 650.0), Align::Right, &runs);
 }
 
 #[cfg(test)]

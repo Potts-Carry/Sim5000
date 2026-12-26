@@ -5,14 +5,14 @@
 //! The ranges are those of the units, never limits of the aircraft. Basis: assumed; no paper that may be
 //! named here says them.
 
-use avionics_base::laws::{above_standard, true_airspeed};
+use avionics_base::laws::{above_standard, altitude, true_airspeed};
 use avionics_base::readings::{
     self as told, Bearing, Degrees, Message, Quantity, Range, State, Utc,
 };
 use avionics_base::time::Time;
 use avionics_simulate::Ranges;
-use sim5000_avionics::crew::{Crew, Present};
-use sim5000_avionics::flight::{Flight, Setting};
+use sim5000_avionics::crew::{Crew, Present, Side};
+use sim5000_avionics::flight::Flight;
 use sim5000_avionics::reading::Reading;
 
 use crate::sensed::Sources;
@@ -44,16 +44,17 @@ const fn range<Q: Quantity>(one: f64, other: f64) -> Range<Q> {
     }
 }
 
-/// What a display is told at `now` of the `sources` of its side and of what the `crew` has selected. What the
-/// sources do not speak of has no data, and a message that is too old has none either.
+/// What a display is told at `now` of the `sources` of its `side` and of what the `crew` has selected. What
+/// the sources do not speak of has no data, and a message that is too old has none either.
 ///
-/// The crew cannot set the altimeter yet, so it stands at standard pressure, and the display says so. The
-/// receiver measures the track from true north, and the display wants it from magnetic north.
-pub(crate) fn flight(now: Time, sources: &Sources, crew: &Crew) -> Flight {
+/// The receiver measures the track from true north, and the display wants it from magnetic north.
+pub(crate) fn flight(now: Time, side: Side, sources: &Sources, crew: &Crew) -> Flight {
     let mut flight = Flight {
         selected_heading_deg: Some(crew.heading_deg()),
         selected_altitude: crew.altitude(now),
-        setting: Some(Setting::Standard),
+        setting: Some(crew.setting(side).into()),
+        prepared_setting: crew.prepared(side).map(Into::into),
+        settings_differ: crew.settings_differ(),
         ..Flight::UNKNOWN
     };
     if let Some(attitude) = sources.attitude.map(|message| message.read_at(now)) {
@@ -68,7 +69,9 @@ pub(crate) fn flight(now: Time, sources: &Sources, crew: &Crew) -> Flight {
     if let Some(air) = sources.air.map(|message| message.read_at(now)) {
         flight.airspeed_kt = shown(air.airspeed);
         flight.mach = shown(air.mach);
-        flight.altitude_ft = shown(air.pressure_altitude);
+        flight.altitude_ft = made(air.pressure_altitude, |pressure| {
+            altitude(pressure, crew.setting(side))
+        });
         flight.vertical_speed_fpm = shown(air.vertical_speed);
         flight.true_airspeed_kt = of_both(air.mach, air.outside_temperature, true_airspeed);
         flight.above_standard_c = of_both(
@@ -95,16 +98,19 @@ pub(crate) fn flight(now: Time, sources: &Sources, crew: &Crew) -> Flight {
 /// The heading and the altitude that the crew sees on the left display, and each of them on the right one
 /// when the left has none. Basis: assumed; the original has one knob for both displays and does not say
 /// whose value it takes.
-pub(crate) fn present(now: Time, [left, right]: [&Sources; 2]) -> Present {
+pub(crate) fn present(now: Time, [left, right]: [&Sources; 2], crew: &Crew) -> Present {
     // The value of a unit that tests itself is made up.
     fn sure<Q: Quantity>(reading: told::Reading<Q>) -> Option<Q> {
         reading.valid().filter(|_| reading.state() == State::Valid)
     }
     let heading = |of: &Sources| sure(of.heading?.read_at(now).magnetic);
-    let altitude = |of: &Sources| sure(of.air?.read_at(now).pressure_altitude);
+    let height = |of: &Sources, side: Side| {
+        let pressure = sure(of.air?.read_at(now).pressure_altitude)?;
+        altitude(pressure, crew.setting(side))
+    };
     Present {
         heading: heading(left).or_else(|| heading(right)),
-        altitude: altitude(left).or_else(|| altitude(right)),
+        altitude: height(left, Side::Left).or_else(|| height(right, Side::Right)),
     }
 }
 
@@ -148,11 +154,21 @@ fn time_of_day(message: &Message<Utc>, now: Time) -> Reading<f64> {
     Reading::measured(of_day, 0.0..=DAY_S)
 }
 
-/// The same reading for the displays. Its range was checked where it was made. The value of a unit that
-/// tests itself is made up and not shown.
+/// The same reading for the displays. Its range was checked where it was made.
 fn shown<Q: Quantity>(reading: told::Reading<Q>) -> Reading<f64> {
+    made(reading, Some)
+}
+
+/// What `law` makes of a reading; one of which it can make nothing has failed. The value of a unit that
+/// tests itself is made up and not shown.
+fn made<A: Quantity, B: Quantity>(
+    reading: told::Reading<A>,
+    law: impl Fn(A) -> Option<B>,
+) -> Reading<f64> {
     match (reading.state(), reading.valid()) {
-        (State::Valid, Some(value)) => Reading::measured(value.value(), f64::MIN..=f64::MAX),
+        (State::Valid, Some(value)) => law(value).map_or(Reading::FAILED, |made| {
+            Reading::measured(made.value(), f64::MIN..=f64::MAX)
+        }),
         (State::Failed(_), _) => Reading::FAILED,
         _ => Reading::NO_DATA,
     }

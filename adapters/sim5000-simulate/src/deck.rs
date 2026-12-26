@@ -4,7 +4,7 @@
 
 use avionics_base::step::{Clock, Event, Gate, OtherNumber, StepError};
 use avionics_base::time::Time;
-use sim5000_avionics::crew::{Act, Crew};
+use sim5000_avionics::crew::{Act, Crew, Side};
 use sim5000_avionics::screens::Display;
 use sim5000_avionics::unit::FlightUnit;
 
@@ -46,10 +46,10 @@ impl Place {
     /// Takes a step at `now` with what the units of its side say.
     ///
     /// A unit without power forgets everything, and begins anew when the power is back.
-    fn go_on(&mut self, now: Time, sources: &Sources, crew: &Crew) {
+    fn go_on(&mut self, now: Time, side: Side, sources: &Sources, crew: &Crew) {
         if sources.has_power {
             let unit = self.unit.get_or_insert(FlightUnit::START);
-            unit.step(&flight(now, sources, crew));
+            unit.step(&flight(now, side, sources, crew));
             self.steps = self.steps.wrapping_add(1);
         } else {
             self.unit = None;
@@ -63,16 +63,21 @@ impl Deck {
     pub(crate) fn go_on(&mut self, sensed: &Sensed, acts: &[Act]) -> Result<(), StepError> {
         self.clock.tick(sensed.now)?;
         if sensed.left.has_power || sensed.right.has_power {
-            let present = present(sensed.now, [&sensed.left, &sensed.right]);
+            let sides = [&sensed.left, &sensed.right];
             for act in acts {
-                self.crew.act(*act, &present);
+                // Another altimeter setting shows another altitude to whoever turns the next knob.
+                let seen = present(sensed.now, sides, &self.crew);
+                self.crew.act(*act, &seen);
             }
-            self.crew.step(sensed.now, &present);
+            let seen = present(sensed.now, sides, &self.crew);
+            self.crew.step(sensed.now, &seen);
         } else {
             self.crew = Crew::default();
         }
-        self.left.go_on(sensed.now, &sensed.left, &self.crew);
-        self.right.go_on(sensed.now, &sensed.right, &self.crew);
+        self.left
+            .go_on(sensed.now, Side::Left, &sensed.left, &self.crew);
+        self.right
+            .go_on(sensed.now, Side::Right, &sensed.right, &self.crew);
         Ok(())
     }
 

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Fang Luo
 use avionics_base::readings::{AirData, Heading, Message, Range, Reading, UnitKind};
 use avionics_base::time::Time;
-use sim5000_avionics::flight::AltitudeLook;
+use sim5000_avionics::flight::{AltitudeLook, Setting};
 
 use super::*;
 
@@ -51,7 +51,7 @@ fn a_unit_counts_the_steps_it_has_taken() {
     let running = deck.unit(Display::LeftFlight).unwrap();
     assert_eq!(
         running.unit.flight(),
-        &flight(at(40).now, &at(40).left, &Crew::default())
+        &flight(at(40).now, Side::Left, &at(40).left, &Crew::default())
     );
 }
 
@@ -75,7 +75,12 @@ fn a_unit_without_power_is_not_there_and_begins_anew() {
     deck.go_on(&at(60), &[]).unwrap();
     assert_eq!(steps(&deck), Some(2), "no count comes twice");
     let mut fresh = FlightUnit::START;
-    fresh.step(&flight(at(60).now, &at(60).left, &Crew::default()));
+    fresh.step(&flight(
+        at(60).now,
+        Side::Left,
+        &at(60).left,
+        &Crew::default(),
+    ));
     assert_eq!(deck.unit(Display::LeftFlight).unwrap().unit, &fresh);
 }
 
@@ -169,28 +174,30 @@ fn the_selected_heading_outlasts_one_display_and_not_both() {
     assert_eq!(selected(&deck), [Some(360); 2]);
 }
 
+/// A step at `millis` with these pressure altitudes on the left and on the right.
+fn flying(millis: u64, altitudes: [Option<f64>; 2]) -> Sensed {
+    let mut sensed = at(millis);
+    let range = Range::new(0.0, 50_000.0).unwrap();
+    let [left, right] = altitudes.map(|altitude| AirData {
+        pressure_altitude: altitude
+            .map_or(Reading::no_data(), |feet| Reading::measured(feet, range)),
+        ..AirData::default()
+    });
+    let said = |number, air| {
+        Some(Message::measured(
+            sensed.now,
+            UnitKind::AirData,
+            number,
+            air,
+        ))
+    };
+    (sensed.left.air, sensed.right.air) = (said(1, left), said(2, right));
+    sensed
+}
+
 #[test]
 fn one_knob_sets_the_selected_altitude_of_both_displays_and_the_altitude_of_the_left_counts() {
     let mut deck = Deck::default();
-    let flying = |millis: u64, altitudes: [Option<f64>; 2]| {
-        let mut sensed = at(millis);
-        let range = Range::new(0.0, 50_000.0).unwrap();
-        let [left, right] = altitudes.map(|altitude| AirData {
-            pressure_altitude: altitude
-                .map_or(Reading::no_data(), |feet| Reading::measured(feet, range)),
-            ..AirData::default()
-        });
-        let said = |number, air| {
-            Some(Message::measured(
-                sensed.now,
-                UnitKind::AirData,
-                number,
-                air,
-            ))
-        };
-        (sensed.left.air, sensed.right.air) = (said(1, left), said(2, right));
-        sensed
-    };
     let mut after = |sensed: Sensed, acts: &[Act]| {
         deck.go_on(&sensed, acts).unwrap();
         [Display::LeftFlight, Display::RightFlight].map(|one| {
@@ -208,4 +215,31 @@ fn one_knob_sets_the_selected_altitude_of_both_displays_and_the_altitude_of_the_
     assert_eq!(after(flying(40, both), &[up]), [far; 2]);
     let near = Some((10_000, AltitudeLook::Approaching));
     assert_eq!(after(flying(60, [None, Some(9_100.0)]), &[]), [near; 2]);
+}
+
+#[test]
+fn each_display_shows_the_altitude_of_its_own_setting_and_that_they_differ() {
+    let mut deck = Deck::default();
+    let flown = [Some(5_000.0); 2];
+    let shown = |deck: &Deck| {
+        [Display::LeftFlight, Display::RightFlight].map(|one| {
+            let flight = *deck.unit(one).unwrap().unit.flight();
+            let altitude = flight.altitude_ft.valid().unwrap();
+            (flight.setting.unwrap(), altitude, flight.settings_differ)
+        })
+    };
+    deck.go_on(&flying(20, flown), &[]).unwrap();
+    let standard = (Setting::Standard, 5_000.0);
+    assert_eq!(shown(&deck), [(standard.0, standard.1, false); 2]);
+    // A hundred clicks up are an inch, and an inch is some 925 feet near the ground.
+    let acts = [
+        Act::SyncSettings(false),
+        Act::TurnSetting(Side::Right, 100),
+        Act::PushSetting(Side::Right),
+    ];
+    deck.go_on(&flying(40, flown), &acts).unwrap();
+    let [left, (setting, altitude, differ)] = shown(&deck);
+    assert_eq!(left, (standard.0, standard.1, true));
+    assert_eq!((setting, differ), (Setting::Inches(3_092), true));
+    assert!((5_850.0..6_000.0).contains(&altitude), "{altitude}");
 }
