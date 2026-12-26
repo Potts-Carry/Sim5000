@@ -387,3 +387,37 @@ fn the_start_puts_the_speed_bugs_off_and_either_airspeed_those_of_the_takeoff() 
     assert_eq!(shown(&deck), [[false; 2]; 2]);
     assert_eq!(deck.references, References::default());
 }
+
+/// [3: PFD-021, PFD-022]
+#[test]
+fn each_display_has_the_trend_of_the_airspeed_that_it_shows() {
+    let mut deck = Deck::default();
+    let mut after = |steps: std::ops::Range<u16>, on_ground| {
+        for step in steps {
+            let mut sensed = at(u64::from(step) * 20);
+            let faster = f64::from(step) * 0.02;
+            let said = |number, airspeed| {
+                let air = AirData {
+                    airspeed: Reading::measured(airspeed, Range::new(0.0, 600.0).unwrap()),
+                    ..AirData::default()
+                };
+                Some(Message::measured(
+                    sensed.now,
+                    UnitKind::AirData,
+                    number,
+                    air,
+                ))
+            };
+            let air = [said(1, 100.0 + 2.0 * faster), said(2, 100.0 - faster)];
+            [sensed.left.air, sensed.right.air] = air;
+            sensed.on_ground = on_ground;
+            deck.go_on(&sensed, &[]).unwrap();
+        }
+        [Side::Left, Side::Right].map(|side| {
+            let unit = deck.flight_display(side).unwrap().unit;
+            unit.airspeed_trend_kt().map(f64::round)
+        })
+    };
+    assert_eq!(after(1..100, Some(false)), [Some(12.0), Some(-6.0)]);
+    assert_eq!(after(100..101, Some(true)), [None; 2]);
+}

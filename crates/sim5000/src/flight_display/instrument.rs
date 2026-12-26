@@ -69,7 +69,10 @@ impl Instrument {
                 }
             }
             Self::LowerEdge => lower_edge::draw(canvas, flight),
-            Self::Airspeed => airspeed::draw(canvas, scales, flight, unit.shown_mach()),
+            Self::Airspeed => {
+                let trend = unit.airspeed_trend_kt();
+                airspeed::draw(canvas, scales, flight, unit.shown_mach(), trend);
+            }
             Self::Altitude => altitude::draw(canvas, scales, flight, unit.minimum()),
             Self::Minimum => {
                 if let Some(minimum) = unit.minimum() {

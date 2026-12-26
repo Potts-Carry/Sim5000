@@ -3,6 +3,10 @@
 //! What a display unit knows and remembers. It changes in a step of the avionics and nowhere else, so a
 //! picture can be drawn twice, late or not at all, and a flight that is taken back repeats itself.
 
+use avionics_base::readings::{AirData, Message};
+use avionics_base::step::Tick;
+
+use crate::airspeed_trend::AirspeedTrend;
 use crate::flight::Flight;
 use crate::minimums::{Alert, Look};
 
@@ -12,6 +16,7 @@ pub struct FlightUnit {
     flight: Flight,
     mach_is_shown: bool,
     minimum: Alert,
+    airspeed_trend: AirspeedTrend,
 }
 
 impl FlightUnit {
@@ -20,6 +25,7 @@ impl FlightUnit {
         flight: Flight::UNKNOWN,
         mach_is_shown: false,
         minimum: Alert::START,
+        airspeed_trend: AirspeedTrend::START,
     };
 
     /// Goes on to what is known of the flight now.
@@ -34,6 +40,20 @@ impl FlightUnit {
         let altitude = flight.altitude_ft.valid();
         self.minimum
             .step(flight.minimum, altitude, flight.on_ground);
+    }
+
+    /// Hears in every step what the unit says whose airspeed the display shows. The trend of the airspeed goes
+    /// by the instants of its measurements, which a flight does not have.
+    pub fn hear_air(&mut self, tick: &Tick, air: Option<&Message<AirData>>) {
+        self.airspeed_trend.step(tick, air);
+    }
+
+    /// How many knots faster the aircraft will be in six seconds. None while the airspeed stays, on the ground,
+    /// and while it is not known.
+    #[must_use]
+    pub fn airspeed_trend_kt(&self) -> Option<f64> {
+        let trend = self.airspeed_trend.knots();
+        trend.filter(|_| self.flight.on_ground != Some(true))
     }
 
     /// The flight as it was in the last step.

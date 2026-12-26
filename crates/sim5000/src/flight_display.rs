@@ -13,6 +13,7 @@ mod minimum;
 mod notices;
 mod speed_bug;
 mod tape;
+mod trend;
 mod vertical_speed;
 
 pub use instrument::Instrument;
