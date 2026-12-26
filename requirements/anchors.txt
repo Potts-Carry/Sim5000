@@ -17,6 +17,7 @@
 02537-03a#fig-1-23
 02537-03a#fig-1-26
 02537-03a#fig-1-3
+02537-03a#fig-1-31
 02537-03a#fig-1-4
 02537-03a#fig-1-5
 02537-03a#fig-1-6
@@ -97,6 +98,7 @@
 02537-03a#s1-3-reversionary-display-operation
 02537-03a#s1-3-touchscreen-controller-failure
 02537-03a#s1-5-configuring-the-baro-transition-alerts
+02537-03a#s1-6-timer
 02537-03a#s2
 02537-03a#s2-1-adjusting-the-selected-course
 02537-03a#s2-1-adjusting-the-selected-heading

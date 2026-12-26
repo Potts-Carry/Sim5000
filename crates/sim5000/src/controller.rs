@@ -2,19 +2,21 @@
 // Copyright (C) 2026 Fang Luo
 //! The page of a touchscreen controller: its five zones, with the communication bar and the title.
 //!
-//! The contents of the first screen and the label bar are empty until they have something to show. Places and
+//! The label bar is empty until it has something to show. Places and
 //! colours are derived: measured in 02537-03a#fig-4-20, to about a unit. What is assumed says so.
 
 mod buttons;
 mod communication;
 mod messages;
 mod plate;
+mod tiles;
+mod timer;
 
 use sim_glass::{
     Canvas, CanvasBuffers, FaceId, Faces, Keep, LayerId, Rect, Rgba8, SceneSlot, Sheet, Text,
     Theme, UnitFrame, pt,
 };
-use sim5000_avionics::controller::{Controller, HEIGHT, Page, WIDTH, Zone};
+use sim5000_avionics::controller::{Button, Controller, HEIGHT, Page, Screen, WIDTH, Zone};
 
 use crate::DisplayError;
 use crate::colours::WHITE;
@@ -60,6 +62,28 @@ impl ControllerScreen {
         })
     }
 
+    /// The button at a place on the glass while it shows `page`, in units from the upper left corner. It may be
+    /// one that is not there or does nothing now: [`Page::has`].
+    #[must_use]
+    pub fn button_at(page: Page, [x, y]: [f32; 2]) -> Option<Button> {
+        let is_at = |place: Rect| {
+            (place.x..=place.right()).contains(&x) && (place.y..=place.bottom()).contains(&y)
+        };
+        let bar = buttons::places().find(|(_, place)| is_at(*place));
+        let contents = || match page {
+            Page::Of(Screen::Timer) => {
+                let mut all = Button::TIMER.into_iter();
+                all.find(|button| timer::place(*button).is_some_and(is_at))
+            }
+            Page::Of(screen) => {
+                let found = tiles::places(screen).find(|(_, place)| is_at(*place));
+                found.map(|(function, _)| Button::Function(function))
+            }
+            Page::Messages { .. } => None,
+        };
+        bar.map(|(button, _)| button).or_else(contents)
+    }
+
     /// The frame of `controller`, [`WIDTH`] by [`HEIGHT`] units large. How many pixels a unit has is the
     /// host's choice, but a host never stretches it: where the glass has another shape a strip stays empty.
     ///
@@ -70,8 +94,12 @@ impl ControllerScreen {
             canvas.layer(LayerId::Background);
             ground(canvas);
             title(canvas, controller.page.title(controller.works_on));
-            if let Page::Messages { above } = controller.page {
-                messages::draw(canvas, &controller.messages, above);
+            match controller.page {
+                Page::Of(Screen::Timer) => timer::draw(canvas, controller.timer),
+                Page::Of(screen) => tiles::draw(canvas, screen),
+                Page::Messages { above, .. } => {
+                    messages::draw(canvas, &controller.messages, above);
+                }
             }
             buttons::draw(canvas, controller);
             communication::draw(canvas, controller);

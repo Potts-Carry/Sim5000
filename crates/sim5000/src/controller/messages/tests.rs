@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Fang Luo
 use sim_glass::{FaceId, Faces};
-use sim5000_avionics::controller::{Button, Controller, Page};
+use sim5000_avionics::controller::{Controller, Page, Screen};
 use sim5000_avionics::messages::Health;
 use sim5000_avionics::reading::State;
 use sim5000_avionics::screens::Display;
 
 use super::super::ControllerScreen;
-use super::super::buttons::place;
+use super::super::buttons;
 use super::*;
 use crate::colours::WHITE;
 use crate::seen::{At, Seen, Shape, areas, lines as strokes, of, texts};
@@ -60,7 +60,8 @@ fn shown(controller: &Controller) -> Vec<Seen> {
 }
 
 fn list(messages: Messages, above: usize) -> Vec<Seen> {
-    shown(&controller(Page::Messages { above }, messages))
+    let over = Screen::Home;
+    shown(&controller(Page::Messages { above, over }, messages))
 }
 
 /// The white words between the title of the screen and the button bar, from above.
@@ -130,14 +131,19 @@ fn a_long_list_shows_the_part_that_is_scrolled_to() {
         assert_eq!(titles, all[above..above + 4]);
         let bar = &areas(&seen, BAR_COLOUR)[0];
         let part = |of: f32| BAR.y + BAR.h * of / 10.0;
-        let above = f32::from(u8::try_from(above).unwrap());
-        assert!((bar[0][1] - part(above)).abs() < 0.1);
-        assert!((bar[2][1] - part(above + 4.0)).abs() < 0.1);
-        assert_eq!(labels(&seen), ["Back", "MSG", "Up", "Down"]);
+        let first = f32::from(u8::try_from(above).unwrap());
+        assert!((bar[0][1] - part(first)).abs() < 0.1);
+        assert!((bar[2][1] - part(first + 4.0)).abs() < 0.1);
+        // The arrow that leads nowhere is subdued.
+        let mut live = vec!["Back", "Home", "MSG", "Up", "Down"];
+        live.retain(|label| (*label, above) != ("Up", 0) && (*label, above) != ("Down", 6));
+        assert_eq!(labels(&seen), live);
+        let dead = texts(&seen, buttons::SUBDUED);
+        assert_eq!(dead.len() + live.len(), 5);
     }
     let short = list(told(&[[NO_AIR, WORKS]]), 0);
     assert_eq!(areas(&short, BAR_COLOUR), [[[0.0; 2]; 0]; 0]);
-    assert_eq!(labels(&short), ["Back", "MSG"]);
+    assert_eq!(labels(&short), ["Back", "Home", "MSG"]);
 }
 
 /// [3: SYS-063, SYS-065]
@@ -146,7 +152,7 @@ fn the_button_is_there_with_a_message_and_flashes_with_a_new_one() {
     let on = |messages, message_sign| {
         labels(&shown(&Controller {
             message_sign,
-            ..controller(Page::Home, messages)
+            ..controller(Page::HOME, messages)
         }))
     };
     let none = [""; 0];
@@ -160,10 +166,12 @@ fn the_button_is_there_with_a_message_and_flashes_with_a_new_one() {
 
 #[test]
 fn every_label_is_on_its_button() {
-    let bar = bar(&list(ten(), 0));
-    for (button, (label, [x, y])) in Button::ALL.into_iter().zip(bar) {
-        let place = place(button);
-        assert_eq!(label, button.label());
+    // Between the ends of the list every button does something.
+    let bar = bar(&list(ten(), 3));
+    let labels = ["Back", "Home", "MSG", "Up", "Down"];
+    assert_eq!(bar.len(), labels.len());
+    for ((_, place), (expected, (label, [x, y]))) in buttons::places().zip(labels.iter().zip(bar)) {
+        assert_eq!(label, *expected);
         assert!((place.x..place.right()).contains(&x) && (place.y..place.bottom()).contains(&y));
         assert!(place.y >= 536.0 && place.bottom() <= 605.0);
     }
