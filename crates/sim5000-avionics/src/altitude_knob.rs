@@ -56,7 +56,7 @@ fn next(from: i32, step: i32, minimum: Option<i32>) -> i32 {
     let to = whole.saturating_add(step);
     let on_the_way = |stop: &i32| from.min(to) < *stop && *stop < from.max(to);
     minimum
-        .filter(|stop| stop.rem_euclid(FINE_STEP_FT) != 0)
+        .filter(|stop| *stop != 0)
         .filter(on_the_way)
         .unwrap_or(to)
 }
