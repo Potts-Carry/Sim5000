@@ -168,7 +168,7 @@ impl Sensed {
         let worth = |sources: &Sources| {
             let track = sources.track.map(|message| message.read_at(self.now));
             let gives = track.is_some_and(|track| track.ground_speed.valid().is_some());
-            (gives, gives && sources.has_good_position(self.now))
+            (gives, gives)
         };
         let [left, right] = [worth(&self.left), worth(&self.right)];
         let [left, right] = choice.units([left >= right, right >= left]);
