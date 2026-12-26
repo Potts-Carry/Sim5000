@@ -58,6 +58,8 @@ pub struct Flight {
     pub timer_s: u32,
     /// What there is to say of units that are not the usual ones, from the first line on.
     pub notices: [Option<Notice>; 3],
+    /// Whether the sign for a new system message is there now. It comes and goes.
+    pub message_sign: bool,
 }
 
 impl Flight {
@@ -84,6 +86,7 @@ impl Flight {
         utc_s: Reading::NO_DATA,
         timer_s: 0,
         notices: [None; 3],
+        message_sign: false,
     };
 }
 

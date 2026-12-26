@@ -433,6 +433,13 @@ Where the original is not at one with itself, or leaves something open:
 | SYS-279 | 02537-03a#s1-3-annunciations | As a rule a large 'X' lies over each field whose unit or function has failed. It is amber or red, depending on the unit. | std | sourced | high |
 | SYS-280 | 02537-03a#s1-3-annunciations | Some instruments are still invalid after power-on, while their units start. Within a minute every field works. | std | sourced | medium |
 | SYS-281 | 02537-03a#fig-1-26 | A flight display has 'MSG' in its upper left corner when the system has a message. | std | sourced | high |
+| SYS-307 | 02537-03a#appendix-a-system-message-annunciations | A new system message flashes 'MSG' in the upper left corner of both flight displays and on the touchscreen controllers. Once the crew touches 'MSG' on either controller the sign on the flight displays is gone. | std | sourced | high |
+| SYS-308 | 02537-03a#appendix-a-system-message-annunciations, 02537-03a#fig-a-3 | The tab 'System Messages' lists the messages, each with a title and a line below it. Those that still hold stand in a cyan box, the others without one, and the tab has the number of those that hold. | std | sourced | high |
+| SYS-309 | 02537-03a#appendix-a-system-messages | 'ADC1 SERVICE' and 'ADC2 SERVICE': a failure of that air data unit has been found. | std | sourced | high |
+| SYS-310 | 02537-03a#appendix-a-system-messages | 'AHRS1 GPS' and 'AHRS2 GPS': that attitude unit uses its second path to the satellites, does not have that path, or gets nothing of them. The line below the title says which. | std | sourced | high |
+| SYS-311 | 02537-03a#appendix-a-system-messages | 'AHRS1 TAS' and 'AHRS2 TAS': that attitude unit gets no true airspeed from the air data unit. | std | sourced | high |
+| SYS-312 | 02537-03a#appendix-a-system-message-annunciations | The newest message stands first. One that no longer holds stays in the list, and when it comes again it is new. | std | assumed | low |
+| SYS-313 | 02537-03a#fig-1-26, 02537-03a#fig-3-12 | The sign on a flight display is a dark button with a black M in a bright blue field and 'MSG' in white below it. In reversion it stands in the corner of the part with the flight instruments. | std | derived | medium |
 
 ### Places of the flight instruments
 
