@@ -94,7 +94,7 @@ impl Choice {
     pub const fn units(&self, receivers_give: [bool; 2]) -> [Sides; 2] {
         let [left, right] = match receivers_give {
             [true, false] => [Side::Left; 2],
-            [false, true] => [Side::Right; 2],
+            [false, true] => [Side::Left, Side::Right],
             _ => [Side::Left, Side::Right],
         };
         [
