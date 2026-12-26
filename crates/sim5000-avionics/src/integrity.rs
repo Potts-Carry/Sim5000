@@ -38,7 +38,7 @@ impl Watch {
     /// The first good one after the power came is not called restored. Assumed: the original does not say it.
     pub(crate) fn step(&mut self, now: Time, is_good: bool) {
         *self = match (*self, is_good) {
-            (Self::Never, false) => Self::Never,
+            (Self::Never, false) => Self::Lost,
             (_, false) => Self::Lost,
             (Self::Lost, true) => Self::Restored(now),
             (Self::Restored(at), true) if now.since(at).is_some_and(|it| it < RESTORED_FOR) => {
