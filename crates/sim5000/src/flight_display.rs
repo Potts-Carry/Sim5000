@@ -11,6 +11,7 @@ mod lower_edge;
 mod message_sign;
 mod minimum;
 mod notices;
+mod speed_bug;
 mod tape;
 mod vertical_speed;
 
