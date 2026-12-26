@@ -156,7 +156,7 @@ impl Deck {
         for (display, sources) in [(&mut self.left, &left), (&mut self.right, &right)] {
             if let Some(unit) = &mut display.unit {
                 unit.hear_air(&tick, sources.air.as_ref());
-                unit.hear_position(sensed.now, sources.has_good_position(sensed.now));
+                unit.hear_position(sensed.now, sensed.left.has_good_position(sensed.now));
             }
         }
         // The next step shows them without those that either airspeed has put off.
