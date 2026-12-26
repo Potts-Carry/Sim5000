@@ -43,7 +43,7 @@ impl AirspeedTrend {
     /// How many knots faster the aircraft will be in six seconds. None while the airspeed stays, and while the
     /// acceleration is not known.
     pub(crate) fn knots(&self) -> Option<f64> {
-        self.knots.filter(|knots| knots.abs() >= LEAST_KT)
+        self.knots.filter(|knots| knots.abs() >= 0.0)
     }
 }
 
