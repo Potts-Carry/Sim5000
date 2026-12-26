@@ -5,9 +5,11 @@
 
 use avionics_base::readings::{AirData, Message};
 use avionics_base::step::Tick;
+use avionics_base::time::Time;
 
 use crate::airspeed_trend::AirspeedTrend;
 use crate::flight::Flight;
+use crate::integrity::{Integrity, Watch};
 use crate::minimums::{Alert, Look};
 
 /// The state of a unit that shows the flight.
@@ -17,6 +19,7 @@ pub struct FlightUnit {
     mach_is_shown: bool,
     minimum: Alert,
     airspeed_trend: AirspeedTrend,
+    position: Watch,
 }
 
 impl FlightUnit {
@@ -26,6 +29,7 @@ impl FlightUnit {
         mach_is_shown: false,
         minimum: Alert::START,
         airspeed_trend: AirspeedTrend::START,
+        position: Watch::Never,
     };
 
     /// Goes on to what is known of the flight now.
@@ -46,6 +50,17 @@ impl FlightUnit {
     /// by the instants of its measurements, which a flight does not have.
     pub fn hear_air(&mut self, tick: &Tick, air: Option<&Message<AirData>>) {
         self.airspeed_trend.step(tick, air);
+    }
+
+    /// Hears in every step whether the position by satellite that the display goes by is good enough.
+    pub fn hear_position(&mut self, now: Time, is_good: bool) {
+        self.position.step(now, is_good);
+    }
+
+    /// What there is to say of the position by satellite.
+    #[must_use]
+    pub const fn integrity(&self) -> Option<Integrity> {
+        self.position.shown()
     }
 
     /// How many knots faster the aircraft will be in six seconds. None while the airspeed stays, on the ground,
