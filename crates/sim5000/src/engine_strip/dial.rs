@@ -6,10 +6,13 @@ use sim_glass::{Canvas, FaceId, Rect, Rgba8, Text, pt};
 use sim5000_avionics::dial::{Band, Dial};
 use sim5000_avionics::reading::Reading;
 
+use super::places::DialSize;
 use super::value::{Lost, Value};
 use super::{LINE, meaning};
 use crate::colours::{AMBER, GREEN, RED, WHITE};
 use crate::missing::Missing;
+
+// On the multi-function display; in reversion all of it is smaller.
 
 /// Radius of the thin line around the scale, and of the middle of the scale, with their widths.
 const EDGE: [f32; 2] = [70.7, 1.3];
@@ -22,34 +25,37 @@ const MARK_WIDTH: f32 = 3.7;
 const PIVOT: f32 = 7.0;
 const THICK: f32 = 5.8;
 const TIP: f32 = 60.0;
-/// Height of the figures.
-const FIGURES: f32 = 27.6;
 
-/// Draws `reading` on `dial` with the middle of its scale at `x` and `y`, with so many `decimals`.
+/// Draws a reading, with so many decimals, on `dial` with the middle of its scale at `x` and `y`.
 pub(super) fn draw(
     canvas: &mut Canvas<'_>,
     [x, y]: [f32; 2],
+    size: DialSize,
     dial: &Dial,
-    reading: Reading<f64>,
-    decimals: usize,
+    (reading, decimals): (Reading<f64>, usize),
 ) {
-    scale(canvas, [x, y], dial);
+    let half = size.wide / 2.0;
+    scale(canvas, [x, y], size.scale, dial);
     let band = meaning(dial, reading);
     let ends = dial.scale.first().zip(dial.scale.last());
     let ends = ends.map_or([0.0; 2], |([least, _], [most, _])| [*least, *most]);
-    let room = Rect::new(x - 55.0, y + 39.1, 110.0, 36.3);
+    let room = Rect::new(x - half, y + size.below, size.wide, size.high);
     let value = Value::of(reading, ends, decimals, band);
-    let figures = Text::new(FaceId::Flight, FIGURES, WHITE);
+    let figures = Text::new(FaceId::Flight, size.figures, WHITE);
     value.write(canvas, room, figures, Lost::Cross);
     canvas.frame(room, LINE, WHITE);
     match reading.valid() {
         Some(value) => {
             if let Some(degrees) = dial.degrees(value) {
-                pointer(canvas, [x, y], degrees as f32, colour(band, WHITE));
+                let colour = colour(band, WHITE);
+                pointer(canvas, [x, y], size.scale, degrees as f32, colour);
             }
         }
         // Without a field: the scale stays what it is.
-        None => Missing::Amber.cross(canvas, Rect::new(x - 55.0, y - 55.0, 110.0, 88.0)),
+        None => {
+            let field = Rect::new(x - half, y - half, size.wide, size.wide * 0.8);
+            Missing::Amber.cross(canvas, field);
+        }
     }
 }
 
@@ -68,11 +74,11 @@ fn place([x, y]: [f32; 2], degrees: f32, far: f32) -> [f32; 2] {
     [x + far * sin, y - far * cos]
 }
 
-fn scale(canvas: &mut Canvas<'_>, middle: [f32; 2], dial: &Dial) {
+fn scale(canvas: &mut Canvas<'_>, middle: [f32; 2], size: f32, dial: &Dial) {
     let [x, y] = middle;
     let mut arc = |[radius, width]: [f32; 2], [from, to]: [f64; 2], colour| {
         let sweep = [from, to - from].map(|degrees| (degrees as f32).to_radians());
-        canvas.arc(pt(x, y), radius, sweep, width, colour);
+        canvas.arc(pt(x, y), radius * size, sweep, width * size, colour);
     };
     for (band, sweep) in dial.bands() {
         let usual = if band == Band::Normal { GREEN } else { WHITE };
@@ -82,18 +88,19 @@ fn scale(canvas: &mut Canvas<'_>, middle: [f32; 2], dial: &Dial) {
     for (band, [from, _]) in dial.bands() {
         if matches!(band, Band::Caution | Band::Warning) {
             let [inner, outer] =
-                [MARK, SCALE[0] + SCALE[1] / 2.0].map(|far| place(middle, from as f32, far));
+                [MARK, SCALE[0] + SCALE[1] / 2.0].map(|far| place(middle, from as f32, far * size));
             let ends = [pt(inner[0], inner[1]), pt(outer[0], outer[1])];
-            canvas.line(ends[0], ends[1], MARK_WIDTH, colour(band, WHITE));
+            canvas.line(ends[0], ends[1], MARK_WIDTH * size, colour(band, WHITE));
         }
     }
 }
 
-fn pointer(canvas: &mut Canvas<'_>, middle: [f32; 2], degrees: f32, colour: Rgba8) {
-    let pivot = place(middle, degrees, PIVOT);
-    let tip = place(middle, degrees, TIP);
-    let [left, right] = [-90.0, 90.0].map(|side| place(pivot, degrees + side, THICK));
-    canvas.disc(pt(pivot[0], pivot[1]), THICK, colour);
+fn pointer(canvas: &mut Canvas<'_>, middle: [f32; 2], size: f32, degrees: f32, colour: Rgba8) {
+    let pivot = place(middle, degrees, PIVOT * size);
+    let tip = place(middle, degrees, TIP * size);
+    let thick = THICK * size;
+    let [left, right] = [-90.0, 90.0].map(|side| place(pivot, degrees + side, thick));
+    canvas.disc(pt(pivot[0], pivot[1]), thick, colour);
     let corners = [left, tip, right].map(|[x, y]| pt(x, y));
     canvas.polygon(&corners, colour);
 }

@@ -62,7 +62,10 @@ SYS-306	the steps of the second chapter press this softkey on this level, the ta
 PFD-154	the figure has one time of each; it shows a timer with one figure for the hours, and a time of day that would have two in any form
 PFD-155	the table says a red or amber X for every other field and shows none of these; amber as for the vertical speed, because the aircraft can be flown without them
 PFD-160	no text says colour or place; seen in figure 2-63, and that the third line is that of the receiver is ours
+PFD-161	no text says where they stand; measured in figure 3-12, where the middle of the attitude is at 702 of 1045 parts of the width
 EIS-001	no text gives the width; measured in figure 3-1, where the strip has 217 of 992 parts
 EIS-010	the text names amber and red for the pointer and the figures; that the scale has the same meaning is seen in the figure
 EIS-025	the original names the condition for all three together, a probe without a value and a bus without power; that each has dashes of its own when it is missing is ours
 EIS-028	the original calls its values an example and leaves them to the flight manual; what it shows without limits is not said and is our choice
+EIS-029	no text gives the places; measured in figure 3-3, with the share of the display from figure 3-12
+EIS-030	no text compares the two forms; seen in figures 3-2 and 3-3
