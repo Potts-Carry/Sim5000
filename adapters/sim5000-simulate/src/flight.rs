@@ -37,7 +37,7 @@ const DAY_S: f64 = 86_400.0;
 
 /// From one end to the other, in whatever order they come. Ends that are no numbers do not compile in a
 /// constant, since turning them round never ends.
-const fn range<Q: Quantity>(one: f64, other: f64) -> Range<Q> {
+pub(crate) const fn range<Q: Quantity>(one: f64, other: f64) -> Range<Q> {
     match Range::new(one, other) {
         Some(found) => found,
         None => range(other, one),
@@ -116,7 +116,7 @@ pub(crate) fn present(now: Time, [left, right]: [&Sources; 2], crew: &Crew) -> P
 
 /// What `law` makes of two readings of one unit. Without both there is no data, a reading that has failed
 /// makes it fail, and so does one of which the law can make nothing.
-fn of_both<A: Quantity, B: Quantity, C: Quantity>(
+pub(crate) fn of_both<A: Quantity, B: Quantity, C: Quantity>(
     one: told::Reading<A>,
     other: told::Reading<B>,
     law: impl Fn(A, B) -> Option<C>,
@@ -155,7 +155,7 @@ fn time_of_day(message: &Message<Utc>, now: Time) -> Reading<f64> {
 }
 
 /// The same reading for the displays. Its range was checked where it was made.
-fn shown<Q: Quantity>(reading: told::Reading<Q>) -> Reading<f64> {
+pub(crate) fn shown<Q: Quantity>(reading: told::Reading<Q>) -> Reading<f64> {
     made(reading, Some)
 }
 

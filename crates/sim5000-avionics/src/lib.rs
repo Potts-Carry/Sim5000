@@ -7,11 +7,13 @@
 #![no_std]
 
 pub mod crew;
+pub mod dial;
 pub mod flight;
 pub mod reading;
 pub mod rolling;
 pub mod scales;
 pub mod screens;
 pub mod softkeys;
+pub mod strip;
 pub mod table;
 pub mod unit;

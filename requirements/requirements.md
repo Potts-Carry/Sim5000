@@ -2,7 +2,7 @@
 
 One row is one behaviour that can be tested. The program `rows` reads this file, `steps.md` (which step closes a row), `done.txt` (which steps are finished), `anchors.txt` (which places of the original a row may cite) and `reasons.tsv` (why a row is not `sourced`); `scripts/check-rows.sh` runs it.
 
-- `id`: a group and a number, never used again for something else. SYS system, displays and controllers; PFD flight instruments.
+- `id`: a group and a number, never used again for something else. SYS system, displays and controllers; PFD flight instruments; EIS engine indications.
 - `source`: where the original says it, as `<document>#<anchor>`, several with a comma between. The document is the maker's number without the leading `190-`, with its revision in lower case. The anchor is a section (`s1-2-button-types`), a figure (`fig-1-7`) or a table (`tab-1-4`), the smallest that holds it. No page numbers. An anchor cited for the first time is added to `anchors.txt`.
 - `requirement`: words in single quotes stand on the screen or on the face of a control. Where the original shows a name of a maker, a product or a unit, the row already has ours; `words.tsv` says which is which.
 - `gear`: `std`, or `opt: <device>` for what exists only with that device.
@@ -36,7 +36,15 @@ Not yet here from chapter 2:
 
 The boxes in the pictures of the flight display that belong to radios, autopilot and flight plan come with those chapters. The pictures of chapter 2 show Full Mode. Split Mode is in figures 1-16 and 6-109, and no text says where its instruments are: PFD-132 to PFD-135 are measured there.
 
-Of the other chapters only the places that the rows cite have been read: in the third the display of the crew alerts and the reversion, and the page of figure 6-111.
+Of chapter 3 they are the strip of the engine indications on the multi-function display (EIS-001 to EIS-028). The original has two forms of it, for engines with an electronic controller each and for engines with two of them. The figures of the strip show the first, and the rows follow that one.
+
+Not yet here from chapter 3:
+
+- the crew alerts, their keys and lamps, and the area below the strip where they stand
+- the condensed strip of a display in reversion, beyond SYS-186 and SYS-187
+- the tests of the systems, the page for the propulsion, and the values on `N1%` that only the second form of the strip has
+
+Of the other chapters only the places that the rows cite have been read: the page of figure 6-111, and in the third the display of the crew alerts and the reversion.
 
 Where the original is not at one with itself, or leaves something open:
 
@@ -65,6 +73,9 @@ Where the original is not at one with itself, or leaves something open:
 - Heading without a valid value: the picture for the alignment has the ticks of the turn rate and an empty box, figures 2-27 and 2-29 have no ticks and either the track or an X in the box. PFD-147 leaves the ticks open.
 - Two fields of `Avionics Settings` have other names in the steps than in the pictures: PFD-011 and PFD-072 follow figures 2-10 and 2-26.
 - Airspeed has no minor ticks, neither in the text nor in the pictures. That the labels of the vertical speed have long ticks, and that zero has none, is seen in the pictures alone (figure 2-14).
+- Left fuel flow: figure 3-2 has a `PPH` before its figures. Figures 3-1 and 3-3 do not have it, and EIS-022 follows them.
+- Missing speed of the core: the general words of chapter 3 have an amber X for every value, those on `N2%` four dashes. EIS-008 follows the latter.
+- Pointers of `N1%`: in the figures the scale is not even. From 58 to 78 it has 2° for one per cent, from 78 to 92 more than 3°. EIS-009 follows the figures.
 
 ## Standard
 
@@ -637,6 +648,39 @@ Where the original is not at one with itself, or leaves something open:
 | PFD-116 | 02537-03a#s2-4-setting-the-minimum-altitude-alert-and-bug, 02537-03a#fig-2-56 | 'Minimums' has a button for the source, which opens 'Minimums Source' with 'Off', 'Baro' and 'Temp Comp', and a keypad for 0 to 16,000 ft. 'Off' is chosen at first. | std | sourced | medium |
 | PFD-117 | 02537-03a#s2-4-setting-the-minimum-altitude-alert-and-bug | The choice of another source leaves the value of a minimum altitude as it was, until the power goes off. | std | sourced | medium |
 | PFD-118 | 02537-03a#s2-4-setting-the-minimum-altitude-alert-and-bug | 'Temp Comp' also asks for a temperature. The flight displays show such a minimum when the active flight plan has an airport. | std | sourced | medium |
+
+### Engine indications
+
+| id | source | requirement | gear | basis | level |
+|---|---|---|---|---|---|
+| EIS-001 | 02537-03a#fig-3-1, 02537-03a#fig-3-2, 02537-03a#s3-1 | The engine indications are a strip at the left of the multi-function display, about 22 % of its width. | std | derived | medium |
+| EIS-002 | 02537-03a#fig-3-2 | From the top: a dial 'N1%' and one 'ITT°C' for each engine, then the lines 'N2%', 'OIL PSI', 'OIL°C' and 'FUEL PPH'; below them the air at the left and the fuel at the right. The left engine is at the left of the names, the right one at the right. | std | sourced | high |
+| EIS-003 | 02537-03a#s3-1 | In normal operation the pointers are white and the figures green. | std | sourced | high |
+| EIS-004 | 02537-03a#s3-1 | A value that asks for caution has pointer and figures in amber, one that is a warning has them in red. | std | sourced | high |
+| EIS-005 | 02537-03a#s3-1 | Figures of 'N2%' in the range of caution are amber on black, in that of a warning red on white. | std | sourced | high |
+| EIS-006 | 02537-03a#s3-1 | A value beyond the range of its display has white dashes in place of the figures. | std | sourced | high |
+| EIS-007 | 02537-03a#s3-1 | An amber X lies over the dial and the figures of a value whose sensor gives nothing or nothing valid. | std | sourced | high |
+| EIS-008 | 02537-03a#s3-1 | Four amber dashes stand in place of a missing 'N2%'. | std | sourced | high |
+| EIS-009 | 02537-03a#s3-1, 02537-03a#fig-3-2 | 'N1%' is the speed of the fan, on a dial and with one decimal in a box below it. | std | sourced | high |
+| EIS-010 | 02537-03a#fig-3-2, 02537-03a#s3-1 | The scale of a dial is green in the normal range, amber from the limit of caution and red from that of the warning on. Both limits have a mark that goes inward. | std | derived | high |
+| EIS-011 | 02537-03a#s3-1, 02537-03a#fig-3-2 | 'ITT°C' is the temperature between the stages of the turbine, on a dial and in whole degrees Celsius in a box below it. | std | sourced | high |
+| EIS-012 | 02537-03a#s3-1 | While an engine is started the colours of its scale of 'ITT°C' are those for the start. | std | sourced | high |
+| EIS-013 | 02537-03a#s3-1 | 'START' stands outside of the dial 'ITT°C' while the starter of that engine turns it, in green, and in black on amber above 45 % 'N2%'. | std | sourced | high |
+| EIS-014 | 02537-03a#s3-1 | A red 'FIRE' stands on the dial 'ITT°C' of an engine while its detector of fire speaks. | std | sourced | high |
+| EIS-015 | 02537-03a#s3-1, 02537-03a#fig-3-2 | 'N2%' is the speed of the core with one decimal. | std | sourced | high |
+| EIS-016 | 02537-03a#s3-1 | A green 'IGN' stands outside of the figures of 'N2%' while the igniters of that engine have power. | std | sourced | medium |
+| EIS-017 | 02537-03a#s3-1 | 'SYNC' stands between the figures of 'N1%' while the fans are kept at one speed: in green with the wheels up, in black on amber with the wheels down. | std | sourced | medium |
+| EIS-018 | 02537-03a#s3-1 | A green 'SYNC' stands above 'N2%' while the cores are kept at one speed. | std | sourced | medium |
+| EIS-019 | 02537-03a#s3-1 | 'CLB', 'CRU' or 'TO' stands in green above the dial 'N1%' of an engine while its thrust lever is in that detent. | std | sourced | medium |
+| EIS-020 | 02537-03a#s3-1 | A bug on the scale of 'N1%' and figures in the dial show the reference: cyan when the crew has set it, magenta when the performance data give it. | std | sourced | medium |
+| EIS-021 | 02537-03a#s3-1, 02537-03a#fig-3-2 | The pressure of the oil is in 'PSI', its temperature in degrees Celsius. | std | sourced | high |
+| EIS-022 | 02537-03a#s3-1, 02537-03a#fig-3-1 | The fuel flow of each engine is in pounds an hour. | std | sourced | high |
+| EIS-023 | 02537-03a#s3-1, 02537-03a#fig-3-2 | 'RAT°C', 'SAT°C' and the difference from the standard atmosphere, 'ISA°C' after a small triangle, are whole degrees and always white. The difference always has its sign. | std | sourced | medium |
+| EIS-024 | 02537-03a#s3-1 | 'RAT°C' is the temperature of the still air and what the speed of the aircraft adds to it. | std | sourced | medium |
+| EIS-025 | 02537-03a#s3-1 | Without a valid temperature amber dashes stand in place of those of the air. | std | derived | medium |
+| EIS-026 | 02537-03a#s3-1, 02537-03a#fig-3-2 | 'FUEL QTY': the fuel in both tanks together after 'TOT', below it that in the left and in the right one, each in a box, in pounds. | std | sourced | high |
+| EIS-027 | 02537-03a#s3-1, 02537-03a#fig-3-2 | 'FUEL°C' is the temperature of the fuel in the left and in the right tank, in white. | std | sourced | medium |
+| EIS-028 | 02537-03a#s3-1, 02537-03a#s3 | Ranges and limits of the engine indications are those of the aircraft. One whose limit is not known has a white scale without colours. | std | derived | high |
 
 ## Options
 

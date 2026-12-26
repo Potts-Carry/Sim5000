@@ -8,8 +8,9 @@ use std::rc::Rc;
 use avionics_base::step::{Events, Happening, Of};
 use avionics_base::time::Time;
 use sim_avionics_bay::Signal;
-use sim5000_avionics::crew::Act;
-use sim5000_avionics::screens::Display;
+use sim5000_avionics::crew::{Act, Side};
+use sim5000_avionics::strip::EngineStrip;
+use sim5000_avionics::unit::FlightUnit;
 use tracing::{error, info};
 
 use crate::Supply;
@@ -41,8 +42,8 @@ struct Shared {
 
 impl Set {
     /// A set that has just got its power, in an aircraft that tells the signals `told` and has `supplies`
-    /// for the left and the right flight display.
-    pub(crate) fn switched_on(told: &[Signal], supplies: [Option<&Supply>; 2]) -> Self {
+    /// for the left and the right flight display and for the multi-function display.
+    pub(crate) fn switched_on(told: &[Signal], supplies: [Option<&Supply>; 3]) -> Self {
         Self {
             deck: Deck::default(),
             sensors: Sensors::among(told, supplies),
@@ -92,9 +93,14 @@ impl Set {
         }
     }
 
-    /// The unit `which`, if it is there and has power.
-    pub(crate) fn unit(&self, which: Display) -> Option<Running<'_>> {
-        self.deck.unit(which)
+    /// The flight display of this `side`, if it has power.
+    pub(crate) fn flight_display(&self, side: Side) -> Option<Running<'_, FlightUnit>> {
+        self.deck.flight_display(side)
+    }
+
+    /// The multi-function display, if it has power.
+    pub(crate) fn multi_function(&self) -> Option<Running<'_, EngineStrip>> {
+        self.deck.multi_function()
     }
 }
 

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Fang Luo
-//! The colours of the flight instruments.
+//! The colours of the flight instruments and the engine indications.
 //!
 //! The figures of the guide are made for print, which dulls a pure colour and lifts black to a dark
 //! grey, so a colour there gives its name and not its value. Sky and ground are the exception: they are
@@ -41,6 +41,8 @@ pub const CARD: Rgba8 = Rgba8::rgba(27, 27, 27, 107);
 /// The ground of a box over the instruments, which lets a little through: 02537-03a#fig-2-59. How much is
 /// assumed.
 pub const BOX: Rgba8 = Rgba8::rgba(23, 28, 36, 222);
+/// A value of an engine or of the fuel in its normal range: 02537-03a#s3-1.
+pub const GREEN: Rgba8 = Rgba8::rgb(0, 255, 0);
 /// The cross over a value without which the aircraft cannot be flown by the display.
 pub const RED: Rgba8 = Rgba8::rgb(255, 0, 0);
 /// The cross over any other value.
