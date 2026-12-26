@@ -11,7 +11,7 @@ use avionics_base::readings::{
 };
 use avionics_base::time::Time;
 use avionics_simulate::Ranges;
-use avionics_systems::selected::SelectedHeading;
+use sim5000_avionics::crew::{Crew, Present};
 use sim5000_avionics::flight::{Flight, Setting};
 use sim5000_avionics::reading::Reading;
 
@@ -44,14 +44,15 @@ const fn range<Q: Quantity>(one: f64, other: f64) -> Range<Q> {
     }
 }
 
-/// What a display is told at `now` of the `sources` of its side and of the `selected` heading. What they do not speak of has no data, and a
-/// message that is too old has none either.
+/// What a display is told at `now` of the `sources` of its side and of what the `crew` has selected. What the
+/// sources do not speak of has no data, and a message that is too old has none either.
 ///
 /// The crew cannot set the altimeter yet, so it stands at standard pressure, and the display says so. The
 /// receiver measures the track from true north, and the display wants it from magnetic north.
-pub(crate) fn flight(now: Time, sources: &Sources, selected: SelectedHeading) -> Flight {
+pub(crate) fn flight(now: Time, sources: &Sources, crew: &Crew) -> Flight {
     let mut flight = Flight {
-        selected_heading_deg: Some(selected.degrees()),
+        selected_heading_deg: Some(crew.heading_deg()),
+        selected_altitude: crew.altitude(now),
         setting: Some(Setting::Standard),
         ..Flight::UNKNOWN
     };
@@ -89,6 +90,22 @@ pub(crate) fn flight(now: Time, sources: &Sources, selected: SelectedHeading) ->
         flight.utc_s = time_of_day(&utc, now);
     }
     flight
+}
+
+/// The heading and the altitude that the crew sees on the left display, and each of them on the right one
+/// when the left has none. Basis: assumed; the original has one knob for both displays and does not say
+/// whose value it takes.
+pub(crate) fn present(now: Time, [left, right]: [&Sources; 2]) -> Present {
+    // The value of a unit that tests itself is made up.
+    fn sure<Q: Quantity>(reading: told::Reading<Q>) -> Option<Q> {
+        reading.valid().filter(|_| reading.state() == State::Valid)
+    }
+    let heading = |of: &Sources| sure(of.heading?.read_at(now).magnetic);
+    let altitude = |of: &Sources| sure(of.air?.read_at(now).pressure_altitude);
+    Present {
+        heading: heading(left).or_else(|| heading(right)),
+        altitude: altitude(left).or_else(|| altitude(right)),
+    }
 }
 
 /// What `law` makes of two readings of one unit. Without both there is no data, a reading that has failed

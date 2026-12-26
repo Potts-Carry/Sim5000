@@ -436,10 +436,11 @@ fn the_selected_heading_is_a_cyan_bug_and_stands_after_hdg_at_the_upper_left() {
         (290.0, 78, "078°"),
         (355.0, 5, "005°"),
     ] {
-        let seen = seen(&Flight {
+        let flight = Flight {
             selected_heading_deg: Some(selected),
             ..at(heading)
-        });
+        };
+        let seen = seen_on(Instrument::Compass, &flight);
         let (angle, out) = bug_at(&seen).unwrap();
         assert!(same(angle, f32::from(selected) - heading as f32), "{angle}");
         assert!(out < RADIUS && out > RADIUS - 30.0, "{out}");
@@ -454,11 +455,12 @@ fn the_selected_heading_is_a_cyan_bug_and_stands_after_hdg_at_the_upper_left() {
 
 #[test]
 fn the_bug_lies_under_the_triangle_and_under_the_track() {
-    let seen = seen(&Flight {
+    let flight = Flight {
         selected_heading_deg: Some(78),
         track_deg: is(78.0),
         ..at(78.0)
-    });
+    };
+    let seen = seen_on(Instrument::Compass, &flight);
     let place = |colour: Rgba8, count: usize| {
         let of = |one: &Seen| matches!(&one.shape, Shape::Area(at) if at.len() == count);
         let last = seen.iter().rposition(|one| one.colour == colour && of(one));
@@ -475,13 +477,13 @@ fn without_a_heading_the_bug_goes_by_the_track_and_without_both_only_the_figures
         track_deg: is(78.0),
         ..Flight::UNKNOWN
     };
-    let (angle, _) = bug_at(&seen(&by_track)).unwrap();
+    let (angle, _) = bug_at(&seen_on(Instrument::Compass, &by_track)).unwrap();
     assert!(same(angle, 22.0));
     let neither = Flight {
         track_deg: MISSING[0],
         ..by_track
     };
-    let seen = seen(&neither);
+    let seen = seen_on(Instrument::Compass, &neither);
     assert_eq!(bug_at(&seen), None);
     only(&seen, CYAN, "100°");
 }

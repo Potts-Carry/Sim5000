@@ -8,11 +8,12 @@ use std::rc::Rc;
 use avionics_base::step::{Events, Happening, Of};
 use avionics_base::time::Time;
 use sim_avionics_bay::Signal;
+use sim5000_avionics::crew::Act;
 use sim5000_avionics::screens::Display;
 use tracing::{error, info};
 
 use crate::Supply;
-use crate::deck::{Act, Deck, Running};
+use crate::deck::{Deck, Running};
 use crate::sensed::{Sensed, Sensors};
 
 /// So many things that the crew does count in one step, and the rest is lost. Basis: assumed.

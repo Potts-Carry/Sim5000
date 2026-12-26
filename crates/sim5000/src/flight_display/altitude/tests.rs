@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Fang Luo
+use sim5000_avionics::reading::Reading;
+
 use super::*;
 use crate::flight_display::Instrument;
 use crate::seen::{At, Seen, Shape, areas, is, lines, seen, seen_on, texts};
@@ -211,5 +213,127 @@ fn the_altimeter_setting_stands_in_the_middle_of_its_box() {
         let [before, after] = [left - SETTING.x, SETTING.right() - right];
         assert!((before - after).abs() < 0.2, "{setting}: {before} {after}");
         assert!(before > 8.0, "{setting}: {before}");
+    }
+}
+
+/// The display at `altitude` with this one selected.
+fn with(altitude: Option<f64>, selected: Option<SelectedAltitude>) -> Vec<Seen> {
+    let flight = Flight {
+        altitude_ft: altitude.map_or(Reading::NO_DATA, is),
+        selected_altitude: selected,
+        ..Flight::UNKNOWN
+    };
+    seen_on(Instrument::Altitude, &flight)
+}
+
+const fn chosen(feet: i32, look: AltitudeLook) -> Option<SelectedAltitude> {
+    Some(SelectedAltitude {
+        feet,
+        look,
+        figures: true,
+    })
+}
+
+/// Everything lettered in the box of the selected altitude, from the left, if it has this colour.
+fn boxed(seen: &[Seen], colour: Rgba8) -> String {
+    let mut parts = texts(seen, colour);
+    parts.retain(|(_, at)| SELECTED.contains(pt(at[0], at[1])));
+    parts.sort_by(|a, b| a.1[0].total_cmp(&b.1[0]));
+    parts.into_iter().map(|(text, _)| text).collect()
+}
+
+/// The upper left and the lower left corner of every plate with a notch.
+fn plates(seen: &[Seen], colour: Rgba8) -> Vec<[At; 2]> {
+    let all = areas(seen, colour).into_iter();
+    all.filter(|area| area.len() == 7)
+        .map(|area| [area[0], area[6]])
+        .collect()
+}
+
+/// [3: PFD-040]
+#[test]
+fn the_selected_altitude_stands_above_the_tape_and_its_bug_on_it_or_at_the_nearer_end() {
+    for (altitude, feet, wanted) in [
+        (15_000.0, 15_000, MIDDLE),
+        (15_000.0, 15_300, MIDDLE - 300.0 * FOOT),
+        (1_550.0, 1_280, MIDDLE + 270.0 * FOOT),
+        (3_000.0, 41_000, TAPE.y),
+        (3_000.0, -500, TAPE.bottom()),
+    ] {
+        let seen = with(Some(altitude), chosen(feet, AltitudeLook::Plain));
+        assert_eq!(boxed(&seen, CYAN), feet.to_string());
+        let mut plates = plates(&seen, CYAN);
+        plates.sort_by(|a, b| a[0][1].total_cmp(&b[0][1]));
+        let in_the_box = |at: &At| SELECTED.contains(pt(at[0], at[1]));
+        plates.retain(|plate| !plate.iter().all(in_the_box));
+        let [[top, foot]] = plates[..] else {
+            panic!("{plates:?}")
+        };
+        assert!(((top[1] + foot[1]) / 2.0 - wanted).abs() < 0.1, "{feet}");
+        assert!(top[0] >= TAPE.x && top[0] < TAPE.x + 5.0);
+    }
+    assert!((SELECTED.bottom() - TAPE.y).abs() < 0.01);
+}
+
+#[test]
+fn the_box_of_the_selected_altitude_has_the_colours_of_its_look() {
+    for (look, ground, ink) in [
+        (AltitudeLook::Plain, BOX, CYAN),
+        (AltitudeLook::Approaching, CYAN, BLACK),
+        (AltitudeLook::Left, AMBER, BLACK),
+    ] {
+        let seen = with(Some(9_000.0), chosen(10_000, look));
+        assert_eq!(boxed(&seen, ink), "10000");
+        let is_ground = |area: &Vec<At>| {
+            let inside = |at: &At| at[1] <= SELECTED.bottom() && at[0] >= SELECTED.x;
+            area.len() > 7 && area.iter().all(inside)
+        };
+        assert_eq!(
+            areas(&seen, ground)
+                .iter()
+                .filter(|area| is_ground(area))
+                .count(),
+            1
+        );
+    }
+}
+
+#[test]
+fn figures_that_flash_go_and_the_box_and_the_bug_stay() {
+    let gone = chosen(9_200, AltitudeLook::Plain).map(|selected| SelectedAltitude {
+        figures: false,
+        ..selected
+    });
+    let seen = with(Some(9_000.0), gone);
+    assert_eq!(boxed(&seen, CYAN), "");
+    assert_eq!(plates(&seen, CYAN).len(), 2);
+}
+
+#[test]
+fn without_a_selected_altitude_its_box_has_dashes_and_the_tape_no_bug() {
+    let seen = with(Some(9_000.0), None);
+    assert_eq!(plates(&seen, CYAN).len(), 1);
+    let dashes = lines(&seen, CYAN, 3.0);
+    let inside = |[a, b]: &[At; 2]| [a, b].iter().all(|at| SELECTED.contains(pt(at[0], at[1])));
+    assert_eq!(dashes.iter().filter(|dash| inside(dash)).count(), 4);
+}
+
+#[test]
+fn without_the_present_altitude_the_selected_one_stays_and_its_bug_goes() {
+    let seen = with(None, chosen(9_200, AltitudeLook::Plain));
+    assert_eq!(boxed(&seen, CYAN), "9200");
+    assert_eq!(plates(&seen, CYAN).len(), 1);
+}
+
+#[test]
+fn five_figures_of_the_selected_altitude_stay_clear_of_its_symbol() {
+    let faces = sim_glass::Faces::load().unwrap();
+    for feet in [45_000, 28_800, -1_000] {
+        let figures = feet.to_string();
+        let (large, small) = figures.split_at(figures.len() - 2);
+        let wide = |height: f32, text: &str| faces.width(FaceId::Flight, height, text).unwrap();
+        let [high, low] = SELECTED_HEIGHTS;
+        let left = 1466.4 - wide(high, large) - wide(low, small);
+        assert!(left - SYMBOL.part.right() > 5.0, "{feet}: {left}");
     }
 }

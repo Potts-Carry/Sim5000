@@ -35,6 +35,8 @@ pub struct Flight {
     /// The heading that the crew has selected, in whole degrees from 1 to 360, against the north that the
     /// compass shows, if it is known.
     pub selected_heading_deg: Option<u16>,
+    /// The altitude that the crew has selected, if there is one.
+    pub selected_altitude: Option<SelectedAltitude>,
     /// The altimeter setting of the crew, if it is known.
     pub setting: Option<Setting>,
     /// True airspeed in knots.
@@ -63,6 +65,7 @@ impl Flight {
         track_deg: Reading::NO_DATA,
         turn_rate_deg_s: Reading::NO_DATA,
         selected_heading_deg: None,
+        selected_altitude: None,
         setting: None,
         true_airspeed_kt: Reading::NO_DATA,
         ground_speed_kt: Reading::NO_DATA,
@@ -70,6 +73,28 @@ impl Flight {
         utc_s: Reading::NO_DATA,
         timer_s: 0,
     };
+}
+
+/// The altitude that the crew has selected, as the display shows it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SelectedAltitude {
+    /// It in feet.
+    pub feet: i32,
+    /// How its box looks.
+    pub look: AltitudeLook,
+    /// Whether the figures are there now. While they flash they come and go.
+    pub figures: bool,
+}
+
+/// How the box of the selected altitude looks: 02537-03a#s2-4-altitude-alerting.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AltitudeLook {
+    /// Cyan on black: the aircraft is there, or far away.
+    Plain,
+    /// Black on cyan: it comes near.
+    Approaching,
+    /// Black on amber: it was there and has left again.
+    Left,
 }
 
 /// The altimeter setting that the crew chose. It prints as the display shows it.

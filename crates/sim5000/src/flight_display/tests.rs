@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Fang Luo
 use sim_glass::{FaceId, Text, pt};
-use sim5000_avionics::flight::Flight;
+use sim5000_avionics::flight::{AltitudeLook, Flight, SelectedAltitude};
 
 use super::*;
 use crate::colours::RED;
@@ -41,6 +41,11 @@ fn a_picture_with_everything_in_it_has_room_in_every_attitude() {
             heading_deg: is(part * 10.0),
             track_deg: is(360.0 - part * 10.0),
             selected_heading_deg: Some(360 - step as u16),
+            selected_altitude: Some(SelectedAltitude {
+                feet: 45_000 - step as i32 * 100,
+                look: AltitudeLook::Approaching,
+                figures: true,
+            }),
             turn_rate_deg_s: is(part / 3.0 - 6.0),
             true_airspeed_kt: is(part * 15.0),
             ground_speed_kt: is(540.0 - part * 15.0),
