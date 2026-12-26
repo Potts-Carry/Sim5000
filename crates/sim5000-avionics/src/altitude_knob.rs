@@ -12,7 +12,7 @@ const STEP_FT: i32 = 1_000;
 const FINE_STEP_FT: i32 = 100;
 /// The lowest and the highest altitude that can be selected, feet: the range in which the original holds
 /// one, 02537-03a#tab-7-4.
-const RANGE_FT: [i32; 2] = [-1_000, 45_000];
+const RANGE_FT: [i32; 2] = [-2_000, 46_000];
 
 /// Turns the knob by so many `clicks`, up above zero, `held` down or not, while the crew sees this `altitude`.
 /// With a `minimum` in use, in feet, that is no whole hundred the knob stops there too.
