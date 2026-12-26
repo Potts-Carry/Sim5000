@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Fang Luo
+use sim5000_avionics::flight::Flight;
+use sim5000_avionics::reading::State;
+use sim5000_avionics::screens::Display;
+
 use super::*;
+use crate::flight::tests::{AIR, LIES, fix, measured, sim};
 
 const UP: Option<f64> = Some(27.5);
 
@@ -18,10 +23,18 @@ fn told(unit: &str) -> Vec<Signal> {
     vec![Signal::quantity("made_up.other", "V"), supply]
 }
 
+/// Which of the displays with these `supplies` have power by these `values` of what is `told`.
+fn powered(told: &[Signal], supplies: [Option<&Supply>; 2], values: &[Option<f64>]) -> [bool; 2] {
+    let sensors = Sensors::among(told, supplies);
+    [sensors.left_feed, sensors.right_feed].map(|feed| sensors.has_power(feed, values))
+}
+
 #[test]
 fn a_display_has_power_from_its_least_voltage_on() {
-    let sensors = Sensors::among(&told("V"), Some(&supply()));
-    for (volts, powered) in [
+    let supply = supply();
+    let left = |values: &[Option<f64>]| powered(&told("V"), [Some(&supply), None], values);
+    let right = |values: &[Option<f64>]| powered(&told("V"), [None, Some(&supply)], values);
+    for (volts, has_power) in [
         (UP, true),
         (Some(18.0), true),
         (Some(17.9), false),
@@ -29,9 +42,10 @@ fn a_display_has_power_from_its_least_voltage_on() {
         (Some(f64::NAN), false),
         (None, false),
     ] {
-        assert_eq!(sensors.left_has_power(&[UP, volts]), powered, "{volts:?}");
+        assert_eq!(left(&[UP, volts]), [has_power, true], "{volts:?}");
+        assert_eq!(right(&[UP, volts]), [true, has_power], "{volts:?}");
     }
-    assert!(!sensors.left_has_power(&[]), "a list that is too short");
+    assert_eq!(left(&[]), [false, true], "a list that is too short");
 }
 
 #[test]
@@ -42,14 +56,107 @@ fn a_display_of_whose_supply_nothing_is_known_has_power() {
         (Vec::new(), Some(&supply)),
         (told("mV"), Some(&supply)),
     ] {
-        let sensors = Sensors::among(&told, supply);
-        assert!(sensors.left_has_power(&[UP, None]));
-        assert!(sensors.left_has_power(&[]));
+        assert_eq!(powered(&told, [supply; 2], &[UP, None]), [true; 2]);
+        assert_eq!(powered(&told, [supply; 2], &[]), [true; 2]);
     }
 }
 
 #[test]
+fn each_display_goes_by_the_voltage_of_its_own_supply() {
+    let left = supply();
+    let right = Supply {
+        signal: "made_up.other".to_owned(),
+        least_v: 20.0,
+    };
+    let both = [Some(&left), Some(&right)];
+    assert_eq!(powered(&told("V"), both, &[Some(19.0); 2]), [true, false]);
+    assert_eq!(powered(&told("V"), both, &[UP, None]), [false, true]);
+    // Of the left one nothing is known, and the right one is still found.
+    assert_eq!(powered(&told("mV"), both, &[None; 2]), [true, false]);
+}
+
+#[test]
 fn a_set_steps_every_twenty_milliseconds() {
-    let period = Set::switched_on(&[], None).period();
+    let period = Set::switched_on(&[], [None; 2]).period();
     assert_eq!(period, TickSpan::from_ticks(TICKS_PER_SECOND / 50));
+}
+
+/// Steps a set every 20 ms up to `until`, with what `sides` gives at each, and says what both displays know.
+fn seen(until: u64, sides: impl Fn(u64) -> [Measured; 2]) -> [Flight; 2] {
+    let mut set = Set::switched_on(&[], [None; 2]);
+    for millis in (20..=until).step_by(20) {
+        step_with(&mut set, sim(millis), sides(millis), &[]);
+    }
+    [Display::LeftFlight, Display::RightFlight].map(|one| *set.unit(one).unwrap().unit.flight())
+}
+
+/// All units of a side work, and it climbs a little.
+fn works(millis: u64) -> Measured {
+    let static_pa = Some(90_000.0 - 0.005 * f64::from(u32::try_from(millis).unwrap()));
+    let air = sim_avionics_bay::AirData { static_pa, ..AIR };
+    let mut fix = fix(1_000.0);
+    fix.at = sim(millis);
+    Measured {
+        fix: (millis % 200 == 0).then_some(fix),
+        ..measured(millis, Some(LIES), Some(air))
+    }
+}
+
+/// What the units of the left and of the right give.
+fn in_order(is_left: bool, one: Measured, other: Measured) -> [Measured; 2] {
+    if is_left { [one, other] } else { [other, one] }
+}
+
+#[test]
+fn the_failure_of_one_side_leaves_the_other_as_it_was() {
+    let [left, right] = seen(4_000, |millis| [works(millis); 2]);
+    assert_eq!(left, right);
+    for state in [left.pitch_deg, left.altitude_ft, left.track_deg].map(|value| value.state()) {
+        assert_eq!(state, State::Valid);
+    }
+    for is_left in [true, false] {
+        let after = seen(4_000, |millis| {
+            let fails = if millis <= 1_000 {
+                works(millis)
+            } else {
+                Measured::default()
+            };
+            in_order(is_left, fails, works(millis))
+        });
+        let [failed, works] = if is_left {
+            after
+        } else {
+            let [works, failed] = after;
+            [failed, works]
+        };
+        assert_eq!(works, left, "the left failed: {is_left}");
+        for value in [failed.pitch_deg, failed.heading_deg, failed.altitude_ft] {
+            assert_eq!(value.state(), State::Failed);
+        }
+        assert_eq!(failed.track_deg.state(), State::NoData);
+    }
+}
+
+#[test]
+fn a_side_whose_units_never_speak_has_nothing_of_the_other() {
+    for is_left in [true, false] {
+        let [left, right] = seen(1_000, |millis| {
+            in_order(is_left, Measured::default(), works(millis))
+        });
+        let (silent, works) = if is_left {
+            (left, right)
+        } else {
+            (right, left)
+        };
+        assert_eq!(works.airspeed_kt.state(), State::Valid);
+        for value in [
+            silent.pitch_deg,
+            silent.heading_deg,
+            silent.airspeed_kt,
+            silent.track_deg,
+            silent.utc_s,
+        ] {
+            assert_eq!(value.state(), State::NoData);
+        }
+    }
 }
