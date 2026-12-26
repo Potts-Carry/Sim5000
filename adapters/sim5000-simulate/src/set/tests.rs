@@ -48,6 +48,7 @@ pub(crate) fn lose_power(set: &mut Set) {
             engines: [None; 2],
             tanks: [None; 5],
         },
+        on_ground: None,
     });
 }
 

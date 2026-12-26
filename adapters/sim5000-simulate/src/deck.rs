@@ -3,9 +3,9 @@
 //! What the units of this deck know, step by step.
 
 use avionics_base::step::{Clock, Event, Gate, OtherNumber, StepError};
-use avionics_base::time::Time;
 use sim5000_avionics::crew::{Act, Crew, Present, Side};
 use sim5000_avionics::flight::Flight;
+use sim5000_avionics::minimums::Minimums;
 use sim5000_avionics::strip::EngineStrip;
 use sim5000_avionics::unit::FlightUnit;
 use sim5000_avionics::units::{Notice, notices};
@@ -25,6 +25,8 @@ pub(crate) struct Deck {
     /// The controller of the autopilot, where the knobs are, has no supply here
     /// that is known, so it is kept while either display has power. Basis of that: assumed.
     crew: Crew,
+    /// The minimum altitude of both flight displays. No page sets it yet.
+    minimums: Minimums,
 }
 
 /// Where a display unit is built in.
@@ -74,21 +76,24 @@ impl<U> Place<U> {
 }
 
 impl Place<FlightUnit> {
-    /// Takes a step at `now` with what the units say that the display of `side` takes, and what it has to say of
-    /// those units.
+    /// Takes the step of `sensed` with what the units say that the display of `side` takes, and what it has to
+    /// say of those units.
     fn fly_on(
         &mut self,
-        now: Time,
+        sensed: &Sensed,
         side: Side,
         sources: &Sources,
         crew: &Crew,
+        minimums: Minimums,
         notices: [Option<Notice>; 3],
     ) {
         self.go_on(sources.has_power, |before| {
             let mut unit = before.unwrap_or(FlightUnit::START);
             unit.step(&Flight {
                 notices,
-                ..flight(now, side, sources, crew)
+                minimum: minimums.in_use(),
+                on_ground: sensed.on_ground,
+                ..flight(sensed.now, side, sources, crew)
             });
             unit
         });
@@ -116,15 +121,16 @@ impl Deck {
             self.crew.step(sensed.now, &seen);
         } else {
             self.crew = Crew::default();
+            self.minimums = Minimums::default();
         }
         let [(on_left, left), (on_right, right)] = sensed.taken(self.crew.units());
         let others = |sources: &Sources, units| sources.has_power.then_some(units);
         let said = notices(Side::Left, on_left, others(&right, on_right));
         self.left
-            .fly_on(sensed.now, Side::Left, &left, &self.crew, said);
+            .fly_on(sensed, Side::Left, &left, &self.crew, self.minimums, said);
         let said = notices(Side::Right, on_right, others(&left, on_left));
         self.right
-            .fly_on(sensed.now, Side::Right, &right, &self.crew, said);
+            .fly_on(sensed, Side::Right, &right, &self.crew, self.minimums, said);
         self.centre
             .go_on(sensed.centre.has_power, |_| strip(sensed));
         Ok(())

@@ -695,6 +695,7 @@ Where the original is not at one with itself, or leaves something open:
 | PFD-112 | 02537-03a#s2-4-minimum-altitude-alerting, 02537-03a#fig-2-55 | At the minimum altitude figures and bug turn amber, and a voice says "Minimums, Minimums". | std | sourced | high |
 | PFD-113 | 02537-03a#s2-4-minimum-altitude-alerting | There is no alert of the minimum altitude on the ground, nor before the aircraft has been 150 ft above it. | std | sourced | high |
 | PFD-114 | 02537-03a#s2-4-minimum-altitude-alerting | After the minimum altitude was reached, a climb to 50 ft above it ends its alerts. | std | sourced | high |
+| PFD-162 | 02537-03a#s2-4-minimum-altitude-alerting | After that the alerts begin anew when the minimum altitude is set again and after a landing. | std | assumed | medium |
 | PFD-115 | 02537-03a#s2-4-minimum-altitude-alerting | The minimum altitude is taken away when an approach is loaded, also if there was none before, when the approach is deleted and when the power goes off. | std | derived | high |
 | PFD-116 | 02537-03a#s2-4-setting-the-minimum-altitude-alert-and-bug, 02537-03a#fig-2-56 | 'Minimums' has a button for the source, which opens 'Minimums Source' with 'Off', 'Baro' and 'Temp Comp', and a keypad for 0 to 16,000 ft. 'Off' is chosen at first. | std | sourced | medium |
 | PFD-117 | 02537-03a#s2-4-setting-the-minimum-altitude-alert-and-bug | The choice of another source leaves the value of a minimum altitude as it was, until the power goes off. | std | sourced | medium |
