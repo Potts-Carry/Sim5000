@@ -11,17 +11,20 @@ use avionics_base::readings::{
     UnitKind, Utc, Variation,
 };
 use avionics_base::time::{STEP, Time};
-use avionics_simulate::instant;
+use avionics_base::transponder::Squawk;
+use avionics_simulate::{NoTransponder, instant};
 use sim_avionics_bay::{InstalledAvionics, PanelKey, Readings, ServoDemand, Signal, Units, Wanted};
 use sim_core::{TICKS_PER_SECOND, TickSpan};
 use sim5000_avionics::crew::{Act, Side};
+use sim5000_avionics::messages::Health;
+use sim5000_avionics::reading::State;
 use sim5000_avionics::strip::MOST_TANKS;
 use sim5000_avionics::units::{Choice, Sides};
 
 use crate::Supply;
 use crate::controller::SQUAWK;
 use crate::engines::POWERPLANT;
-use crate::flight::RANGES;
+use crate::flight::{RANGES, shown};
 use crate::set::Set;
 
 /// The units that this deck reads: an attitude reference, an air data unit and a satellite receiver for each
@@ -145,6 +148,11 @@ impl Sensors {
         }
     }
 
+    /// Hands `squawk` to the transponder of the set, which does it at the next step.
+    pub(crate) fn squawk(&mut self, squawk: &Squawk) -> Result<(), NoTransponder> {
+        self.units.squawk(squawk)
+    }
+
     /// Whether the display on `feed` has power, by the values of the signals.
     ///
     /// Where no supply is named, or the aircraft does not tell its voltage, nothing is known of it, and the
@@ -183,14 +191,25 @@ impl Sensors {
 }
 
 impl Sensed {
+    /// How the units of the left and of the right side do, whichever display takes them.
+    pub(crate) fn health(&self) -> [Health; 2] {
+        [&self.left, &self.right].map(|own| {
+            let air = own.air.map(|message| message.read_at(self.now));
+            let attitude = own.attitude.map(|message| message.read_at(self.now));
+            let track = own.track.map(|message| message.read_at(self.now));
+            Health {
+                air: air.map_or(State::NoData, |air| shown(air.pressure_altitude).state()),
+                attitude: attitude.map_or(State::NoData, |lies| shown(lies.pitch).state()),
+                receiver_gives: track.is_some_and(|track| track.ground_speed.valid().is_some()),
+            }
+        })
+    }
+
     /// What the left and the right display have when each takes the units that `choice` gives it, and which
     /// those are.
     pub(crate) fn taken(&self, choice: &Choice) -> [(Sides, Sources); 2] {
-        let gives = |sources: &Sources| {
-            let track = sources.track.map(|message| message.read_at(self.now));
-            track.is_some_and(|track| track.ground_speed.valid().is_some())
-        };
-        let [left, right] = choice.units([gives(&self.left), gives(&self.right)]);
+        let gives = self.health().map(|side| side.receiver_gives);
+        let [left, right] = choice.units(gives);
         let from = |side| match side {
             Side::Left => &self.left,
             Side::Right => &self.right,

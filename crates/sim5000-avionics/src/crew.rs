@@ -6,6 +6,7 @@ use avionics_base::readings::{AltimeterSetting, Bearing, Feet, PressureUnit};
 use avionics_base::time::Time;
 use avionics_systems::selected::{Clicks, SelectedAltitude, SelectedHeading, Stage};
 
+use crate::controller::Button;
 use crate::flight::{self, AltitudeLook};
 use crate::units::Choice;
 
@@ -34,7 +35,7 @@ pub enum Side {
     Right,
 }
 
-/// What the crew does at the knobs and the softkeys.
+/// What the crew does at the knobs, the softkeys and the touchscreen controllers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Act {
     /// Turns the one for the selected heading by so many clicks of a degree, to the right above zero.
@@ -58,6 +59,8 @@ pub enum Act {
     TakeAir(Side, Side),
     /// The same for attitude and heading.
     TakeAttitude(Side, Side),
+    /// Touches a button on the controller of a side.
+    Touch(Side, Button),
 }
 
 /// The altimeter setting of a display.
@@ -154,6 +157,8 @@ impl Crew {
             }
             Act::TakeAir(side, unit) => self.units.take_air(side, unit),
             Act::TakeAttitude(side, unit) => self.units.take_attitude(side, unit),
+            // It changes what the controller shows, and nothing here.
+            Act::Touch(..) => {}
         }
     }
 

@@ -1,0 +1,112 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Fang Luo
+//! From a touch on a controller to the transponder and to the timers.
+
+use avionics_base::transponder::{Code, Mode};
+use sim5000_avionics::controller::{Button, Function, Page};
+use sim5000_avionics::timer::TimerFace;
+
+use super::*;
+
+const SIDES: [Side; 2] = [Side::Left, Side::Right];
+
+fn touch(set: &mut Set, side: Side, buttons: &[Button]) {
+    for button in buttons {
+        set.act(Act::Touch(side, *button));
+    }
+}
+
+/// The code and the mode that both controllers show alike.
+fn shown(set: &Set) -> (Option<Code>, Option<Mode>) {
+    let [left, right] = SIDES.map(|side| {
+        let told = set.controller(side).unwrap().unit.communication.transponder;
+        (told.code.known(), told.mode.known())
+    });
+    assert_eq!(left, right);
+    left
+}
+
+fn code(digits: [u8; 4]) -> Option<Code> {
+    Some(Code::from_digits(digits).unwrap())
+}
+
+const DIGITS: [Button; 4] = [
+    Button::Digit(4),
+    Button::Digit(3),
+    Button::Digit(2),
+    Button::Digit(1),
+];
+
+/// [3: SYS-325]
+#[test]
+fn the_transponder_does_what_either_controller_asks() {
+    for side in SIDES {
+        let mut set = Set::switched_on(&[], [None; 5]);
+        fly(&mut set, 3);
+        let delivered = Some(Code::VISUAL);
+        assert_eq!(shown(&set), (delivered, Some(Mode::Standby)));
+        touch(&mut set, side, &[Button::Code]);
+        touch(&mut set, side, &DIGITS);
+        fly(&mut set, 2);
+        assert_eq!(shown(&set).0, delivered, "it is not entered yet");
+        touch(&mut set, side, &[Button::Enter, Button::Transponder]);
+        touch(&mut set, side, &[Button::Choose(Mode::Altitude)]);
+        fly(&mut set, 2);
+        assert_eq!(shown(&set), (code([4, 3, 2, 1]), Some(Mode::Altitude)));
+    }
+}
+
+/// [3: SYS-330]
+#[test]
+fn a_whole_code_reaches_the_transponder_by_itself() {
+    let mut set = Set::switched_on(&[], [None; 5]);
+    fly(&mut set, 3);
+    touch(&mut set, Side::Right, &[Button::Code]);
+    touch(&mut set, Side::Right, &DIGITS);
+    fly(&mut set, 70);
+    assert_eq!(shown(&set).0, Some(Code::VISUAL));
+    fly(&mut set, 10);
+    assert_eq!(shown(&set).0, code([4, 3, 2, 1]));
+    let page = set.controller(Side::Right).unwrap().unit.page;
+    assert_eq!(page, Page::HOME);
+}
+
+fn timers(set: &Set) -> [TimerFace; 2] {
+    SIDES.map(|side| set.controller(side).unwrap().unit.timer)
+}
+
+/// Opens the timer of the left side and starts it.
+const START: [Button; 3] = [
+    Button::Function(Function::Utilities),
+    Button::Function(Function::Timer),
+    Button::Run,
+];
+
+/// [3: SYS-321]
+#[test]
+fn each_side_has_a_timer_of_its_own() {
+    let mut set = Set::switched_on(&[], [None; 5]);
+    fly(&mut set, 3);
+    touch(&mut set, Side::Left, &START);
+    fly(&mut set, 110);
+    let [left, right] = timers(&set);
+    assert_eq!((left.seconds, left.runs), (2, true));
+    assert_eq!(right, TimerFace::default());
+    // A flight that is taken back takes the timer with it.
+    let before = set.clone();
+    fly(&mut set, 100);
+    assert_eq!(timers(&set)[0].seconds, 4);
+    assert_eq!(timers(&before)[0].seconds, 2);
+}
+
+#[test]
+fn a_timer_goes_with_the_power_of_its_display() {
+    let mut set = Set::switched_on(&[], [None; 5]);
+    fly(&mut set, 3);
+    touch(&mut set, Side::Left, &START);
+    fly(&mut set, 60);
+    assert!(timers(&set)[0].runs);
+    lose_power(&mut set);
+    fly(&mut set, 1);
+    assert_eq!(timers(&set), [TimerFace::default(); 2]);
+}

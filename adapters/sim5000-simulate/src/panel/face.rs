@@ -9,7 +9,7 @@ use sim_avionics_panel::{CockpitScreen, ScreenPicture};
 use sim_glass::UnitFrame;
 use sim_glass_screen::{Camera, Due, Offer, Shown, WaitingScreen, Went};
 use sim5000::{ControllerScreen, DisplayError, FlightDisplay, Instrument, MultiFunctionDisplay};
-use sim5000_avionics::controller::Controller;
+use sim5000_avionics::controller::{Controller, HEIGHT, WIDTH};
 use sim5000_avionics::strip::EngineStrip;
 use sim5000_avionics::unit::FlightUnit;
 use tracing::warn;
@@ -89,11 +89,12 @@ impl Draws for ControllerScreen {
     }
 }
 
-/// The same frame on a screen that has the shape of `size`. A camera draws a frame from edge to edge, so
-/// where the shape is another the frame gets a strip that stays dark: above when the screen is higher, as
-/// the label bar belongs next to the knobs below, and on both sides when it is wider.
-fn fitted(frame: UnitFrame, size: [u32; 2]) -> UnitFrame {
-    let ([width, height], [across, down]) = (frame.size, size.map(u64::from));
+/// How large the frame of a page of `width` by `height` units is on a screen that has the shape of `size`,
+/// and where the page begins in it. A camera draws a frame from edge to edge, so where the shape is another
+/// the frame gets a strip that stays dark: above when the screen is higher, as the label bar belongs next to
+/// the knobs below, and on both sides when it is wider.
+fn seat([width, height]: [u32; 2], size: [u32; 2]) -> ([u32; 2], [f32; 2]) {
+    let [across, down] = size.map(u64::from);
     // How long the other side is when this one is `side` long, to the nearest unit.
     let beside = |side: u32, long: u64, short: u64| {
         let units = (u64::from(side) * long + short / 2).checked_div(short);
@@ -103,8 +104,26 @@ fn fitted(frame: UnitFrame, size: [u32; 2]) -> UnitFrame {
         beside(height, across, down).map_or(width, |units| units.max(width)),
         beside(width, down, across).map_or(height, |units| units.max(height)),
     ];
-    let right = (whole[0] - width) as f32 / 2.0;
-    let below = (whole[1] - height) as f32;
+    let right = whole[0].saturating_sub(width) as f32 / 2.0;
+    let below = whole[1].saturating_sub(height) as f32;
+    (whole, [right, below])
+}
+
+/// Which unit of the page of a controller is at a pixel of the picture of `size` that shows it. Beside the
+/// page it is below zero, or as far as the page goes or farther.
+pub(super) fn on_page(size: [u32; 2], at_px: [f64; 2]) -> [f32; 2] {
+    let ([whole_across, whole_down], [right, below]) = seat([WIDTH, HEIGHT], size);
+    let along = |at: f64, whole: u32, size: u32| (at * f64::from(whole) / f64::from(size)) as f32;
+    let ([across, down], [x, y]) = (size, at_px);
+    [
+        along(x, whole_across, across) - right,
+        along(y, whole_down, down) - below,
+    ]
+}
+
+/// The same frame in its [`seat`] on a screen of `size` pixels.
+fn fitted(frame: UnitFrame, size: [u32; 2]) -> UnitFrame {
+    let (whole, [right, below]) = seat(frame.size, size);
     let UnitFrame { mut sheets, .. } = frame;
     for slot in sheets.iter_mut().flat_map(|sheet| &mut sheet.scenes) {
         slot.rect.x += right;
@@ -190,6 +209,14 @@ impl<D: Draws, E: Error + 'static> Face<D, E> {
             warn!("{}: {trouble}", self.name);
         }
         self.told = trouble;
+    }
+
+    /// How many pixels the picture has that is on the screen now, if there is one.
+    pub(super) fn shown_size(&self) -> Option<[u32; 2]> {
+        match self.screen.shown() {
+            Shown::Dark => None,
+            Shown::Picture { size, .. } => Some(size),
+        }
     }
 
     pub(super) fn cockpit_screen(&self) -> Option<CockpitScreen<'_>> {

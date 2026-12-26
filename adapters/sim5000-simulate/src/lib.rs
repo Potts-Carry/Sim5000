@@ -12,8 +12,11 @@
 //! flight displays take the receiver that works when the other one gives nothing. The simulator has no key
 //! yet with which the crew would choose the other units, and nothing compares the two sides.
 //!
-//! The bar shows the transponder, which stands by. Its radios are crossed out: the simulator does not tell
+//! The bar shows the transponder, which stands by until the crew sets it on a controller. The radios are crossed out: the simulator does not tell
 //! on which frequencies the crew talks.
+//!
+//! The system messages can be opened on either controller, and both flight displays have the sign for a new
+//! one. The controller of each side has the timer of the flight display on its side.
 //!
 //! It is not for a browser, where nobody can wait for the picture of a frame, and it shows no map: cameras
 //! aboard see the cockpit, and what they see is recorded.

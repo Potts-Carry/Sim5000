@@ -90,8 +90,17 @@ impl Set {
     /// the screens dark.
     pub(crate) fn go_on(&mut self, sensed: &Sensed) {
         let acts = std::mem::take(&mut self.acts);
-        if let Err(why) = self.deck.go_on(sensed, &acts) {
-            error!(%why, "the avionics missed a step");
+        let asked = match self.deck.go_on(sensed, &acts) {
+            Ok(asked) => asked,
+            Err(why) => {
+                error!(%why, "the avionics missed a step");
+                return;
+            }
+        };
+        for squawk in &asked {
+            if let Err(why) = self.sensors.squawk(squawk) {
+                error!(%why, "the transponder was not asked");
+            }
         }
     }
 
