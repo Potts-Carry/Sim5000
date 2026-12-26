@@ -127,6 +127,28 @@ fn a_steady_climb_is_shown_as_one() {
 }
 
 #[test]
+fn power_on_in_a_descent_shows_no_rate_and_then_a_right_one() {
+    let mut set = Set::switched_on(&[], None);
+    for millis in (20..=10_000_u32).step_by(20) {
+        // 258 feet a minute down.
+        let altitude = Feet(5_000.0 - 258.0 / 60_000.0 * f64::from(millis));
+        let air = AirData {
+            static_pa: static_pressure(altitude),
+            ..AIR
+        };
+        fly(&mut set, u64::from(millis), Some(LIES), Some(air));
+        let seen = shows(&set);
+        near(seen.altitude_ft, altitude.0, 5.0);
+        if millis < 520 {
+            assert_eq!(seen.vertical_speed_fpm.state(), State::NoData, "{millis}");
+        } else {
+            // One step of the figures on the display.
+            near(seen.vertical_speed_fpm, -258.0, 50.0);
+        }
+    }
+}
+
+#[test]
 fn a_unit_that_falls_silent_has_no_data_and_then_has_failed() {
     let mut set = Set::switched_on(&[], None);
     fly(&mut set, 20, Some(LIES), Some(AIR));
