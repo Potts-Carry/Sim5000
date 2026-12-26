@@ -17,6 +17,7 @@ pub mod rolling;
 pub mod scales;
 pub mod screens;
 pub mod softkeys;
+pub mod speed_bugs;
 pub mod strip;
 pub mod table;
 pub mod timer;
