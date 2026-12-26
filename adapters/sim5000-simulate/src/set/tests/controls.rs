@@ -4,6 +4,7 @@
 
 use avionics_base::transponder::{Code, Mode};
 use sim5000_avionics::controller::{Button, Function, Page};
+use sim5000_avionics::minimums::{Minimum, Minimums, Source};
 use sim5000_avionics::timer::{Counts, TimerFace};
 
 use super::*;
@@ -133,5 +134,43 @@ fn a_flight_display_shows_the_timer_that_its_controller_works() {
         assert_eq!(on_displays(&set), [Some(left), Some(right)]);
         let shown = timers(&set).map(|face| Some(face.seconds));
         assert_eq!(shown, on_displays(&set), "both screens say the same");
+    }
+}
+
+/// The minimum altitude that each flight display and each controller shows, when all say the same.
+fn minimum(set: &Set) -> (Option<Minimum>, Minimums) {
+    let [left, right] = SIDES.map(|side| {
+        let display = set.flight_display(side).unwrap().unit.flight().minimum;
+        (display, set.controller(side).unwrap().unit.minimums)
+    });
+    assert_eq!(left, right);
+    left
+}
+
+/// [3: PFD-116, PFD-117]
+#[test]
+fn the_minimum_altitude_of_either_controller_is_that_of_the_deck() {
+    for side in SIDES {
+        let mut set = Set::switched_on(&[], [None; 5]);
+        fly(&mut set, 3);
+        assert_eq!(minimum(&set), (None, Minimums::default()));
+        touch(
+            &mut set,
+            side,
+            &[
+                Button::Function(Function::Utilities),
+                Button::Function(Function::Minimums),
+                Button::Source,
+                Button::From(Source::Baro),
+                Button::Digit(7),
+                Button::Digit(5),
+                Button::Digit(0),
+                Button::Enter,
+            ],
+        );
+        fly(&mut set, 1);
+        let (shown, told) = minimum(&set);
+        assert!(shown.is_some() && shown == told.in_use(), "{shown:?}");
+        assert_eq!((told.source(), told.feet()), (Source::Baro, 750));
     }
 }

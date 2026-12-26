@@ -10,8 +10,10 @@ use avionics_base::transponder::Code;
 
 use super::*;
 use crate::messages::Health;
+use crate::minimums::Source;
 use crate::reading::State;
 use crate::screens::Display;
+use crate::timer::Counts;
 
 const WORKS: Health = Health {
     air: State::Valid,
@@ -63,7 +65,11 @@ fn on(page: Page, messages: &Messages) -> Controller {
 
 fn after(page: Page, button: Button, messages: &Messages) -> Page {
     let mut controller = on(page, messages);
-    let works = (&mut Messages::default(), &mut Timer::default());
+    let works = Works {
+        messages: &mut Messages::default(),
+        timer: &mut Timer::default(),
+        minimums: &mut Minimums::default(),
+    };
     assert_eq!(controller.touch(button, NOW, works), None);
     controller.page
 }
@@ -182,7 +188,7 @@ fn the_functions_stand_in_the_rows_of_the_guide() {
     );
     let utilities: [&[&str]; 4] = [
         &["Trip Planning"],
-        &["Minimums Off", "Trip Stats", "Timer", "Scheduled Messages"],
+        &["Minimums", "Trip Stats", "Timer", "Scheduled Messages"],
         &["GPS Status", "Initialization", "Documents"],
         &["Screen Cleaning", "Crew Profile", "Setup"],
     ];
@@ -193,20 +199,25 @@ fn the_functions_stand_in_the_rows_of_the_guide() {
 #[test]
 fn only_a_function_with_a_screen_does_something() {
     let none = Messages::default();
-    for (screen, live, to) in [
-        (Screen::Home, Function::Utilities, Screen::Utilities),
-        (Screen::Utilities, Function::Timer, Screen::Timer),
+    let of_utilities = [
+        (Function::Timer, Screen::Timer),
+        (Function::Minimums, Screen::Minimums),
+    ];
+    for (screen, live) in [
+        (
+            Screen::Home,
+            &[(Function::Utilities, Screen::Utilities)][..],
+        ),
+        (Screen::Utilities, &of_utilities),
     ] {
         let page = Page::Of(screen);
         for function in functions(screen) {
             let button = Button::Function(function);
             assert!(on(page, &none).is_there(button));
-            assert_eq!(
-                on(page, &none).has(button),
-                function == live,
-                "{function:?}"
-            );
-            let next = if function == live { Page::Of(to) } else { page };
+            let opens = live.iter().find(|(one, _)| *one == function);
+            let has = on(page, &none).has(button);
+            assert_eq!(has, opens.is_some(), "{function:?}");
+            let next = opens.map_or(page, |(_, to)| Page::Of(*to));
             assert_eq!(after(page, button, &none), next, "{function:?}");
         }
     }
@@ -221,7 +232,13 @@ fn only_a_function_with_a_screen_does_something() {
 fn back_leads_one_screen_up_and_home_to_the_first() {
     let messages = one();
     let [home, utilities, timer] = [Screen::Home, Screen::Utilities, Screen::Timer].map(Page::Of);
-    for (page, back) in [(timer, utilities), (utilities, home), (home, home)] {
+    let minimums = Page::Of(Screen::Minimums);
+    for (page, back) in [
+        (timer, utilities),
+        (minimums, utilities),
+        (utilities, home),
+        (home, home),
+    ] {
         assert_eq!(after(page, Button::Back, &messages), back);
         assert_eq!(after(page, Button::Home, &messages), home);
         // The messages lead back to where they were opened, also when their button is touched twice.
@@ -241,7 +258,12 @@ fn a_touch_does_what_its_button_says_and_only_where_that_is() {
     let (mut messages, mut timer) = (one(), Timer::default());
     let mut controller = on(Page::HOME, &messages);
     let mut touch = |controller: &mut Controller, button| {
-        let asks = controller.touch(button, NOW, (&mut messages, &mut timer));
+        let works = Works {
+            messages: &mut messages,
+            timer: &mut timer,
+            minimums: &mut Minimums::default(),
+        };
+        let asks = controller.touch(button, NOW, works);
         assert_eq!(asks, None);
         controller.messages = messages;
         controller.timer = timer.face();
@@ -296,7 +318,11 @@ fn a_touch_does_what_its_button_says_and_only_where_that_is() {
 }
 
 fn touch(controller: &mut Controller, button: Button) -> Option<Squawk> {
-    let works = (&mut one(), &mut Timer::default());
+    let works = Works {
+        messages: &mut one(),
+        timer: &mut Timer::default(),
+        minimums: &mut Minimums::default(),
+    };
     controller.touch(button, NOW, works)
 }
 
@@ -319,4 +345,5 @@ fn the_keypad_of_the_time_needs_no_transponder_and_has_none_of_its_buttons() {
     assert_eq!(controller.page, Page::Of(Screen::Timer));
 }
 
+mod minimums;
 mod transponder;

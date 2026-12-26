@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Fang Luo
-//! The screens of a touchscreen controller, the buttons on them, and what a touch of each does.
+//! The screens of a touchscreen controller, and what a touch of each button does.
 
 use avionics_base::readings::{Unit, UnitKind};
 use avionics_base::time::Time;
 use avionics_base::transponder::{Mode, Squawk, Working};
 
-use super::{BarEnd, CodeEntry, Controller, Function, TimeEntry};
+use super::{BarEnd, Button, CodeEntry, Controller, Function, NumberEntry, TimeEntry};
 use crate::messages::Messages;
-use crate::timer::{Counts, Timer};
+use crate::minimums::Minimums;
+use crate::timer::Timer;
 
 /// So many messages have room on the screen: 02537-03a#fig-a-3.
 pub const ROWS: usize = 4;
@@ -23,6 +24,8 @@ pub enum Screen {
     Utilities,
     /// 'Timer'.
     Timer,
+    /// 'Minimums', which is a keypad. While something is entered it is [`Page::Minimums`].
+    Minimums,
 }
 
 impl Screen {
@@ -30,7 +33,7 @@ impl Screen {
     const fn before(self) -> Self {
         match self {
             Self::Home | Self::Utilities => Self::Home,
-            Self::Timer => Self::Utilities,
+            Self::Timer | Self::Minimums => Self::Utilities,
         }
     }
 }
@@ -88,6 +91,16 @@ pub enum Page {
         /// What has been entered. It is forgotten with the page.
         entry: TimeEntry,
     },
+    /// 'Minimums' after a touch of its keypad.
+    Minimums {
+        /// What has been entered. It is forgotten with the page.
+        entry: NumberEntry,
+    },
+    /// The window 'Minimums Source' over 'Minimums'.
+    Source {
+        /// What has been entered below it, which stays.
+        entry: NumberEntry,
+    },
 }
 
 impl Default for Page {
@@ -96,72 +109,41 @@ impl Default for Page {
     }
 }
 
-/// A button on the glass.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Button {
-    /// In the button bar: to the screen that was shown before.
-    Back,
-    /// In the button bar: to the first screen.
-    Home,
-    /// In the button bar: to the system messages.
-    Message,
-    /// In the button bar: a page towards the newest message.
-    Up,
-    /// In the button bar: a page towards the oldest one.
-    Down,
-    /// Leads further.
-    Function(Function),
-    /// On 'Timer': its time, which leads to the keypad.
-    Time,
-    /// On 'Timer': has it count this way.
-    Count(Counts),
-    /// On 'Timer': puts it back.
-    Reset,
-    /// On 'Timer': starts it, or stops it.
-    Run,
-    /// In the communication bar: the mode of the transponder, which leads to 'Transponder'.
-    Transponder,
-    /// In the communication bar: the code of the transponder, which leads to the keypad.
-    Code,
-    /// On 'Transponder': has it work in this mode.
-    Choose(Mode),
-    /// On the keypad.
-    Digit(u8),
-    /// On the keypad: takes the last digit back.
-    Backspace,
-    /// On the keypad: the code for flight under visual rules.
-    Visual,
-    /// On the keypad: has the transponder identify.
-    Identify,
-    /// In the button bar: takes the entry.
-    Enter,
-}
-
-impl Button {
-    /// Every button on 'Timer'.
-    pub const TIMER: [Self; 5] = [
-        Self::Time,
-        Self::Count(Counts::Up),
-        Self::Count(Counts::Down),
-        Self::Reset,
-        Self::Run,
-    ];
-
-    /// Every button on 'Transponder' that does something, from above. 'Auto' and 'TA Only' differ from the
-    /// first only in what a traffic system does, and this deck has none.
-    pub const MODES: [Self; 3] = [
-        Self::Choose(Mode::Altitude),
-        Self::Choose(Mode::On),
-        Self::Choose(Mode::Standby),
-    ];
-
-    /// The greatest digit of a code.
-    pub const LAST_DIGIT: u8 = 7;
+/// What the buttons of a controller work beside its own page.
+#[derive(Debug)]
+pub struct Works<'a> {
+    /// The system messages.
+    pub messages: &'a mut Messages,
+    /// The timer of the flight display on the side of the controller.
+    pub timer: &'a mut Timer,
+    /// The minimum altitude.
+    pub minimums: &'a mut Minimums,
 }
 
 impl Page {
     /// The first screen.
     pub const HOME: Self = Self::Of(Screen::Home);
+
+    /// The digits that an altitude has room for.
+    const FEET: u32 = 5;
+
+    /// 'Minimums' with this `entry`.
+    fn minimums(entry: NumberEntry) -> Self {
+        match entry {
+            NumberEntry::Present => Self::Of(Screen::Minimums),
+            NumberEntry::Typed(_) => Self::Minimums { entry },
+        }
+    }
+
+    /// What has been entered on 'Minimums', if this is that screen.
+    #[must_use]
+    pub const fn minimums_entry(self) -> Option<NumberEntry> {
+        match self {
+            Self::Of(Screen::Minimums) => Some(NumberEntry::Present),
+            Self::Minimums { entry } => Some(entry),
+            _ => None,
+        }
+    }
 
     /// What stays when another screen is opened over this one. The list of the messages and the keypad do not:
     /// 'Back' leads to where they were opened.
@@ -171,16 +153,19 @@ impl Page {
             Self::Transponder { over } => Before::Transponder(over),
             Self::Messages { over, .. } | Self::Code { over, .. } => over,
             Self::Time { .. } => Before::Screen(Screen::Timer),
+            Self::Minimums { .. } | Self::Source { .. } => Before::Screen(Screen::Minimums),
         }
     }
 
     /// The page that 'Back' leads to.
-    const fn before(self) -> Self {
+    fn before(self) -> Self {
         match self {
             Self::Of(screen) => Self::Of(screen.before()),
             Self::Transponder { over } => Self::Of(over),
             Self::Messages { over, .. } | Self::Code { over, .. } => over.page(),
             Self::Time { .. } => Self::Of(Screen::Timer),
+            Self::Minimums { .. } => Self::Of(Screen::Minimums.before()),
+            Self::Source { entry } => Self::minimums(entry),
         }
     }
 
@@ -201,7 +186,12 @@ impl Page {
                     _ => entry.without_last(),
                 },
             },
-            _ => self,
+            _ => self.minimums_entry().map_or(self, |entry| {
+                Self::minimums(match button {
+                    Button::Digit(digit) => entry.with(digit, Self::FEET),
+                    _ => entry.without_last(),
+                })
+            }),
         }
     }
 
@@ -211,6 +201,7 @@ impl Page {
         match self {
             Self::Code { entry, .. } => entry != CodeEntry::Present,
             Self::Time { entry } => entry != TimeEntry::Present,
+            Self::Minimums { .. } => true,
             _ => false,
         }
     }
@@ -224,6 +215,8 @@ impl Controller {
             Page::Of(Screen::Home) => super::home(self.works_on),
             Page::Of(Screen::Utilities) => "Utilities",
             Page::Of(Screen::Timer) | Page::Time { .. } => "Timer",
+            Page::Of(Screen::Minimums) | Page::Minimums { .. } => "Minimums",
+            Page::Source { .. } => "Minimums Source",
             Page::Messages { .. } => "Notifications",
             Page::Transponder { .. } => "Transponder",
             Page::Code { .. } if self.communication.transponder_number == 2 => "Transponder 2",
@@ -235,7 +228,8 @@ impl Controller {
     #[must_use]
     pub fn is_there(&self, button: Button) -> bool {
         let is_code = matches!(self.page, Page::Code { .. });
-        let is_time = matches!(self.page, Page::Time { .. });
+        let is_minimums = self.page.minimums_entry().is_some();
+        let is_number = is_minimums || matches!(self.page, Page::Time { .. });
         match button {
             Button::Back | Button::Home => self.page != Page::HOME,
             Button::Message => self.messages.list().next().is_some(),
@@ -257,9 +251,13 @@ impl Controller {
                 super::bar_end(self.works_on) == BarEnd::Transponder
             }
             Button::Choose(_) => matches!(self.page, Page::Transponder { .. }),
-            Button::Digit(digit) => is_code && digit <= Button::LAST_DIGIT || is_time && digit <= 9,
-            Button::Backspace | Button::Enter => is_code || is_time,
+            Button::Digit(digit) => {
+                is_code && digit <= Button::LAST_DIGIT || is_number && digit <= 9
+            }
+            Button::Backspace | Button::Enter => is_code || is_number,
             Button::Visual | Button::Identify => is_code,
+            Button::Source => is_minimums,
+            Button::From(_) => matches!(self.page, Page::Source { .. }),
         }
     }
 
@@ -274,7 +272,7 @@ impl Controller {
             // Nobody is asked who does not say what he does.
             Button::Choose(_) => transponder.mode.known().is_some(),
             Button::Digit(_) | Button::Backspace | Button::Visual => {
-                matches!(self.page, Page::Time { .. }) || transponder.code.known().is_some()
+                !matches!(self.page, Page::Code { .. }) || transponder.code.known().is_some()
             }
             Button::Enter => match self.page {
                 Page::Code { entry, .. } => {
@@ -282,7 +280,10 @@ impl Controller {
                         || (entry.code().is_some() && transponder.code.known().is_some())
                 }
                 Page::Time { entry } => entry == TimeEntry::Present || entry.seconds().is_some(),
-                _ => false,
+                page => match page.minimums_entry() {
+                    Some(NumberEntry::Typed(feet)) => altitude(feet).is_some(),
+                    entry => entry.is_some(),
+                },
             },
             Button::Identify => {
                 let works = transponder.working.known() != Some(Working::Standby);
@@ -313,7 +314,7 @@ impl Controller {
         let page = self.page;
         match button {
             Button::Home => Page::HOME,
-            Button::Back | Button::Enter => page.before(),
+            Button::Back | Button::Enter | Button::From(_) => page.before(),
             Button::Message => Page::Messages {
                 above: 0,
                 over: page.stays(),
@@ -333,6 +334,9 @@ impl Controller {
                 entry: TimeEntry::Present,
             },
             Button::Digit(_) | Button::Backspace | Button::Visual => page.entered(button, now),
+            Button::Source => page
+                .minimums_entry()
+                .map_or(page, |entry| Page::Source { entry }),
             Button::Count(_)
             | Button::Reset
             | Button::Run
@@ -341,16 +345,15 @@ impl Controller {
         }
     }
 
-    /// Does what a touch of `button` at `now` does: to its page, to the `messages` when their list is opened,
-    /// and to the `timer`. Gives what the transponder is asked, if it is asked something. The host hands that
+    /// Does what a touch of `button` at `now` does, to its page and to what it `works`. Gives what the transponder is asked, if it is asked something. The host hands that
     /// to the transponder of the deck, and the bar shows it when that one says so.
     #[must_use = "the transponder has to be asked"]
-    pub fn touch(
-        &mut self,
-        button: Button,
-        now: Time,
-        (messages, timer): (&mut Messages, &mut Timer),
-    ) -> Option<Squawk> {
+    pub fn touch(&mut self, button: Button, now: Time, works: Works<'_>) -> Option<Squawk> {
+        let Works {
+            messages,
+            timer,
+            minimums,
+        } = works;
         if !self.has(button) {
             return None;
         }
@@ -367,22 +370,32 @@ impl Controller {
             Button::Enter => self.new_code(),
             _ => None,
         };
-        let new_time = match self.page {
-            Page::Time { entry } if button == Button::Enter => entry.seconds(),
-            _ => None,
-        };
+        if button == Button::Enter {
+            self.enter(timer, minimums);
+        }
         self.page = self.after(button, now);
         match button {
             Button::Message => messages.look(),
             Button::Count(counts) => timer.count(counts),
             Button::Reset => timer.reset(),
             Button::Run => timer.start_or_stop(),
+            Button::From(source) => minimums.choose(source),
             _ => {}
         }
-        if let Some(seconds) = new_time {
+        asks
+    }
+
+    /// Gives what has been entered to the `timer` or to the `minimums`.
+    fn enter(&self, timer: &mut Timer, minimums: &mut Minimums) {
+        if let Page::Time { entry } = self.page
+            && let Some(seconds) = entry.seconds()
+        {
             timer.give(seconds);
         }
-        asks
+        let entry = self.page.minimums_entry();
+        if let Some(feet) = entry.and_then(|entry| altitude(entry.number())) {
+            minimums.set(feet);
+        }
     }
 
     /// Goes on to `now`: a whole code counts by itself after a while. Gives what the transponder is asked then.
@@ -422,6 +435,12 @@ impl Controller {
             ..self.nothing_asked()
         })
     }
+}
+
+/// The minimum altitude that has been entered, if it can be set.
+fn altitude(feet: Option<u32>) -> Option<u16> {
+    let feet = u16::try_from(feet?).ok()?;
+    (feet <= Minimums::MOST_FT).then_some(feet)
 }
 
 #[cfg(test)]

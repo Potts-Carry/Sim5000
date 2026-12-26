@@ -7,7 +7,7 @@
 //! colour.
 
 use sim_glass::{Canvas, Point, Rect, Rgba8, pt};
-use sim5000_avionics::controller::{Button, Controller, Page};
+use sim5000_avionics::controller::{Button, Controller, Page, Screen};
 
 use super::keypad;
 use super::tiles::write;
@@ -45,8 +45,11 @@ const OF_ENTRY: [(Button, [f32; 2]); 1] = [(Button::Enter, [372.0, 477.0])];
 pub(super) fn places(page: Page) -> impl Iterator<Item = (Button, Rect)> {
     let right: &[(Button, [f32; 2])] = match page {
         Page::Messages { .. } => &OF_LIST,
-        Page::Code { .. } | Page::Time { .. } => &OF_ENTRY,
-        Page::Of(_) | Page::Transponder { .. } => &[],
+        Page::Code { .. }
+        | Page::Time { .. }
+        | Page::Minimums { .. }
+        | Page::Of(Screen::Minimums) => &OF_ENTRY,
+        Page::Of(_) | Page::Transponder { .. } | Page::Source { .. } => &[],
     };
     let place = |[left, right]: [f32; 2]| Rect::new(left, TOP, right - left, HIGH);
     let all = LEFT.into_iter().chain(right.iter().copied());
