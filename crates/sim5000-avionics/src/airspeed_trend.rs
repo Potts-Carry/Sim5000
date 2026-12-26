@@ -12,7 +12,7 @@ const AHEAD_S: f64 = 6.0;
 /// The time over which the acceleration is smoothed. Basis: assumed.
 const OVER: Duration = Duration::from_secs(1);
 /// The smallest trend that is one, knots. Basis: assumed.
-const LEAST_KT: f64 = 1.0;
+const LEAST_KT: f64 = 0.5;
 
 /// The trend of the airspeed that one display shows.
 #[derive(Debug, Clone, Copy, PartialEq)]
