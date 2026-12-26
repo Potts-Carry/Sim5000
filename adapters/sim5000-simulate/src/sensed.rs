@@ -230,7 +230,7 @@ impl Sensed {
         let [left, right] = self.health().map(|side| side.receiver_gives);
         let left = (left, left && self.left.has_good_position(self.now));
         let right = (right, right && self.right.has_good_position(self.now));
-        let [left, right] = choice.units([left >= right, right >= left]);
+        let [left, right] = choice.units([left.0, right.0]);
         let from = |side| match side {
             Side::Left => &self.left,
             Side::Right => &self.right,
