@@ -7,8 +7,8 @@
 //! what the sensors measure, and nothing else goes on from here.
 
 use avionics_base::readings::{
-    self as told, AirData, Attitude, Engine, Heading, Message, Tank, Track, Unit, UnitKind, Utc,
-    Variation,
+    self as told, AirData, Attitude, Engine, Heading, Message, Position, Tank, Track, Unit,
+    UnitKind, Utc, Variation,
 };
 use avionics_base::time::{STEP, Time};
 use avionics_simulate::instant;
@@ -95,6 +95,8 @@ pub(crate) struct Sources {
     pub(crate) heading: Option<Message<Heading>>,
     /// What the air says.
     pub(crate) air: Option<Message<AirData>>,
+    /// Where it is, and whether the receiver vouches for that.
+    pub(crate) position: Option<Message<Position>>,
     /// How it goes over the ground.
     pub(crate) track: Option<Message<Track>>,
     /// How far magnetic north is from true north where it is. Both sides have the same.
@@ -162,11 +164,14 @@ impl Sensed {
     /// What the left and the right display have when each takes the units that `choice` gives it, and which
     /// those are.
     pub(crate) fn taken(&self, choice: &Choice) -> [(Sides, Sources); 2] {
-        let gives = |sources: &Sources| {
+        // A solution that its receiver vouches for is better than another one, and any is better than none.
+        let worth = |sources: &Sources| {
             let track = sources.track.map(|message| message.read_at(self.now));
-            track.is_some_and(|track| track.ground_speed.valid().is_some())
+            let gives = track.is_some_and(|track| track.ground_speed.valid().is_some());
+            (gives, gives && sources.has_good_position(self.now))
         };
-        let [left, right] = choice.units([gives(&self.left), gives(&self.right)]);
+        let [left, right] = [worth(&self.left), worth(&self.right)];
+        let [left, right] = choice.units([left >= right, right >= left]);
         let from = |side| match side {
             Side::Left => &self.left,
             Side::Right => &self.right,
@@ -176,6 +181,7 @@ impl Sensed {
             attitude: from(units.attitude).attitude,
             heading: from(units.attitude).heading,
             air: from(units.air).air,
+            position: from(units.receiver).position,
             track: from(units.receiver).track,
             variation: own.variation,
             utc: from(units.receiver).utc,
@@ -198,10 +204,20 @@ impl Sources {
             attitude: of(units.attitude, UnitKind::Attitude, number),
             heading: of(units.heading, UnitKind::Attitude, number),
             air: of(units.air, UnitKind::AirData, number),
+            position: of(units.position, UnitKind::SatelliteReceiver, number),
             track: of(units.track, UnitKind::SatelliteReceiver, number),
             variation: units.variation,
             utc: of(units.utc, UnitKind::SatelliteReceiver, number),
         }
+    }
+
+    /// Whether there is a position by satellite at `now` that the receiver vouches for. How far off it may be
+    /// is not weighed: that depends on the phase of flight, which this deck does not know yet.
+    pub(crate) fn has_good_position(&self, now: Time) -> bool {
+        let position = self.position.map(|message| message.read_at(now));
+        position.is_some_and(|position| {
+            position.place().is_some() && position.is_vouched_for.known() == Some(true)
+        })
     }
 }
 
