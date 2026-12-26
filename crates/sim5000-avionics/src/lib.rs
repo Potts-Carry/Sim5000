@@ -6,6 +6,7 @@
 //! loop in it has a limit. Time comes in from the caller, so equal inputs give equal outputs.
 #![no_std]
 
+pub mod controller;
 pub mod crew;
 pub mod dial;
 pub mod flight;

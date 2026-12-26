@@ -6,6 +6,7 @@
 //! same shape. Nothing here knows a simulator, a window, a file or a clock.
 
 mod colours;
+mod controller;
 mod engine_strip;
 mod error;
 mod flight_display;
@@ -14,6 +15,7 @@ mod multi_function_display;
 #[cfg(test)]
 mod seen;
 
+pub use controller::ControllerScreen;
 pub use error::DisplayError;
 pub use flight_display::{FlightDisplay, Instrument, Picture};
 pub use multi_function_display::MultiFunctionDisplay;
