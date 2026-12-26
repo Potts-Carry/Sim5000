@@ -5,17 +5,22 @@
 //! The ranges are those of the units, never limits of the aircraft. Basis: assumed; no paper that may be
 //! named here says them.
 
-use avionics_base::readings::{self as told, Quantity, Range, State};
+use avionics_base::laws::{above_standard, true_airspeed};
+use avionics_base::readings::{
+    self as told, Bearing, Degrees, Message, Quantity, Range, State, Utc,
+};
+use avionics_base::time::Time;
 use avionics_simulate::Ranges;
 use sim5000_avionics::flight::{Flight, Setting};
 use sim5000_avionics::reading::Reading;
 
 use crate::sensed::Sensed;
 
-/// What the units of this deck can measure. It does not show the last three yet, and the last two are of a
-/// satellite receiver, which it does not read.
+/// What the units of this deck can measure. It shows neither the load factor nor the height above
+/// the sea yet.
 pub(crate) const RANGES: Ranges = Ranges {
     side_force: range(-6.0, 6.0),
+    load_factor: range(-6.0, 6.0),
     turn: range(-200.0, 200.0),
     airspeed: range(0.0, 600.0),
     mach: range(0.0, 1.0),
@@ -25,6 +30,9 @@ pub(crate) const RANGES: Ranges = Ranges {
     height_above_sea: range(-2_000.0, 60_000.0),
     ground_speed: range(0.0, 1_000.0),
 };
+
+/// The seconds of a day.
+const DAY_S: f64 = 86_400.0;
 
 /// From one end to the other, in whatever order they come. Ends that are no numbers do not compile in a
 /// constant, since turning them round never ends.
@@ -39,7 +47,7 @@ const fn range<Q: Quantity>(one: f64, other: f64) -> Range<Q> {
 /// old has none either.
 ///
 /// The crew cannot set the altimeter yet, so it stands at standard pressure, and the display says so. The
-/// track is measured against true north and the display wants magnetic north, so it is not shown yet.
+/// receiver measures the track from true north, and the display wants it from magnetic north.
 pub(crate) fn flight(sensed: &Sensed) -> Flight {
     let mut flight = Flight {
         setting: Some(Setting::Standard),
@@ -59,8 +67,68 @@ pub(crate) fn flight(sensed: &Sensed) -> Flight {
         flight.mach = shown(air.mach);
         flight.altitude_ft = shown(air.pressure_altitude);
         flight.vertical_speed_fpm = shown(air.vertical_speed);
+        flight.true_airspeed_kt = of_both(air.mach, air.outside_temperature, true_airspeed);
+        flight.above_standard_c = of_both(
+            air.pressure_altitude,
+            air.outside_temperature,
+            above_standard,
+        );
+    }
+    if let Some(track) = sensed.track.map(|message| message.read_at(sensed.now)) {
+        flight.ground_speed_kt = shown(track.ground_speed);
+        let variation = sensed
+            .variation
+            .map(|message| message.read_at(sensed.now).east);
+        flight.track_deg = of_both(
+            track.true_track,
+            variation.unwrap_or_default(),
+            from_magnetic,
+        );
+    }
+    if let Some(utc) = sensed.utc {
+        flight.utc_s = time_of_day(&utc, sensed.now);
     }
     flight
+}
+
+/// What `law` makes of two readings of one unit. Without both there is no data, a reading that has failed
+/// makes it fail, and so does one of which the law can make nothing.
+fn of_both<A: Quantity, B: Quantity, C: Quantity>(
+    one: told::Reading<A>,
+    other: told::Reading<B>,
+    law: impl Fn(A, B) -> Option<C>,
+) -> Reading<f64> {
+    let failed = |state| matches!(state, State::Failed(_));
+    if failed(one.state()) || failed(other.state()) {
+        return Reading::FAILED;
+    }
+    match (one.valid(), other.valid()) {
+        (Some(one), Some(other)) => law(one, other).map_or(Reading::FAILED, |made| {
+            Reading::measured(made.value(), f64::MIN..=f64::MAX)
+        }),
+        _ => Reading::NO_DATA,
+    }
+}
+
+/// The track from magnetic north, which is `east` of true north.
+fn from_magnetic(true_track: Bearing, east: Degrees) -> Option<Bearing> {
+    let track = (true_track.0 - east.0).rem_euclid(360.0);
+    // A little below north is rounded to a whole turn, and that is north.
+    track
+        .is_finite()
+        .then_some(Bearing(if track < 360.0 { track } else { 0.0 }))
+}
+
+/// The seconds since midnight at `now`. A receiver measures less often than the display draws, so the time
+/// goes on from its last fix for as long as that is not too old.
+fn time_of_day(message: &Message<Utc>, now: Time) -> Reading<f64> {
+    let time = message.read_at(now).time;
+    let Some(measured) = time.valid() else {
+        return shown(time);
+    };
+    let since = now.since(message.at()).unwrap_or_default().as_secs_f64();
+    let of_day = (measured.value() + since).rem_euclid(DAY_S);
+    Reading::measured(of_day, 0.0..=DAY_S)
 }
 
 /// The same reading for the displays. Its range was checked where it was made. The value of a unit that

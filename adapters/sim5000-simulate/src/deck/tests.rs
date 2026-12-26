@@ -15,6 +15,9 @@ fn at(millis: u64) -> Sensed {
         attitude: None,
         heading: Some(heading),
         air: None,
+        track: None,
+        variation: None,
+        utc: None,
     }
 }
 

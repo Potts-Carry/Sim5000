@@ -71,6 +71,9 @@ fn without_power_the_screen_is_dark() {
         attitude: None,
         heading: None,
         air: None,
+        track: None,
+        variation: None,
+        utc: None,
     });
     show(&mut face, &set, &mut camera);
     assert!(face.cockpit_screen(LEFT).is_none());
