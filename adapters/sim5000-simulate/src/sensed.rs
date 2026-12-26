@@ -125,7 +125,7 @@ impl Sensors {
         Sensed {
             now: instant(readings.now),
             left: Sources::among(&units, 1, left),
-            right: Sources::among(&units, 2, right),
+            right: Sources::among(&units, 2, left && right),
         }
     }
 }
