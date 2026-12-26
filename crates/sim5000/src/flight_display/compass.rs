@@ -10,9 +10,9 @@ use sim_glass::{Canvas, FaceId, LayerId, Point, Rect, Rgba8, Text, polar, pt};
 use sim5000_avionics::flight::Flight;
 use sim5000_avionics::scales::{Mark, Scale};
 
-use super::missing::{Missing, named};
 use super::{Scales, TURN, angle};
 use crate::colours::{BLACK, BOX, CARD, CYAN, MAGENTA, WHITE};
+use crate::missing::{Missing, named};
 
 /// All of it, with the boxes of the heading and of the selected one.
 pub(super) const WHOLE: Rect = Rect::new(682.0, 583.0, 524.8, 525.5);

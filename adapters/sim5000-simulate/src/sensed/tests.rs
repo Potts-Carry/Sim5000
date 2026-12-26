@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Fang Luo
+use sim5000_avionics::crew::Side;
 use sim5000_avionics::flight::{Flight, Setting};
 use sim5000_avionics::reading::State;
-use sim5000_avionics::screens::Display;
 
 use super::*;
 use crate::flight::tests::{AIR, LIES, fix, measured, sim};
@@ -23,17 +23,20 @@ fn told(unit: &str) -> Vec<Signal> {
     vec![Signal::quantity("made_up.other", "V"), supply]
 }
 
-/// Which of the displays with these `supplies` have power by these `values` of what is `told`.
-fn powered(told: &[Signal], supplies: [Option<&Supply>; 2], values: &[Option<f64>]) -> [bool; 2] {
+/// Which of the displays with these `supplies` have power by these `values` of what is `told`: the left and
+/// the right flight display and the multi-function display.
+fn powered(told: &[Signal], supplies: [Option<&Supply>; 3], values: &[Option<f64>]) -> [bool; 3] {
     let sensors = Sensors::among(told, supplies);
-    [sensors.left_feed, sensors.right_feed].map(|feed| sensors.has_power(feed, values))
+    let feeds = [sensors.left_feed, sensors.right_feed, sensors.centre_feed];
+    feeds.map(|feed| sensors.has_power(feed, values))
 }
 
 #[test]
 fn a_display_has_power_from_its_least_voltage_on() {
     let supply = supply();
-    let left = |values: &[Option<f64>]| powered(&told("V"), [Some(&supply), None], values);
-    let right = |values: &[Option<f64>]| powered(&told("V"), [None, Some(&supply)], values);
+    let left = |values: &[Option<f64>]| powered(&told("V"), [Some(&supply), None, None], values);
+    let right = |values: &[Option<f64>]| powered(&told("V"), [None, Some(&supply), None], values);
+    let centre = |values: &[Option<f64>]| powered(&told("V"), [None, None, Some(&supply)], values);
     for (volts, has_power) in [
         (UP, true),
         (Some(18.0), true),
@@ -42,10 +45,11 @@ fn a_display_has_power_from_its_least_voltage_on() {
         (Some(f64::NAN), false),
         (None, false),
     ] {
-        assert_eq!(left(&[UP, volts]), [has_power, true], "{volts:?}");
-        assert_eq!(right(&[UP, volts]), [true, has_power], "{volts:?}");
+        assert_eq!(left(&[UP, volts]), [has_power, true, true], "{volts:?}");
+        assert_eq!(right(&[UP, volts]), [true, has_power, true], "{volts:?}");
+        assert_eq!(centre(&[UP, volts]), [true, true, has_power], "{volts:?}");
     }
-    assert_eq!(left(&[]), [false, true], "a list that is too short");
+    assert_eq!(left(&[]), [false, true, true], "a list that is too short");
 }
 
 #[test]
@@ -56,8 +60,8 @@ fn a_display_of_whose_supply_nothing_is_known_has_power() {
         (Vec::new(), Some(&supply)),
         (told("mV"), Some(&supply)),
     ] {
-        assert_eq!(powered(&told, [supply; 2], &[UP, None]), [true; 2]);
-        assert_eq!(powered(&told, [supply; 2], &[]), [true; 2]);
+        assert_eq!(powered(&told, [supply; 3], &[UP, None]), [true; 3]);
+        assert_eq!(powered(&told, [supply; 3], &[]), [true; 3]);
     }
 }
 
@@ -68,26 +72,29 @@ fn each_display_goes_by_the_voltage_of_its_own_supply() {
         signal: "made_up.other".to_owned(),
         least_v: 20.0,
     };
-    let both = [Some(&left), Some(&right)];
-    assert_eq!(powered(&told("V"), both, &[Some(19.0); 2]), [true, false]);
-    assert_eq!(powered(&told("V"), both, &[UP, None]), [false, true]);
+    let both = [Some(&left), Some(&right), Some(&left)];
+    assert_eq!(
+        powered(&told("V"), both, &[Some(19.0); 2]),
+        [true, false, true]
+    );
+    assert_eq!(powered(&told("V"), both, &[UP, None]), [false, true, false]);
     // Of the left one nothing is known, and the right one is still found.
-    assert_eq!(powered(&told("mV"), both, &[None; 2]), [true, false]);
+    assert_eq!(powered(&told("mV"), both, &[None; 2]), [true, false, true]);
 }
 
 #[test]
 fn a_set_steps_every_twenty_milliseconds() {
-    let period = Set::switched_on(&[], [None; 2]).period();
+    let period = Set::switched_on(&[], [None; 3]).period();
     assert_eq!(period, TickSpan::from_ticks(TICKS_PER_SECOND / 50));
 }
 
 /// Steps a set every 20 ms up to `until`, with what `sides` gives at each, and says what both displays know.
 fn seen(until: u64, sides: impl Fn(u64) -> [Measured; 2]) -> [Flight; 2] {
-    let mut set = Set::switched_on(&[], [None; 2]);
+    let mut set = Set::switched_on(&[], [None; 3]);
     for millis in (20..=until).step_by(20) {
         step_with(&mut set, sim(millis), sides(millis), &[]);
     }
-    [Display::LeftFlight, Display::RightFlight].map(|one| *set.unit(one).unwrap().unit.flight())
+    [Side::Left, Side::Right].map(|one| *set.flight_display(one).unwrap().unit.flight())
 }
 
 /// All units of a side work, and it climbs a little.
@@ -175,18 +182,18 @@ fn a_display_whose_supply_fails_goes_dark_and_the_other_goes_on() {
         ([None, UP], [true, false]),
         ([None, None], [false, false]),
     ] {
-        let mut set = Set::switched_on(&told("V"), [Some(&left), Some(&right)]);
+        let mut set = Set::switched_on(&told("V"), [Some(&left), Some(&right), None]);
         step_with(&mut set, sim(20), [works(20); 2], &volts);
-        let runs = [Display::LeftFlight, Display::RightFlight].map(|one| set.unit(one).is_some());
+        let runs = [Side::Left, Side::Right].map(|one| set.flight_display(one).is_some());
         assert_eq!(runs, wanted, "{volts:?}");
     }
 }
 
 #[test]
 fn the_keys_for_the_heading_work_with_the_next_step_and_a_copy_has_them_too() {
-    let mut set = Set::switched_on(&[], [None; 2]);
+    let mut set = Set::switched_on(&[], [None; 3]);
     let selected = |set: &Set| {
-        let unit = set.unit(Display::RightFlight).unwrap().unit;
+        let unit = set.flight_display(Side::Right).unwrap().unit;
         unit.flight().selected_heading_deg
     };
     let step = |set: &mut Set, millis| step_with(set, sim(millis), [works(millis); 2], &[]);
@@ -209,13 +216,13 @@ fn the_keys_for_the_heading_work_with_the_next_step_and_a_copy_has_them_too() {
 
 #[test]
 fn the_keys_for_the_altimeter_are_the_knob_of_the_left_side_and_its_push() {
-    let mut set = Set::switched_on(&[], [None; 2]);
+    let mut set = Set::switched_on(&[], [None; 3]);
     let mut after = |keys: &[PanelKey], millis: u64| {
         for key in keys {
             set.press(*key);
         }
         step_with(&mut set, sim(millis), [works(millis); 2], &[]);
-        let flight = *set.unit(Display::LeftFlight).unwrap().unit.flight();
+        let flight = *set.flight_display(Side::Left).unwrap().unit.flight();
         (flight.setting.unwrap(), flight.prepared_setting)
     };
     let turned = after(

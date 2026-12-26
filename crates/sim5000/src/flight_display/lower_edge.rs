@@ -11,8 +11,8 @@ use sim_glass::{Align, Canvas, FaceId, LayerId, Rect, Text, pt};
 use sim5000_avionics::flight::Flight;
 use sim5000_avionics::reading::Reading;
 
-use super::missing::Missing;
 use crate::colours::{BLACK, WHITE};
+use crate::missing::Missing;
 
 /// All of it. Below the lines of figures the softkeys stand on it.
 pub(super) const WHOLE: Rect = Rect::new(0.0, 1034.5, 1920.0, 165.5);

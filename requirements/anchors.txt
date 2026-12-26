@@ -57,8 +57,10 @@
 02537-03a#fig-2-8
 02537-03a#fig-2-9
 02537-03a#fig-2-62
+02537-03a#fig-3-1
 02537-03a#fig-3-10
 02537-03a#fig-3-12
+02537-03a#fig-3-2
 02537-03a#fig-6-109
 02537-03a#fig-6-111
 02537-03a#s1-1
@@ -132,6 +134,8 @@
 02537-03a#s2-4-setting-the-minimum-altitude-alert-and-bug
 02537-03a#s2-5-directional-gyro-dg-modes
 02537-03a#s2-5-unusual-attitudes
+02537-03a#s3
+02537-03a#s3-1
 02537-03a#s3-4-cas-display
 02537-03a#s3-5-reversionary-mode
 02537-03a#s4-3-nav-radio-selection-and-activation

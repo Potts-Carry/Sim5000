@@ -11,10 +11,10 @@ use sim5000_avionics::flight::{AltitudeLook, Flight, SelectedAltitude, Setting};
 use sim5000_avionics::rolling::{higher, lowest};
 use sim5000_avionics::scales::{Mark, Scale};
 
-use super::missing::{self, Missing};
 use super::tape::{HIGHER, Outer, Window, film, plate, pointer};
 use super::{MIDDLE, Scales};
 use crate::colours::{AMBER, BLACK, BOX, CYAN, GREY, TAPE_EDGE, TAPE_FIGURE, WHITE};
+use crate::missing::{self, Missing};
 
 /// All of it.
 pub(super) const WHOLE: Rect = Rect::new(1318.5, 107.8, 158.5, 599.2);

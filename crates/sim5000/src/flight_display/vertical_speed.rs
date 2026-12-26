@@ -9,10 +9,10 @@
 use sim_glass::{Canvas, FaceId, LayerId, Rect, Rgba8, Text, polar, pt};
 use sim5000_avionics::scales::{Mark, Scale};
 
-use super::missing::Missing;
 use super::tape::film;
 use super::{MIDDLE, Scales};
 use crate::colours::{BLACK, TAPE_FIGURE, WHITE};
+use crate::missing::Missing;
 
 /// Left edge of the scale, and its right one.
 const LEFT: f32 = 1477.0;

@@ -6,8 +6,8 @@
 use sim_glass::{Canvas, LayerId};
 use sim5000_avionics::unit::FlightUnit;
 
-use super::missing::Missing;
 use super::{Scales, airspeed, altitude, attitude, compass, lower_edge, vertical_speed};
+use crate::missing::Missing;
 
 /// An instrument of the flight display.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
