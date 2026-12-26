@@ -14,7 +14,7 @@ use sim5000_avionics::controller::{
 };
 
 use super::plate::{self, Parted, Tone};
-use super::{place, words};
+use super::{place, shade, words};
 use crate::colours::{AMBER, BLACK, CYAN, GREEN, WHITE};
 use crate::missing::Missing;
 
@@ -52,7 +52,7 @@ pub(super) fn draw(canvas: &mut Canvas<'_>, controller: &Controller) {
     let bar = place(Zone::Communication);
     for (from, to) in GROUND.iter().zip(GROUND.iter().skip(1)) {
         let part = Rect::new(bar.x, bar.y + from.0, bar.w, to.0 - from.0);
-        canvas.shade(part, from.1, to.1);
+        shade(canvas, part, [from.1, to.1]);
     }
     let told = &controller.communication;
     audio(canvas);

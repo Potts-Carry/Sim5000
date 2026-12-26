@@ -35,11 +35,14 @@ fn figure() -> Communication {
 }
 
 fn seen_on(works_on: Display, communication: Communication) -> Vec<Seen> {
-    let controller = Controller {
-        works_on,
+    shown(&Controller {
         communication,
-    };
-    of(&ControllerScreen::new().unwrap().frame(&controller).unwrap())
+        ..Controller::new(works_on)
+    })
+}
+
+fn shown(controller: &Controller) -> Vec<Seen> {
+    of(&ControllerScreen::new().unwrap().frame(controller).unwrap())
 }
 
 fn seen(communication: Communication) -> Vec<Seen> {
@@ -245,8 +248,8 @@ fn words_with_small_letters_have_a_face_that_has_them() {
     let mut worded = Vec::new();
     for works_on in Display::ALL {
         let controller = Controller {
-            works_on,
             communication: figure(),
+            ..Controller::new(works_on)
         };
         let frame = ControllerScreen::new().unwrap().frame(&controller);
         let mut face = None;
@@ -289,6 +292,35 @@ fn the_line_round_the_title_is_lightest_in_the_middle() {
     for (far, green) in [(1.0, 227), (50.0, 178), (80.0, 149), (100.0, 129)] {
         for x in [240.0 - far, 240.0 + far] {
             assert!(foot(x).abs_diff(green) < 8, "{x}: {}", foot(x));
+        }
+    }
+}
+
+/// The colours of neighbouring steps are so near that nobody sees where one ends.
+#[test]
+fn the_grounds_of_both_bars_are_smooth() {
+    let seen = seen(figure());
+    for (zone, most) in [(Zone::Communication, 3), (Zone::Buttons, 1)] {
+        let zone = place(zone);
+        let mut steps: Vec<(f32, Rgba8)> = (seen.iter())
+            .filter_map(|one| match &one.shape {
+                crate::seen::Shape::Area(at)
+                    if at[0][0] == 0.0
+                        && at[2][0] == zone.w
+                        && at[0][1] >= zone.y
+                        && at[2][1] <= zone.bottom() + 0.01 =>
+                {
+                    Some((at[0][1], one.colour))
+                }
+                _ => None,
+            })
+            .collect();
+        steps.sort_by(|a, b| a.0.total_cmp(&b.0));
+        assert!(steps.len() > 30);
+        for pair in steps.windows(2) {
+            let ((y, a), (_, b)) = (pair[0], pair[1]);
+            let far = [a.r.abs_diff(b.r), a.g.abs_diff(b.g), a.b.abs_diff(b.b)];
+            assert!(far.iter().all(|far| *far <= most), "{y}: {far:?}");
         }
     }
 }
