@@ -2,8 +2,9 @@
 // Copyright (C) 2026 Fang Luo
 //! The two touchscreen controllers: the zones of their screen, and what their communication bar is told.
 //!
-//! What stands in the contents of the first screen and in the label bar is not here yet.
+//! What stands in the label bar is not here yet.
 
+mod functions;
 mod pages;
 
 use core::fmt;
@@ -12,8 +13,10 @@ use avionics_base::readings::{Kilohertz, Radio, Reading, Transponder};
 
 use crate::messages::Messages;
 use crate::screens::Display;
+use crate::timer::TimerFace;
 
-pub use pages::{Button, Page, ROWS};
+pub use functions::Function;
+pub use pages::{Button, Page, ROWS, Screen};
 
 /// Units of a controller's screen from left to right. The original does not say how many pixels it has.
 /// This is the size of 02537-03a#fig-4-20, and the screen in 02537-03a#fig-1-7 has the same shape.
@@ -151,6 +154,8 @@ pub struct Controller {
     pub messages: Messages,
     /// Whether the button of the messages is lit now, while one of them is new: [`Messages::sign`].
     pub message_sign: bool,
+    /// The timer that it works.
+    pub timer: TimerFace,
 }
 
 impl Controller {
@@ -163,17 +168,17 @@ impl Controller {
             page: Page::default(),
             messages: Messages::default(),
             message_sign: false,
+            timer: TimerFace::default(),
         }
     }
 
-    /// The buttons that are seen in the button bar, from left to right. That of the messages comes and goes
-    /// while one of them is new, as the sign on the flight displays does. Basis of that: assumed.
-    pub fn buttons(&self) -> impl Iterator<Item = Button> {
+    /// Whether `button` is seen now. That of the messages comes and goes while one of them is new, as the sign
+    /// on the flight displays does. Basis of that: assumed.
+    #[must_use]
+    pub fn shows(&self, button: Button) -> bool {
         let has_new = self.messages.list().any(|told| told.is_new);
-        let is_dark = has_new && !self.message_sign;
-        Button::ALL.into_iter().filter(move |button| {
-            self.page.has(*button, &self.messages) && !(is_dark && *button == Button::Message)
-        })
+        let is_dark = button == Button::Message && has_new && !self.message_sign;
+        !is_dark && self.page.shows(button, &self.messages)
     }
 }
 
