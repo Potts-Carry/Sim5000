@@ -292,6 +292,7 @@ Where the original is not at one with itself, or leaves something open:
 | SYS-328 | 02537-03a#s4-4-vfr-code | 'VFR' puts the code for flight under visual rules into the field, 1200 as delivered. It counts after 'Enter'. | std | sourced | medium |
 | SYS-329 | 02537-03a#s4-4-ident-function, 02537-03a#fig-4-62 | 'IDENT' has the transponder identify, and does nothing in standby. While it identifies, 'IDENT' pulsates above the code in the communication bar. | std | sourced | medium |
 | SYS-330 | 02537-03a#fig-4-60 | The first digit takes the place of the code in the field, and a fifth one does nothing. A code that is not whole cannot be taken. As soon as something is entered 'Back' reads 'Cancel'. After 'Enter' the screen is there from which the keypad was opened. | std | assumed | low |
+| SYS-335 | 02537-03a#fig-4-60 | A whole code that is due to count by itself while the transponder tells nothing waits for 'Enter'. It does not count by itself when the transponder speaks again. | std | assumed | low |
 | SYS-331 | 02537-03a#s4-4-flight-id-reporting | 'Flight ID' brings a keypad for the name of the flight, with at most eight characters. | std | sourced | medium |
 | SYS-332 | 02537-03a#s4-4-transponder-selection, 02537-03a#fig-4-52 | 'Active' opens 'Select Active Transponder' with 'XPDR1' and 'XPDR2'; the one in use is highlighted. | std | sourced | medium |
 

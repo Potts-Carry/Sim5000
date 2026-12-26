@@ -386,12 +386,19 @@ impl Controller {
     }
 
     /// Goes on to `now`: a whole code counts by itself after a while. Gives what the transponder is asked then.
+    /// When it cannot be asked at that moment, the code waits for 'Enter', so that it never changes by itself
+    /// at some later time: SYS-335.
     #[must_use = "the transponder has to be asked"]
     pub fn step(&mut self, now: Time) -> Option<Squawk> {
-        let Page::Code { entry, .. } = self.page else {
+        let Page::Code { entry, over } = self.page else {
             return None;
         };
-        if !entry.counts_at(now) || !self.has(Button::Enter) {
+        if !entry.counts_at(now) {
+            return None;
+        }
+        if !self.has(Button::Enter) {
+            let entry = entry.waiting();
+            self.page = Page::Code { entry, over };
             return None;
         }
         let asks = self.new_code();
