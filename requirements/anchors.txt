@@ -57,6 +57,7 @@
 02537-03a#fig-2-8
 02537-03a#fig-2-9
 02537-03a#fig-2-62
+02537-03a#fig-2-63
 02537-03a#fig-3-1
 02537-03a#fig-3-10
 02537-03a#fig-3-12
@@ -86,6 +87,7 @@
 02537-03a#s1-2-weather-selection-screen
 02537-03a#s1-3
 02537-03a#s1-3-annunciations
+02537-03a#s1-3-gps-receiver-operation
 02537-03a#s1-3-magnetometer-failure
 02537-03a#s1-3-normal-operation
 02537-03a#s1-3-reversionary-display-operation
@@ -133,6 +135,7 @@
 02537-03a#s2-4-radio-altimeter-optional
 02537-03a#s2-4-setting-the-minimum-altitude-alert-and-bug
 02537-03a#s2-5-directional-gyro-dg-modes
+02537-03a#s2-5-reversionary-sensor-annunciations
 02537-03a#s2-5-unusual-attitudes
 02537-03a#s3
 02537-03a#s3-1
@@ -148,4 +151,5 @@
 02537-03a#tab-2-3
 02537-03a#tab-2-4
 02537-03a#tab-2-6
+02537-03a#tab-2-7
 02537-03a#tab-7-4

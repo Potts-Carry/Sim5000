@@ -10,6 +10,7 @@ use core::fmt;
 use avionics_base::readings::AltimeterSetting;
 
 use crate::reading::Reading;
+use crate::units::Notice;
 
 /// What a flight display is told about the flight.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -55,6 +56,8 @@ pub struct Flight {
     pub utc_s: Reading<f64>,
     /// What the timer of the crew has counted, in whole seconds.
     pub timer_s: u32,
+    /// What there is to say of units that are not the usual ones, from the first line on.
+    pub notices: [Option<Notice>; 3],
 }
 
 impl Flight {
@@ -80,6 +83,7 @@ impl Flight {
         above_standard_c: Reading::NO_DATA,
         utc_s: Reading::NO_DATA,
         timer_s: 0,
+        notices: [None; 3],
     };
 }
 

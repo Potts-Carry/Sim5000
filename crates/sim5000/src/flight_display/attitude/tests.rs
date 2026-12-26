@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Fang Luo
+use sim5000_avionics::crew::Side;
+use sim5000_avionics::units::{Kind, Notice};
+
 use super::*;
 use crate::flight_display::Instrument;
 use crate::seen::{At, Seen, Shape, areas, between, is, lines, near, seen, seen_on, texts};
@@ -222,6 +225,43 @@ fn the_roll_scale_has_a_triangle_at_zero_and_ticks_to_both_sides() {
     assert_eq!(roll_ticks(&seen, 22.0), short);
     let [tip, foot] = triangle_at(&seen, ZERO);
     assert!(near([tip[0], 0.0], [foot[0], 0.0]) && tip[1] > foot[1]);
+}
+
+/// [3: PFD-160]
+#[test]
+fn a_tick_of_the_roll_scale_is_dim_where_the_words_of_the_units_stand_over_it() {
+    let dim_and_clear = |count: usize| {
+        let mut notices = [Some(Notice::Both(Kind::Air, Side::Right)); 3];
+        for none in notices.iter_mut().skip(count) {
+            *none = None;
+        }
+        let flight = Flight {
+            pitch_deg: is(0.0),
+            bank_deg: is(0.0),
+            notices,
+            ..Flight::UNKNOWN
+        };
+        let seen = seen_on(Instrument::Attitude, &flight);
+        (lines(&seen, BEHIND, LINE), roll_ticks(&seen, 42.0))
+    };
+    let whole = vec![-60.0, -30.0, 30.0, 60.0];
+    assert_eq!(dim_and_clear(0), (vec![], whole.clone()));
+    // One line of words ends above it.
+    assert_eq!(dim_and_clear(1), (vec![], whole));
+    // The second one ends at 150, and the tick goes on below it as before.
+    let (dim, clear) = dim_and_clear(2);
+    assert_eq!(clear, [-60.0, 30.0, 60.0]);
+    let [[from, to]] = dim[..] else {
+        panic!("{dim:?}")
+    };
+    assert!((from[1] - 150.0).abs() < 0.1 && to[1] < 135.0, "{dim:?}");
+    // Behind three lines all of it is dim.
+    let (dim, _) = dim_and_clear(3);
+    let [[from, to]] = dim[..] else {
+        panic!("{dim:?}")
+    };
+    let long = (from[0] - to[0]).hypot(from[1] - to[1]);
+    assert!((long - 42.0).abs() < 0.1, "{long}");
 }
 
 /// [3: PFD-009]

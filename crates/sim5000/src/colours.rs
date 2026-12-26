@@ -36,6 +36,8 @@ pub const CYAN: Rgba8 = Rgba8::rgb(0, 255, 255);
 pub const GREY: Rgba8 = Rgba8::rgb(170, 170, 170);
 /// The track, and where a turn leads.
 pub const MAGENTA: Rgba8 = Rgba8::rgb(255, 0, 255);
+/// A white mark behind the letters over it, which lets the sky through: measured in 02537-03a#fig-2-63.
+pub const BEHIND: Rgba8 = Rgba8::rgba(255, 255, 255, 80);
 /// Over the ground, beneath the compass: 02537-03a#fig-2-29. How dense it is is assumed.
 pub const CARD: Rgba8 = Rgba8::rgba(27, 27, 27, 107);
 /// The ground of a box over the instruments, which lets a little through: 02537-03a#fig-2-59. How much is

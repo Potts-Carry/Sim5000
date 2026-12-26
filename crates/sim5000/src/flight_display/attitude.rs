@@ -10,8 +10,8 @@ use sim_glass::{Canvas, FaceId, LayerId, Point, Rect, Rgba8, Text, polar, pt};
 use sim5000_avionics::flight::Flight;
 use sim5000_avionics::scales::{Mark, Scale};
 
-use super::{MIDDLE, SCREEN, Scales, TURN, angle};
-use crate::colours::{BLACK, GROUND, GROUND_FAR, SHADED, SKY, SKY_LOW, WHITE};
+use super::{MIDDLE, SCREEN, Scales, TURN, angle, notices};
+use crate::colours::{BEHIND, BLACK, GROUND, GROUND_FAR, SHADED, SKY, SKY_LOW, WHITE};
 use crate::missing::{Missing, plate};
 
 /// Where the nose points: the horizon passes here in level flight, and all of it turns about here.
@@ -74,7 +74,7 @@ pub(super) fn draw(canvas: &mut Canvas<'_>, scales: &Scales, flight: &Flight) {
     canvas.clipped(PITCH_WINDOW, |canvas| {
         canvas.placed(NOSE, turned, |canvas| pitch_scale(canvas, scales, pitch));
     });
-    roll_scale(canvas, scales, WHITE);
+    roll_scale(canvas, scales, WHITE, notices::foot(flight));
     canvas.placed(NOSE, turned, |canvas| {
         roll_pointer(canvas, WHITE);
         if let Some(force) = flight.side_force_g.valid() {
@@ -90,7 +90,7 @@ fn without(canvas: &mut Canvas<'_>, scales: &Scales) {
     canvas.layer(LayerId::Attitude);
     let look = Missing::Red;
     look.field(canvas, FIELD);
-    roll_scale(canvas, scales, look.over(WHITE));
+    roll_scale(canvas, scales, look.over(WHITE), notices::WHOLE.y);
     canvas.placed(NOSE, 0.0, |canvas| roll_pointer(canvas, look.over(WHITE)));
     aircraft(canvas, |colour| look.over(colour));
     look.cross(canvas, FIELD);
@@ -162,8 +162,9 @@ fn pitch_scale(canvas: &mut Canvas<'_>, scales: &Scales, pitch: f32) {
     }
 }
 
-/// The arc with its ticks and the triangle at zero, which stand still.
-fn roll_scale(canvas: &mut Canvas<'_>, scales: &Scales, colour: Rgba8) {
+/// The arc with its ticks and the triangle at zero, which stand still. A tick is dim behind the words that go
+/// down to `words`: 02537-03a#fig-2-63.
+fn roll_scale(canvas: &mut Canvas<'_>, scales: &Scales, colour: Rgba8, words: f32) {
     canvas.layer(LayerId::Attitude);
     let end = scales.roll_end;
     let sweep = [-end.to_radians(), 2.0 * end.to_radians()];
@@ -173,7 +174,19 @@ fn roll_scale(canvas: &mut Canvas<'_>, scales: &Scales, colour: Rgba8) {
         if value != 0.0 {
             let long = if mark == Mark::Major { 42.0 } else { 22.0 };
             let at = |out: f32| polar(NOSE, ROLL + out, value.to_radians());
-            canvas.line(at(0.0), at(long), LINE, colour);
+            let (arc, end) = (at(0.0), at(long));
+            let is_behind = end.x < notices::WHOLE.right() && end.y < words;
+            let clear = if is_behind {
+                long * ((arc.y - words) / (arc.y - end.y)).max(0.0)
+            } else {
+                long
+            };
+            if clear > 0.0 {
+                canvas.line(arc, at(clear), LINE, colour);
+            }
+            if is_behind {
+                canvas.line(at(clear), end, LINE, BEHIND);
+            }
         }
     });
     let top = NOSE.y - ROLL;

@@ -340,3 +340,35 @@ fn straight_up_there_is_no_rate_of_turn_and_nothing_has_failed() {
     assert_eq!(seen.turn_rate_deg_s.state(), State::NoData);
     near(seen.pitch_deg, 90.0, 0.01);
 }
+
+/// [3: PFD-159]
+#[test]
+fn both_displays_take_the_only_receiver_that_has_a_fix() {
+    let mut set = Set::switched_on(&[], [None; 3]);
+    let mut after = |millis, has_fix: [bool; 2]| {
+        let sides = has_fix.map(|has_fix| Measured {
+            fix: has_fix.then(|| fix(51_711.0)),
+            ..Measured::default()
+        });
+        step_with(&mut set, sim(millis), sides, &[]);
+        [Side::Left, Side::Right].map(|side| {
+            let flight = *set.flight_display(side).unwrap().unit.flight();
+            let said = flight.notices.map(|one| one.map(|one| one.to_string()));
+            (flight.ground_speed_kt.valid().is_some(), said)
+        })
+    };
+    let nothing = [None, None, None];
+    let second = [None, None, Some("BOTH ON GPS2".to_owned())];
+    assert_eq!(
+        after(500, [false, false]),
+        [(); 2].map(|()| (false, nothing.clone()))
+    );
+    assert_eq!(
+        after(520, [false, true]),
+        [(); 2].map(|()| (true, second.clone()))
+    );
+    assert_eq!(
+        after(540, [true, true]),
+        [(); 2].map(|()| (true, nothing.clone()))
+    );
+}

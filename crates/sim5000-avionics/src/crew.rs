@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Fang Luo
-//! What the crew has selected for both flight displays, and the knobs with which it does so.
+//! What the crew has selected for the flight displays, and the knobs and keys with which it does so.
 
 use avionics_base::readings::{AltimeterSetting, Bearing, Feet, PressureUnit};
 use avionics_base::time::Time;
 use avionics_systems::selected::{Clicks, SelectedAltitude, SelectedHeading, Stage};
 
 use crate::flight::{self, AltitudeLook};
+use crate::units::Choice;
 
 /// What a click of the knob for the altitude adds, feet: 02537-03a#s2-1-setting-the-selected-altitude.
 const STEP_FT: i32 = 1_000;
@@ -28,7 +29,7 @@ pub enum Side {
     Right,
 }
 
-/// What the crew does at the knobs.
+/// What the crew does at the knobs and the softkeys.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Act {
     /// Turns the one for the selected heading by so many clicks of a degree, to the right above zero.
@@ -48,6 +49,10 @@ pub enum Act {
     PushSetting(Side),
     /// Says whether both displays have one altimeter setting.
     SyncSettings(bool),
+    /// Has the display of the first side take its air data from the unit of the second.
+    TakeAir(Side, Side),
+    /// The same for attitude and heading.
+    TakeAttitude(Side, Side),
 }
 
 /// The altimeter setting of a display.
@@ -94,7 +99,7 @@ pub struct Present {
     pub altitude: Option<Feet>,
 }
 
-/// What the crew has selected. Both displays show it.
+/// What the crew has selected.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Crew {
     heading: SelectedHeading,
@@ -103,6 +108,7 @@ pub struct Crew {
     right: Altimeter,
     /// Both have the setting of whichever was changed last.
     synced: bool,
+    units: Choice,
 }
 
 impl Default for Crew {
@@ -114,6 +120,7 @@ impl Default for Crew {
             left: Altimeter::START,
             right: Altimeter::START,
             synced: true,
+            units: Choice::default(),
         }
     }
 }
@@ -140,6 +147,8 @@ impl Crew {
                 // Assumed: the right one takes that of the left, as when a controller fails.
                 self.set(Side::Left, |_| {});
             }
+            Act::TakeAir(side, unit) => self.units.take_air(side, unit),
+            Act::TakeAttitude(side, unit) => self.units.take_attitude(side, unit),
         }
     }
 
@@ -172,6 +181,12 @@ impl Crew {
     #[must_use]
     pub const fn prepared(&self, side: Side) -> Option<AltimeterSetting> {
         self.altimeter(side).prepared
+    }
+
+    /// From which side's units the crew has the displays take their values.
+    #[must_use]
+    pub const fn units(&self) -> &Choice {
+        &self.units
     }
 
     /// Whether the two displays work with different ones.
