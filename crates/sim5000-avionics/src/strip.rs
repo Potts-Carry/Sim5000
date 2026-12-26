@@ -99,7 +99,7 @@ impl EngineStrip {
         {
             return Reading::FAILED;
         }
-        let two = others.iter().all(|tank| tank.state() == State::NoData);
+        let two = others.iter().all(|tank| tank.state() != State::Failed);
         match (left.valid(), right.valid()) {
             (Some(left), Some(right)) if two => {
                 Reading::measured(left + right, f64::MIN..=f64::MAX)
