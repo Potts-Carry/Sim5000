@@ -152,7 +152,9 @@ impl Sources {
 fn of<T: Copy>(messages: &[Message<T>], kind: UnitKind, number: u8) -> Option<Message<T>> {
     let unit = Unit { kind, number };
     let mut messages = messages.iter();
-    messages.find(|said| said.from().unit() == unit).copied()
+    messages
+        .find(|said| said.from().unit().kind == unit.kind)
+        .copied()
 }
 
 /// There is no route, no autopilot and no knob yet. A set says so, and leaves the controls to the pilot.
