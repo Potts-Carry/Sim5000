@@ -61,3 +61,7 @@ SYS-304	as for the choices of the same softkey
 SYS-306	the steps of the second chapter press this softkey on this level, the tables of softkeys do not have it; its place and its kind are not given and are our choice
 PFD-154	the figure has one time of each; it shows a timer with one figure for the hours, and a time of day that would have two in any form
 PFD-155	the table says a red or amber X for every other field and shows none of these; amber as for the vertical speed, because the aircraft can be flown without them
+EIS-001	no text gives the width; measured in figure 3-1, where the strip has 217 of 992 parts
+EIS-010	the text names amber and red for the pointer and the figures; that the scale has the same meaning is seen in the figure
+EIS-025	the original names the condition for all three together, a probe without a value and a bus without power; that each has dashes of its own when it is missing is ours
+EIS-028	the original calls its values an example and leaves them to the flight manual; what it shows without limits is not said and is our choice
