@@ -167,7 +167,7 @@ impl Sensed {
         };
         let taken = |units: Sides, own: &Sources| Sources {
             has_power: own.has_power,
-            attitude: from(units.attitude).attitude,
+            attitude: own.attitude,
             heading: from(units.attitude).heading,
             air: from(units.air).air,
             track: from(units.receiver).track,
