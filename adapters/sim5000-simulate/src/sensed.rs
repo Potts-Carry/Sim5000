@@ -6,7 +6,7 @@
 //! errors of their own, and the world around it. Neither is taken: the shared adapter makes messages of
 //! what the sensors measure, and nothing else goes on from here.
 
-use avionics_base::readings::{AirData, Attitude, Heading, Message};
+use avionics_base::readings::{AirData, Attitude, Heading, Message, Track, Utc, Variation};
 use avionics_base::time::{STEP, Time};
 use avionics_simulate::instant;
 use sim_avionics_bay::{InstalledAvionics, PanelKey, Readings, ServoDemand, Signal, Units, Wanted};
@@ -16,10 +16,10 @@ use crate::Supply;
 use crate::flight::RANGES;
 use crate::set::Set;
 
-/// The units that this deck reads: one attitude reference and one air data unit. It asks for no standby
-/// instrument, for which the simulator would tell how the aircraft really moves.
+/// The units that this deck reads: one attitude reference, one air data unit and one satellite receiver. It
+/// asks for no standby instrument, for which the simulator would tell how the aircraft really moves.
 const UNITS: Units = Units {
-    receivers: 0,
+    receivers: 1,
     attitudes: 1,
     air: 1,
     standby: 0,
@@ -50,6 +50,12 @@ pub(crate) struct Sensed {
     pub(crate) heading: Option<Message<Heading>>,
     /// What the air says.
     pub(crate) air: Option<Message<AirData>>,
+    /// How it goes over the ground.
+    pub(crate) track: Option<Message<Track>>,
+    /// How far magnetic north is from true north where it is.
+    pub(crate) variation: Option<Message<Variation>>,
+    /// What time it is.
+    pub(crate) utc: Option<Message<Utc>>,
 }
 
 impl Sensors {
@@ -91,6 +97,9 @@ impl Sensors {
             attitude: units.attitude.first().copied(),
             heading: units.heading.first().copied(),
             air: units.air.first().copied(),
+            track: units.track.first().copied(),
+            variation: units.variation,
+            utc: units.utc.first().copied(),
         }
     }
 }
@@ -129,18 +138,22 @@ impl InstalledAvionics for Set {
     }
 }
 
-/// Steps `set` at `now` in an aircraft whose two units have `attitude` and `air`.
+/// Steps `set` at `now` in an aircraft whose units have `attitude`, `air` and `fix`.
 #[cfg(test)]
 pub(crate) fn step_with(
     set: &mut Set,
     now: sim_core::SimInstant,
     attitude: Option<sim_core::StampedReading<sim_avionics_bay::Attitude>>,
     air: Option<sim_core::StampedReading<sim_avionics_bay::AirData>>,
+    fix: Option<sim_avionics_bay::SatelliteFix>,
 ) {
     let calm = sim_atmosphere::StandardAtmosphere;
     let _: ServoDemand = set.step(&Readings {
         now,
-        receivers: &[],
+        receivers: &[sim_avionics_bay::SatelliteReceiver {
+            fix,
+            satellites: &[],
+        }],
         attitudes: &[attitude],
         air: &[air],
         standby: &[],
