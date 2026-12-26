@@ -95,3 +95,35 @@ fn the_other_way_to_count_changes_neither_the_time_nor_the_run() {
         }
     }
 }
+
+/// [3: SYS-314, SYS-316, SYS-334]
+#[test]
+fn it_counts_from_the_time_it_was_given() {
+    for (counts, after, reset) in [(Counts::Down, 88, 90), (Counts::Up, 92, 0)] {
+        let mut run = Run::new();
+        run.timer.count(counts);
+        run.timer.start_or_stop();
+        run.timer.give(90);
+        // The steps of the guide start it after that.
+        assert_eq!(run.pass(20), (90, false));
+        assert_eq!(run.timer.face().counts, counts);
+        run.timer.start_or_stop();
+        assert_eq!(run.pass(20), (after, true));
+        run.timer.reset();
+        assert_eq!(run.pass(20), (reset, false));
+    }
+}
+
+#[test]
+fn a_time_has_six_digits_or_none() {
+    let digits = |seconds| {
+        TimerFace {
+            seconds,
+            ..TimerFace::default()
+        }
+        .digits()
+    };
+    assert_eq!(digits(3_600 + 23 * 60 + 45), Some([0, 1, 2, 3, 4, 5]));
+    assert_eq!(digits(359_999), Some([9, 9, 5, 9, 5, 9]));
+    assert_eq!(digits(360_000), None);
+}

@@ -7,7 +7,7 @@
 //! colour.
 
 use sim_glass::{Canvas, Point, Rect, Rgba8, pt};
-use sim5000_avionics::controller::{Button, CodeEntry, Controller, Page};
+use sim5000_avionics::controller::{Button, Controller, Page};
 
 use super::keypad;
 use super::tiles::write;
@@ -45,7 +45,7 @@ const OF_ENTRY: [(Button, [f32; 2]); 1] = [(Button::Enter, [372.0, 477.0])];
 pub(super) fn places(page: Page) -> impl Iterator<Item = (Button, Rect)> {
     let right: &[(Button, [f32; 2])] = match page {
         Page::Messages { .. } => &OF_LIST,
-        Page::Code { .. } => &OF_ENTRY,
+        Page::Code { .. } | Page::Time { .. } => &OF_ENTRY,
         Page::Of(_) | Page::Transponder { .. } => &[],
     };
     let place = |[left, right]: [f32; 2]| Rect::new(left, TOP, right - left, HIGH);
@@ -71,8 +71,7 @@ pub(super) fn draw(canvas: &mut Canvas<'_>, controller: &Controller) {
         let label = match button {
             Button::Back => {
                 // Assumed: it says 'Cancel' as soon as there is something to give up.
-                if matches!(controller.page, Page::Code { entry, .. } if entry != CodeEntry::Present)
-                {
+                if controller.page.has_entry() {
                     back(canvas, DIM);
                     cross(canvas);
                     "Cancel"

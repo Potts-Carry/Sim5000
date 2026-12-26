@@ -31,10 +31,9 @@ fn it_shows_the_time_and_what_the_next_touch_does() {
         seconds: 3_600 + 2 * 60 + 3,
         ..TimerFace::default()
     };
-    let words = |last: &'static str| ["Count", "Up", "Reset", last, "Down"];
+    let words = |last: &'static str| ["Time", "Count", "Up", "Reset", last, "Down"];
     let seen = shown(face);
     assert_eq!(read(&seen, CYAN), ["01:02:03"]);
-    assert_eq!(read(&seen, SUBDUED), ["Time"]);
     assert_eq!(read(&seen, WHITE), words("Start"));
     face.runs = true;
     assert_eq!(read(&shown(face), WHITE), words("Stop"));
@@ -69,12 +68,16 @@ fn a_time_without_room_is_not_cut() {
         (360_000, "--:--:--"),
         (u32::MAX, "--:--:--"),
     ] {
-        assert_eq!(time(seconds), text);
+        let face = TimerFace {
+            seconds,
+            ..TimerFace::default()
+        };
+        assert_eq!(time(face), text);
     }
 }
 
 #[test]
-fn a_touch_finds_every_button_and_not_the_time() {
+fn a_touch_finds_every_button() {
     let mut controller = Controller {
         page: Page::Of(Screen::Timer),
         ..Controller::new(Display::MultiFunction)
@@ -85,7 +88,7 @@ fn a_touch_finds_every_button_and_not_the_time() {
         assert_eq!(found, Some(button));
     }
     assert_eq!(
-        ControllerScreen::button_at(&controller, [240.0, 225.0]),
+        ControllerScreen::button_at(&controller, [60.0, 225.0]),
         None
     );
     // On the first screen there are other buttons in the same places.

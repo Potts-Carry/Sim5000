@@ -24,7 +24,7 @@ pub enum CodeEntry {
     Typed {
         /// The digits, the first one first. Those that are still missing are none.
         digits: [Option<u8>; DIGITS],
-        /// When the last of them came, once all are there.
+        /// When the last of them came, once all are there. None also when they wait for 'Enter'.
         whole_since: Option<Time>,
     },
 }
@@ -75,6 +75,18 @@ impl CodeEntry {
                 [Some(a), Some(b), Some(c), Some(d)] => Code::from_digits([a, b, c, d]),
                 _ => None,
             },
+        }
+    }
+
+    /// The same entry, which from now on counts only with 'Enter'.
+    #[must_use]
+    pub const fn waiting(self) -> Self {
+        match self {
+            Self::Typed { digits, .. } => Self::Typed {
+                digits,
+                whole_since: None,
+            },
+            other => other,
         }
     }
 

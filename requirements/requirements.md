@@ -277,6 +277,8 @@ Where the original is not at one with itself, or leaves something open:
 | SYS-320 | 02537-03a#s1-6-timer | The time of a timer is given on a keypad or with the right knobs. | std | sourced | medium |
 | SYS-321 | 02537-03a#s1-6-timer | Each flight display has a timer of its own, and the touchscreen controller of its side works it. | std | assumed | medium |
 | SYS-322 | 02537-03a#s1-6-timer | 'Reset' stops a timer that runs. Choosing the other way to count changes neither the time nor whether the timer runs, and a countdown that is chosen so has that time as the one it was given. | std | assumed | low |
+| SYS-333 | 02537-03a#s1-6-timer, 02537-03a#fig-4-122 | The keypad for the time of a timer has the digits 1 to 9 in rows of three, 0 below 8, and 'BKSP' at the right of the field. The digits come in from the right, and the place of the next one is lit. | std | derived | medium |
+| SYS-334 | 02537-03a#s1-6-timer | A time with more than 59 minutes or seconds cannot be taken, and a seventh digit does nothing. A timer that is given a time stands until 'Start'. | std | assumed | low |
 
 ### Transponder
 
@@ -290,6 +292,7 @@ Where the original is not at one with itself, or leaves something open:
 | SYS-328 | 02537-03a#s4-4-vfr-code | 'VFR' puts the code for flight under visual rules into the field, 1200 as delivered. It counts after 'Enter'. | std | sourced | medium |
 | SYS-329 | 02537-03a#s4-4-ident-function, 02537-03a#fig-4-62 | 'IDENT' has the transponder identify, and does nothing in standby. While it identifies, 'IDENT' pulsates above the code in the communication bar. | std | sourced | medium |
 | SYS-330 | 02537-03a#fig-4-60 | The first digit takes the place of the code in the field, and a fifth one does nothing. A code that is not whole cannot be taken. As soon as something is entered 'Back' reads 'Cancel'. After 'Enter' the screen is there from which the keypad was opened. | std | assumed | low |
+| SYS-335 | 02537-03a#fig-4-60 | A whole code that is due to count by itself while the transponder tells nothing waits for 'Enter'. It does not count by itself when the transponder speaks again. | std | assumed | low |
 | SYS-331 | 02537-03a#s4-4-flight-id-reporting | 'Flight ID' brings a keypad for the name of the flight, with at most eight characters. | std | sourced | medium |
 | SYS-332 | 02537-03a#s4-4-transponder-selection, 02537-03a#fig-4-52 | 'Active' opens 'Select Active Transponder' with 'XPDR1' and 'XPDR2'; the one in use is highlighted. | std | sourced | medium |
 

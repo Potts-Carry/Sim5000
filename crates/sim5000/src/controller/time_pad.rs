@@ -1,0 +1,98 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Fang Luo
+//! The keypad for the time of the timer. The guide has no picture of it. The places and the looks are those of the
+//! keypad for another timer, 02537-03a#fig-4-122, measured there to about a unit.
+
+use sim_glass::{Canvas, Point, Rect, Rgba8, Text, pt};
+use sim5000_avionics::controller::{Button, Controller, TIME_DIGITS, TimeEntry};
+
+use super::keypad::{DARK, GROUND, LIGHT, backspace, is_on, key};
+use super::tiles::plate;
+use super::words;
+use crate::colours::WHITE;
+
+/// The frame round everything.
+const FRAME: Rect = Rect::new(35.0, 155.0, 408.0, 373.0);
+const EDGE: Rgba8 = Rgba8::rgb(110, 126, 134);
+/// The field, the size of its figures, and how much room a digit and a colon have.
+const FIELD: Rect = Rect::new(152.0, 169.0, 173.0, 33.0);
+const FIGURES: f32 = 20.0;
+const DIGIT: f32 = 16.5;
+const COLON: f32 = 9.0;
+/// 'BKSP'.
+const BACK: Rect = Rect::new(364.0, 163.0, 67.0, 65.0);
+/// The middle of 1, and from one digit to the next.
+const FIRST: Point = Point { x: 148.0, y: 248.0 };
+const APART: [f32; 2] = [90.0, 77.5];
+
+/// The middle of each digit: 1 to 9 in rows of three, and 0 below 8.
+fn digits() -> impl Iterator<Item = (u8, Point)> {
+    (0..=9_u8).map(|digit| {
+        let place = if digit == 0 {
+            10
+        } else {
+            digit.saturating_sub(1)
+        };
+        let [across, down] = [place % 3, place / 3].map(f32::from);
+        let middle = pt(FIRST.x + APART[0] * across, FIRST.y + APART[1] * down);
+        (digit, middle)
+    })
+}
+
+/// The button at a place in the contents.
+pub(super) fn button_at(at: [f32; 2]) -> Option<Button> {
+    let digit = digits().find(|(_, middle)| is_on(at, *middle));
+    let digit = digit.map(|(digit, _)| Button::Digit(digit));
+    digit.or_else(|| super::is_in(BACK, at).then_some(Button::Backspace))
+}
+
+/// Draws the keypad with what has been entered.
+pub(super) fn draw(canvas: &mut Canvas<'_>, controller: &Controller, entry: TimeEntry) {
+    canvas.rounded(FRAME, 5.0, None, Some((1.5, EDGE)));
+    let (shown, count) = match entry {
+        TimeEntry::Present => (controller.timer.digits(), 0),
+        TimeEntry::Typed { digits, count } => (Some(digits), count),
+    };
+    canvas.rounded(FIELD, 3.0, Some(GROUND), None);
+    field(canvas, shown, count);
+    for (digit, middle) in digits() {
+        key(canvas, middle, digit, controller.has(Button::Digit(digit)));
+    }
+    let colour = plate(canvas, BACK, controller.has(Button::Backspace));
+    backspace(canvas, BACK, colour, "BKSP");
+}
+
+/// The time in the field. The digits of the crew are white and the others dark, and the place where the next
+/// one comes in is lit. A time without room has dashes.
+fn field(canvas: &mut Canvas<'_>, shown: Option<[u8; TIME_DIGITS]>, count: usize) {
+    let y = FIELD.centre().y;
+    let mut left = FIELD.centre().x - DIGIT * 3.0 - COLON;
+    for place in 0..TIME_DIGITS {
+        if place == 2 || place == 4 {
+            figure(canvas, pt(left + COLON / 2.0, y), DARK, ":");
+            left += COLON;
+        }
+        let from_right = TIME_DIGITS.saturating_sub(place);
+        let is_last = from_right == 1;
+        if is_last {
+            canvas.fill(Rect::new(left, FIELD.y + 3.0, DIGIT, FIELD.h - 6.0), LIGHT);
+        }
+        let digit = shown.and_then(|digits| digits.get(place).copied());
+        let digit = digit.map_or_else(|| "-".to_owned(), |digit| digit.to_string());
+        let is_new = from_right <= count && !is_last;
+        let colour = if is_new { WHITE } else { DARK };
+        figure(canvas, pt(left + DIGIT / 2.0, y), colour, &digit);
+        left += DIGIT;
+    }
+}
+
+fn figure(canvas: &mut Canvas<'_>, at: Point, colour: Rgba8, text: &str) {
+    let style = Text {
+        colour,
+        ..words(FIGURES)
+    };
+    canvas.text(at, style, text);
+}
+
+#[cfg(test)]
+mod tests;
