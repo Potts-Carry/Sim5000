@@ -8,7 +8,8 @@ use std::time::Duration;
 use sim_avionics_panel::{CockpitScreen, ScreenPicture};
 use sim_glass::UnitFrame;
 use sim_glass_screen::{Camera, Due, Offer, Shown, WaitingScreen, Went};
-use sim5000::{DisplayError, FlightDisplay, Instrument, MultiFunctionDisplay};
+use sim5000::{ControllerScreen, DisplayError, FlightDisplay, Instrument, MultiFunctionDisplay};
+use sim5000_avionics::controller::Controller;
 use sim5000_avionics::strip::EngineStrip;
 use sim5000_avionics::unit::FlightUnit;
 use tracing::warn;
@@ -23,8 +24,8 @@ pub(super) trait Draws: Sized {
     /// One that has drawn nothing yet.
     fn new() -> Result<Self, DisplayError>;
 
-    /// What `unit` shows.
-    fn made(&mut self, unit: &Self::Unit) -> Result<Made, DisplayError>;
+    /// What `unit` shows on a screen of `size` pixels.
+    fn made(&mut self, unit: &Self::Unit, size: [u32; 2]) -> Result<Made, DisplayError>;
 }
 
 /// A frame that was made.
@@ -43,7 +44,7 @@ impl Draws for FlightDisplay {
         Self::new()
     }
 
-    fn made(&mut self, unit: &FlightUnit) -> Result<Made, DisplayError> {
+    fn made(&mut self, unit: &FlightUnit, _: [u32; 2]) -> Result<Made, DisplayError> {
         let picture = self.picture(unit)?;
         let crossed_out: Vec<Instrument> = picture.failed.iter().map(|(one, _)| *one).collect();
         let trouble = !crossed_out.is_empty();
@@ -62,12 +63,57 @@ impl Draws for MultiFunctionDisplay {
         Self::new()
     }
 
-    fn made(&mut self, strip: &EngineStrip) -> Result<Made, DisplayError> {
+    fn made(&mut self, strip: &EngineStrip, _: [u32; 2]) -> Result<Made, DisplayError> {
         Ok(Made {
             frame: self.frame(strip)?,
             is_flown_by: false,
             trouble: None,
         })
+    }
+}
+
+/// The page of a controller never stretches: see [`fitted`].
+impl Draws for ControllerScreen {
+    type Unit = Controller;
+
+    fn new() -> Result<Self, DisplayError> {
+        Self::new()
+    }
+
+    fn made(&mut self, controller: &Controller, size: [u32; 2]) -> Result<Made, DisplayError> {
+        Ok(Made {
+            frame: fitted(self.frame(controller)?, size),
+            is_flown_by: false,
+            trouble: None,
+        })
+    }
+}
+
+/// The same frame on a screen that has the shape of `size`. A camera draws a frame from edge to edge, so
+/// where the shape is another the frame gets a strip that stays dark: above when the screen is higher, as
+/// the label bar belongs next to the knobs below, and on both sides when it is wider.
+fn fitted(frame: UnitFrame, size: [u32; 2]) -> UnitFrame {
+    let ([width, height], [across, down]) = (frame.size, size.map(u64::from));
+    // How long the other side is when this one is `side` long, to the nearest unit.
+    let beside = |side: u32, long: u64, short: u64| {
+        let units = (u64::from(side) * long + short / 2).checked_div(short);
+        units.and_then(|units| u32::try_from(units).ok())
+    };
+    let whole = [
+        beside(height, across, down).map_or(width, |units| units.max(width)),
+        beside(width, down, across).map_or(height, |units| units.max(height)),
+    ];
+    let right = (whole[0] - width) as f32 / 2.0;
+    let below = (whole[1] - height) as f32;
+    let UnitFrame { mut sheets, .. } = frame;
+    for slot in sheets.iter_mut().flat_map(|sheet| &mut sheet.scenes) {
+        slot.rect.x += right;
+        slot.rect.y += below;
+    }
+    UnitFrame {
+        size: whole,
+        brightness: frame.brightness,
+        sheets,
     }
 }
 
@@ -108,7 +154,7 @@ impl<D: Draws, E: Error + 'static> Face<D, E> {
             return Due::Nothing;
         };
         let display = self.display.as_mut().map_err(|why| *why);
-        let made = match display.and_then(|display| display.made(running.unit)) {
+        let made = match display.and_then(|display| display.made(running.unit, size)) {
             Ok(made) => made,
             Err(why) => {
                 self.go_dark();

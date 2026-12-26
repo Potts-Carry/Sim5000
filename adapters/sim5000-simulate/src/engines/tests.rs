@@ -34,7 +34,7 @@ const TWO: [Option<f64>; 5] = [Some(2_750.0), Some(2_650.0), None, None, None];
 
 /// What the strip shows after a step in which the air data units say `air`.
 fn shown(airframe: &AirframeArticulation, air: [Option<AirData>; 2]) -> EngineStrip {
-    let mut set = Set::switched_on(&[], [None; 3]);
+    let mut set = Set::switched_on(&[], [None; 5]);
     let sides: [Measured; 2] = air.map(|air| measured(20, None, air));
     step_in(&mut set, sim(20), sides, &[], airframe);
     *set.multi_function().unwrap().unit
@@ -129,7 +129,7 @@ fn the_air_is_that_of_the_left_side_and_of_the_right_one_without_it() {
 
 #[test]
 fn values_that_are_not_renewed_do_not_stay() {
-    let mut set = Set::switched_on(&[], [None; 3]);
+    let mut set = Set::switched_on(&[], [None; 5]);
     let sides = [Measured::default(); 2];
     step_in(&mut set, sim(20), sides, &[], &flown(TWO));
     let strip = *set.multi_function().unwrap().unit;

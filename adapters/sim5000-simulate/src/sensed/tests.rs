@@ -24,9 +24,10 @@ fn told(unit: &str) -> Vec<Signal> {
 }
 
 /// Which of the displays with these `supplies` have power by these `values` of what is `told`: the left and
-/// the right flight display and the multi-function display.
+/// the right flight display and the multi-function display. The controllers have no known supply.
 fn powered(told: &[Signal], supplies: [Option<&Supply>; 3], values: &[Option<f64>]) -> [bool; 3] {
-    let sensors = Sensors::among(told, supplies);
+    let [left, right, centre] = supplies;
+    let sensors = Sensors::among(told, [left, right, centre, None, None]);
     let feeds = [sensors.left_feed, sensors.right_feed, sensors.centre_feed];
     feeds.map(|feed| sensors.has_power(feed, values))
 }
@@ -82,15 +83,37 @@ fn each_display_goes_by_the_voltage_of_its_own_supply() {
     assert_eq!(powered(&told("mV"), both, &[None; 2]), [true, false, true]);
 }
 
+/// Neither the supplies before theirs nor one that is not known changes which signal is a controller's.
+#[test]
+fn each_controller_goes_by_the_voltage_of_its_own_supply() {
+    let one = supply();
+    let other = Supply {
+        signal: "made_up.other".to_owned(),
+        least_v: 20.0,
+    };
+    for before in [[None; 3], [None, Some(&one), None], [Some(&other); 3]] {
+        let [left, right, centre] = before;
+        let feeds = [left, right, centre, Some(&one), Some(&other)];
+        let sensors = Sensors::among(&told("V"), feeds);
+        let have_power = |values: [f64; 2]| {
+            let values = values.map(Some);
+            (sensors.controller_feeds).map(|feed| sensors.has_power(feed, &values))
+        };
+        // The aircraft tells the voltage of the other one first.
+        assert_eq!(have_power([19.0, 19.0]), [true, false]);
+        assert_eq!(have_power([21.0, 17.0]), [false, true]);
+    }
+}
+
 #[test]
 fn a_set_steps_every_twenty_milliseconds() {
-    let period = Set::switched_on(&[], [None; 3]).period();
+    let period = Set::switched_on(&[], [None; 5]).period();
     assert_eq!(period, TickSpan::from_ticks(TICKS_PER_SECOND / 50));
 }
 
 /// Steps a set every 20 ms up to `until`, with what `sides` gives at each, and says what both displays know.
 fn seen(until: u64, sides: impl Fn(u64) -> [Measured; 2]) -> [Flight; 2] {
-    let mut set = Set::switched_on(&[], [None; 3]);
+    let mut set = Set::switched_on(&[], [None; 5]);
     for millis in (20..=until).step_by(20) {
         step_with(&mut set, sim(millis), sides(millis), &[]);
     }
@@ -191,7 +214,7 @@ fn a_display_whose_supply_fails_goes_dark_and_the_other_goes_on() {
         ([None, UP], [true, false]),
         ([None, None], [false, false]),
     ] {
-        let mut set = Set::switched_on(&told("V"), [Some(&left), Some(&right), None]);
+        let mut set = Set::switched_on(&told("V"), [Some(&left), Some(&right), None, None, None]);
         step_with(&mut set, sim(20), [works(20); 2], &volts);
         let runs = [Side::Left, Side::Right].map(|one| set.flight_display(one).is_some());
         assert_eq!(runs, wanted, "{volts:?}");
@@ -200,7 +223,7 @@ fn a_display_whose_supply_fails_goes_dark_and_the_other_goes_on() {
 
 #[test]
 fn the_keys_for_the_heading_work_with_the_next_step_and_a_copy_has_them_too() {
-    let mut set = Set::switched_on(&[], [None; 3]);
+    let mut set = Set::switched_on(&[], [None; 5]);
     let selected = |set: &Set| {
         let unit = set.flight_display(Side::Right).unwrap().unit;
         unit.flight().selected_heading_deg
@@ -225,7 +248,7 @@ fn the_keys_for_the_heading_work_with_the_next_step_and_a_copy_has_them_too() {
 
 #[test]
 fn the_keys_for_the_altimeter_are_the_knob_of_the_left_side_and_its_push() {
-    let mut set = Set::switched_on(&[], [None; 3]);
+    let mut set = Set::switched_on(&[], [None; 5]);
     let mut after = |keys: &[PanelKey], millis: u64| {
         for key in keys {
             set.press(*key);
@@ -246,7 +269,7 @@ fn the_keys_for_the_altimeter_are_the_knob_of_the_left_side_and_its_push() {
 /// [3: PFD-156]
 #[test]
 fn a_display_takes_all_that_the_attitude_unit_of_the_other_side_gives() {
-    let mut set = Set::switched_on(&[], [None; 3]);
+    let mut set = Set::switched_on(&[], [None; 5]);
     let mut after = |millis, take: Option<Act>| {
         take.into_iter().for_each(|act| set.act(act));
         let sides = [Measured::default(), measured(millis, Some(LIES), Some(AIR))];
@@ -271,7 +294,7 @@ fn a_display_takes_all_that_the_attitude_unit_of_the_other_side_gives() {
 
 #[test]
 fn both_displays_know_when_a_wheel_carries_the_aircraft() {
-    let mut set = Set::switched_on(&[], [None; 3]);
+    let mut set = Set::switched_on(&[], [None; 5]);
     let wheels = [[true; 3], [false, true, false], [false; 3]];
     for (millis, gear_wow) in [20, 40, 60].into_iter().zip(wheels) {
         let airframe = sim_core::AirframeArticulation {
