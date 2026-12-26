@@ -22,7 +22,7 @@ pub enum Instrument {
     Altitude,
     /// The scale of the vertical speed.
     VerticalSpeed,
-    /// The compass with the track and the rate of turn.
+    /// The compass with the track, the selected heading and the rate of turn.
     Compass,
 }
 

@@ -15,6 +15,7 @@ use sim_avionics_bay::{InstalledAvionics, PanelKey, Readings, ServoDemand, Signa
 use sim_core::{TICKS_PER_SECOND, TickSpan};
 
 use crate::Supply;
+use crate::deck::Act;
 use crate::flight::RANGES;
 use crate::set::Set;
 
@@ -155,7 +156,7 @@ fn of<T: Copy>(messages: &[Message<T>], kind: UnitKind, number: u8) -> Option<Me
     messages.find(|said| said.from().unit() == unit).copied()
 }
 
-/// There is no route, no autopilot and no knob yet. A set says so, and leaves the controls to the pilot.
+/// There is no route and no autopilot yet. A set says so, and leaves the controls to the pilot.
 impl InstalledAvionics for Set {
     fn period(&self) -> TickSpan {
         let millis = u64::try_from(STEP.as_millis()).unwrap_or(u64::MAX);
@@ -181,7 +182,15 @@ impl InstalledAvionics for Set {
         false
     }
 
-    fn press(&mut self, _key: PanelKey) {}
+    /// The altimeter cannot be set yet.
+    fn press(&mut self, key: PanelKey) {
+        match key {
+            PanelKey::HeadingLeft => self.act(Act::TurnHeading(-1)),
+            PanelKey::HeadingRight => self.act(Act::TurnHeading(1)),
+            PanelKey::HeadingSync => self.act(Act::TakeHeading),
+            PanelKey::Autopilot | PanelKey::BaroDown | PanelKey::BaroUp | PanelKey::BaroLocal => {}
+        }
+    }
 
     fn wanted(&self) -> Option<&Wanted> {
         let wanted = &self.sensors().wanted;
