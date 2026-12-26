@@ -114,6 +114,7 @@ fn in_order(is_left: bool, one: Measured, other: Measured) -> [Measured; 2] {
     if is_left { [one, other] } else { [other, one] }
 }
 
+/// All but the receiver, which both displays then share.
 #[test]
 fn the_failure_of_one_side_leaves_the_other_as_it_was() {
     let [left, right] = seen(4_000, |millis| [works(millis); 2]);
@@ -136,16 +137,28 @@ fn the_failure_of_one_side_leaves_the_other_as_it_was() {
             let [works, failed] = after;
             [failed, works]
         };
+        let shared = works
+            .notices
+            .into_iter()
+            .flatten()
+            .map(|one| one.to_string());
+        let number = if is_left { 2 } else { 1 };
+        assert_eq!(shared.collect::<Vec<_>>(), [format!("BOTH ON GPS{number}")]);
+        let works = Flight {
+            notices: left.notices,
+            ..works
+        };
         assert_eq!(works, left, "the left failed: {is_left}");
         for value in [failed.pitch_deg, failed.heading_deg, failed.altitude_ft] {
             assert_eq!(value.state(), State::Failed);
         }
-        assert_eq!(failed.track_deg.state(), State::NoData);
+        assert_eq!(failed.track_deg, left.track_deg);
+        assert_eq!(failed.utc_s, left.utc_s);
     }
 }
 
 #[test]
-fn a_side_whose_units_never_speak_has_nothing_of_the_other() {
+fn a_side_whose_units_never_speak_has_nothing_of_the_other_but_its_receiver() {
     for is_left in [true, false] {
         let [left, right] = seen(1_000, |millis| {
             in_order(is_left, Measured::default(), works(millis))
@@ -156,15 +169,11 @@ fn a_side_whose_units_never_speak_has_nothing_of_the_other() {
             (right, left)
         };
         assert_eq!(works.airspeed_kt.state(), State::Valid);
-        for value in [
-            silent.pitch_deg,
-            silent.heading_deg,
-            silent.airspeed_kt,
-            silent.track_deg,
-            silent.utc_s,
-        ] {
+        for value in [silent.pitch_deg, silent.heading_deg, silent.airspeed_kt] {
             assert_eq!(value.state(), State::NoData);
         }
+        assert_eq!(silent.track_deg.state(), State::Valid);
+        assert_eq!(silent.utc_s, works.utc_s);
     }
 }
 
