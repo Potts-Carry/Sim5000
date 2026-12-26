@@ -13,6 +13,7 @@ workspace = true
 
 [dependencies]
 avionics-base = { workspace = true }
+avionics-simulate = { workspace = true }
 pollster = { workspace = true }
 sim-avionics-bay = { workspace = true }
 sim-avionics-panel = { workspace = true }
@@ -26,3 +27,10 @@ sim5000-avionics = { path = "../../crates/sim5000-avionics" }
 thiserror = { workspace = true }
 tracing = { workspace = true }
 wgpu = { workspace = true }
+
+[dev-dependencies]
+glam = { workspace = true }
+sim-atmosphere = { workspace = true }
+sim-geo = { workspace = true }
+sim-navaids = { workspace = true }
+sim-rf = { workspace = true }

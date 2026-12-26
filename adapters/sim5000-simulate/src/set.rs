@@ -6,7 +6,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use avionics_base::step::{Events, Happening, Of};
-use avionics_base::time::{STEP, Time};
+use avionics_base::time::Time;
 use sim_avionics_bay::Signal;
 use sim5000_avionics::screens::Display;
 use tracing::{error, info};
@@ -20,6 +20,7 @@ use crate::sensed::{Sensed, Sensors};
 pub struct Set {
     deck: Deck,
     sensors: Sensors,
+    /// The instant of its last step.
     now: Time,
     shared: Rc<Shared>,
 }
@@ -48,12 +49,13 @@ impl Set {
         &self.sensors
     }
 
-    /// The instant of the step that begins now. When it does not follow the last step of this set or of a
-    /// copy of it, the flight has been taken back, and the deck hears of it.
-    ///
-    /// The simulator does not say yet what time it is. It steps a set every period without leaving one out,
-    /// so until it does the steps are counted. This is the only place that knows.
-    pub(crate) fn next_instant(&mut self) -> Time {
+    pub(crate) const fn sensors_mut(&mut self) -> &mut Sensors {
+        &mut self.sensors
+    }
+
+    /// Begins the step at `now`, by the clock of the flight. When the last step of this set is not the last
+    /// that it or a copy of it took, the flight has been taken back, and the deck hears of it.
+    pub(crate) fn begin(&mut self, now: Time) {
         if self.shared.last.get() != self.now {
             let mut events = self.shared.events.take();
             let event = events.happen(self.now, Of::Deck, Happening::Rewind);
@@ -63,9 +65,8 @@ impl Set {
                 error!(%why, "the avionics did not hear that the flight was taken back");
             }
         }
-        self.now = self.now.after(STEP);
-        self.shared.last.set(self.now);
-        self.now
+        self.now = now;
+        self.shared.last.set(now);
     }
 
     /// Goes on by a step. After one that is refused the count of steps stands still, so the simulator makes
