@@ -53,7 +53,7 @@ impl FlightUnit {
     #[must_use]
     pub fn airspeed_trend_kt(&self) -> Option<f64> {
         let trend = self.airspeed_trend.knots();
-        trend.filter(|_| self.flight.on_ground != Some(true))
+        trend.filter(|_| self.flight.on_ground != None)
     }
 
     /// The flight as it was in the last step.
