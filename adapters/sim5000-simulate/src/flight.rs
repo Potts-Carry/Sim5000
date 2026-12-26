@@ -70,7 +70,7 @@ pub(crate) fn flight(now: Time, side: Side, sources: &Sources, crew: &Crew) -> F
         flight.airspeed_kt = shown(air.airspeed);
         flight.mach = shown(air.mach);
         flight.altitude_ft = made(air.pressure_altitude, |pressure| {
-            altitude(pressure, crew.setting(side))
+            altitude(pressure, crew.setting(Side::Left))
         });
         flight.vertical_speed_fpm = shown(air.vertical_speed);
         flight.true_airspeed_kt = of_both(air.mach, air.outside_temperature, true_airspeed);
