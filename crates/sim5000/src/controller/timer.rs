@@ -1,15 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Fang Luo
 //! The screen 'Timer': 02537-03a#fig-1-31. The places are measured there, to about a unit.
-//!
-//! The button with the time opens a keypad in the original. There is none yet, so it is subdued; the time
-//! itself is not.
 
 use sim_glass::{Canvas, Rect, Rgba8, pt};
 use sim5000_avionics::controller::Button;
 use sim5000_avionics::timer::{Counts, TimerFace};
 
-use super::tiles::{LETTERS, SUBDUED, plate, write};
+use super::tiles::{LETTERS, plate, write};
 use crate::colours::{CYAN, GREEN, WHITE};
 
 /// The button with the time.
@@ -33,6 +30,7 @@ const BESIDE: f32 = 17.0;
 /// Where a button on this screen is, if it is on it.
 pub(super) const fn place(button: Button) -> Option<Rect> {
     Some(match button {
+        Button::Time => TIME,
         Button::Count(Counts::Up) => Rect::new(175.0, 329.0, 130.0, 66.0),
         Button::Count(Counts::Down) => Rect::new(175.0, 399.0, 130.0, 66.0),
         Button::Reset => Rect::new(30.0, 378.0, 110.0, 74.0),
@@ -43,12 +41,6 @@ pub(super) const fn place(button: Button) -> Option<Rect> {
 
 /// Draws the timer that shows `face`.
 pub(super) fn draw(canvas: &mut Canvas<'_>, face: TimerFace) {
-    let middle = TIME.centre().x;
-    plate(canvas, TIME, false);
-    let room = TIME.w - 10.0;
-    write(canvas, pt(middle, NAME), (LETTERS, SUBDUED), room, "Time");
-    let time = time(face.seconds);
-    write(canvas, pt(middle, FIGURES), (LARGE, CYAN), room, &time);
     canvas.rounded(COUNT, 5.0, None, Some((1.5, FRAME)));
     let name = pt(COUNT.centre().x, COUNT_NAME);
     write(canvas, name, (LETTERS, WHITE), COUNT.w, "Count");
@@ -58,7 +50,12 @@ pub(super) fn draw(canvas: &mut Canvas<'_>, face: TimerFace) {
         };
         plate(canvas, place, true);
         let middle = place.centre();
-        if let Button::Count(counts) = button {
+        if button == Button::Time {
+            let room = place.w - 10.0;
+            write(canvas, pt(middle.x, NAME), (LETTERS, WHITE), room, "Time");
+            let at = pt(middle.x, FIGURES);
+            write(canvas, at, (LARGE, CYAN), room, &time(face));
+        } else if let Button::Count(counts) = button {
             let name = match counts {
                 Counts::Up => "Up",
                 Counts::Down => "Down",
@@ -84,15 +81,14 @@ pub(super) fn bar(canvas: &mut Canvas<'_>, middle: f32, top: f32, is_chosen: boo
     canvas.rounded(bar, 2.0, Some(colour), None);
 }
 
-/// `seconds` in hours, minutes and seconds, each with two figures. From a hundred hours on there are dashes:
+/// The time in hours, minutes and seconds, each with two figures. From a hundred hours on there are dashes:
 /// the flight display has no room for more either.
-fn time(seconds: u32) -> String {
-    let (hours, minutes, seconds) = (seconds / 3_600, seconds / 60 % 60, seconds % 60);
-    if hours < 100 {
-        format!("{hours:02}:{minutes:02}:{seconds:02}")
-    } else {
-        "--:--:--".to_owned()
-    }
+fn time(face: TimerFace) -> String {
+    let digits = face.digits();
+    digits.map_or_else(
+        || "--:--:--".to_owned(),
+        |[a, b, c, d, e, f]| format!("{a}{b}:{c}{d}:{e}{f}"),
+    )
 }
 
 #[cfg(test)]

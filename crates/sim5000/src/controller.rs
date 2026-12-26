@@ -12,6 +12,7 @@ mod messages;
 mod modes;
 mod plate;
 mod tiles;
+mod time_pad;
 mod timer;
 
 use sim_glass::{
@@ -80,6 +81,7 @@ impl ControllerScreen {
             }
             Page::Transponder { .. } => below(modes::places(), at),
             Page::Code { .. } => keypad::button_at(at),
+            Page::Time { .. } => time_pad::button_at(at),
             Page::Messages { .. } => None,
         };
         let bars = buttons::places(page).chain(communication::places());
@@ -105,6 +107,7 @@ impl ControllerScreen {
                 }
                 Page::Transponder { .. } => modes::draw(canvas, controller),
                 Page::Code { entry, .. } => keypad::draw(canvas, controller, entry),
+                Page::Time { entry } => time_pad::draw(canvas, controller, entry),
             }
             buttons::draw(canvas, controller);
             communication::draw(canvas, controller);
