@@ -10,7 +10,7 @@ use avionics_base::readings::{Radio, Reading, State};
 use avionics_base::transponder::{Mode, Working};
 use sim_glass::{Canvas, FaceId, Rect, Rgba8, Text, pt};
 use sim5000_avionics::controller::{
-    BarEnd, Channel, Com, Communication, Controller, Zone, bar_end,
+    BarEnd, Button, Channel, Com, Communication, Controller, Zone, bar_end,
 };
 
 use super::plate::{self, Parted, Tone};
@@ -45,6 +45,17 @@ const fn frame(left: f32, right: f32) -> Rect {
 /// Letters of a name.
 const fn name(colour: Rgba8) -> Text {
     Text::new(FaceId::Flight, NAME, colour)
+}
+
+/// The buttons of the bar that lead somewhere, on a controller whose bar ends with the transponder: its mode
+/// above its code.
+pub(super) fn places() -> impl Iterator<Item = (Button, Rect)> {
+    let half = |button, top| (button, Rect::new(END.x, END.y + top, END.w, END.h / 2.0));
+    [
+        half(Button::Transponder, 0.0),
+        half(Button::Code, END.h / 2.0),
+    ]
+    .into_iter()
 }
 
 /// Draws the bar.
@@ -178,7 +189,10 @@ fn transponder(canvas: &mut Canvas<'_>, told: &Communication) {
     };
     let style = Text::new(FaceId::Flight, 22.0, colour);
     canvas.text_within(pt(middle + 2.0, 103.6), style, 66.0, &figures);
-    if set.replying.known() == Some(true) {
+    if set.identifying.known() == Some(true) {
+        // 02537-03a#fig-4-62.
+        canvas.text(pt(middle, 81.0), name(GREEN), "IDENT");
+    } else if set.replying.known() == Some(true) {
         let at = pt(462.7, 78.5);
         canvas.disc(at, 7.5, WHITE);
         canvas.text(at, Text::new(FaceId::Flight, 8.5, BLACK), "R");

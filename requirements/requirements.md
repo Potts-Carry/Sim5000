@@ -44,7 +44,7 @@ Not yet here from chapter 3:
 - the pane of a display in reversion, and the knobs that choose the reversion
 - the tests of the systems, the page for the propulsion, and the values on `N1%` that only the second form of the strip has
 
-Of the other chapters only the places that the rows cite have been read: the page of figure 6-111, and in the third the display of the crew alerts and the reversion.
+Of the other chapters only the places that the rows cite have been read: the page of figure 6-111, and in the third the display of the crew alerts and the reversion, and in the fourth the section about the transponder.
 
 Where the original is not at one with itself, or leaves something open:
 
@@ -277,6 +277,21 @@ Where the original is not at one with itself, or leaves something open:
 | SYS-320 | 02537-03a#s1-6-timer | The time of a timer is given on a keypad or with the right knobs. | std | sourced | medium |
 | SYS-321 | 02537-03a#s1-6-timer | Each flight display has a timer of its own, and the touchscreen controller of its side works it. | std | assumed | medium |
 | SYS-322 | 02537-03a#s1-6-timer | 'Reset' stops a timer that runs. Choosing the other way to count changes neither the time nor whether the timer runs, and a countdown that is chosen so has that time as the one it was given. | std | assumed | low |
+
+### Transponder
+
+| id | source | requirement | gear | basis | level |
+|---|---|---|---|---|---|
+| SYS-323 | 02537-03a#s4-4-transponder-controls, 02537-03a#fig-4-51 | In the communication bar a touch on the mode of the transponder opens 'Transponder', and one on its code opens 'Transponder 1' or 'Transponder 2', after the one in use. | std | sourced | medium |
+| SYS-324 | 02537-03a#fig-4-53 | 'Transponder': at the left a frame 'XPDR/TCAS Mode' with 'Auto', 'TA Only', 'Altitude Reporting', 'On' and 'Standby' from above, the chosen one with the green bar; at the right 'Active' with the transponder in use, and 'Flight ID' below it. | std | sourced | medium |
+| SYS-325 | 02537-03a#s4-4-transponder-mode-selection | With 'Altitude Reporting' the transponder answers with the altitude, with 'On' without it, and with 'Standby' not at all. Its code can be changed in each of them. | std | sourced | medium |
+| SYS-326 | 02537-03a#tab-4-2 | For the transponder 'Auto' and 'TA Only' are the same as 'Altitude Reporting'; they differ in what the traffic system does. | std | sourced | medium |
+| SYS-327 | 02537-03a#fig-4-60, 02537-03a#fig-4-61 | 'Transponder 1': a field with the present code, which is highlighted, 'Bksp' at its right, the digits 0 to 7 in two rows of four, and 'IDENT' and 'VFR' below them. 'Enter' stands at the right end of the button bar. | std | sourced | medium |
+| SYS-328 | 02537-03a#s4-4-vfr-code | 'VFR' puts the code for flight under visual rules into the field, 1200 as delivered. It counts after 'Enter'. | std | sourced | medium |
+| SYS-329 | 02537-03a#s4-4-ident-function, 02537-03a#fig-4-62 | 'IDENT' has the transponder identify, and does nothing in standby. While it identifies, 'IDENT' pulsates above the code in the communication bar. | std | sourced | medium |
+| SYS-330 | 02537-03a#fig-4-60 | The first digit takes the place of the code in the field, and a fifth one does nothing. A code that is not whole cannot be taken. As soon as something is entered 'Back' reads 'Cancel'. After 'Enter' the screen is there from which the keypad was opened. | std | assumed | low |
+| SYS-331 | 02537-03a#s4-4-flight-id-reporting | 'Flight ID' brings a keypad for the name of the flight, with at most eight characters. | std | sourced | medium |
+| SYS-332 | 02537-03a#s4-4-transponder-selection, 02537-03a#fig-4-52 | 'Active' opens 'Select Active Transponder' with 'XPDR1' and 'XPDR2'; the one in use is highlighted. | std | sourced | medium |
 
 ### Who controls which pane
 

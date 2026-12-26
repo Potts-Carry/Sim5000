@@ -63,6 +63,7 @@ SYS-312	the original does not say in which order they stand or how long one stay
 SYS-313	no text says what it looks like; seen in figures 1-26 and 3-12
 SYS-321	the steps name a timer of the first flight display, so there is more than one; that the controller of each side works that of its side is ours
 SYS-322	not said; the time and the run of the timer are kept because the crew did not ask to change them
+SYS-330	the steps only say that the digits are chosen and that 'Cancel' gives the entry up; the figures show the field before anything is entered
 PFD-154	the figure has one time of each; it shows a timer with one figure for the hours, and a time of day that would have two in any form
 PFD-155	the table says a red or amber X for every other field and shows none of these; amber as for the vertical speed, because the aircraft can be flown without them
 PFD-160	no text says colour or place; seen in figure 2-63, and that the third line is that of the receiver is ours

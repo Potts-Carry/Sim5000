@@ -324,3 +324,15 @@ fn the_grounds_of_both_bars_are_smooth() {
         }
     }
 }
+
+/// [3: SYS-329]
+#[test]
+fn the_bar_says_that_the_transponder_identifies() {
+    let mut told = figure();
+    assert!(!words(&seen(told), GREEN).contains(&"IDENT".to_owned()));
+    told.transponder.identifying = Reading::told(true);
+    let seen = seen(told);
+    assert_eq!(words(&seen, GREEN), ["133.30", "IDENT", "1200"]);
+    let [code, ident] = ["1200", "IDENT"].map(|word| at(&seen, word)[1]);
+    assert!(ident < code - 15.0);
+}

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Fang Luo
 use sim_glass::{FaceId, Faces};
-use sim5000_avionics::controller::{Controller, Page, Screen};
+use sim5000_avionics::controller::{Before, Controller, Page, Screen};
 use sim5000_avionics::messages::Health;
 use sim5000_avionics::reading::State;
 use sim5000_avionics::screens::Display;
@@ -28,6 +28,11 @@ const NO_AIR: Health = Health {
 const NEITHER: Health = Health {
     air: State::Failed,
     ..NO_FIX
+};
+
+const LIST: Page = Page::Messages {
+    above: 3,
+    over: Before::Screen(Screen::Home),
 };
 
 /// The messages after units that did as each of these says, one step after the other.
@@ -60,7 +65,7 @@ fn shown(controller: &Controller) -> Vec<Seen> {
 }
 
 fn list(messages: Messages, above: usize) -> Vec<Seen> {
-    let over = Screen::Home;
+    let over = Before::Screen(Screen::Home);
     shown(&controller(Page::Messages { above, over }, messages))
 }
 
@@ -170,7 +175,9 @@ fn every_label_is_on_its_button() {
     let bar = bar(&list(ten(), 3));
     let labels = ["Back", "Home", "MSG", "Up", "Down"];
     assert_eq!(bar.len(), labels.len());
-    for ((_, place), (expected, (label, [x, y]))) in buttons::places().zip(labels.iter().zip(bar)) {
+    for ((_, place), (expected, (label, [x, y]))) in
+        buttons::places(LIST).zip(labels.iter().zip(bar))
+    {
         assert_eq!(label, *expected);
         assert!((place.x..place.right()).contains(&x) && (place.y..place.bottom()).contains(&y));
         assert!(place.y >= 536.0 && place.bottom() <= 605.0);

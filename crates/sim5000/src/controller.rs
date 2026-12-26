@@ -7,7 +7,9 @@
 
 mod buttons;
 mod communication;
+mod keypad;
 mod messages;
+mod modes;
 mod plate;
 mod tiles;
 mod timer;
@@ -62,26 +64,27 @@ impl ControllerScreen {
         })
     }
 
-    /// The button at a place on the glass while it shows `page`, in units from the upper left corner. It may be
-    /// one that is not there or does nothing now: [`Page::has`].
+    /// The button at a place on the glass of `controller`, in units from the upper left corner. It may be one
+    /// that does nothing now: [`Controller::has`].
     #[must_use]
-    pub fn button_at(page: Page, [x, y]: [f32; 2]) -> Option<Button> {
-        let is_at = |place: Rect| {
-            (place.x..=place.right()).contains(&x) && (place.y..=place.bottom()).contains(&y)
-        };
-        let bar = buttons::places().find(|(_, place)| is_at(*place));
+    pub fn button_at(controller: &Controller, at: [f32; 2]) -> Option<Button> {
+        let page = controller.page;
         let contents = || match page {
             Page::Of(Screen::Timer) => {
-                let mut all = Button::TIMER.into_iter();
-                all.find(|button| timer::place(*button).is_some_and(is_at))
+                let place = |button| timer::place(button).map(|place| (button, place));
+                below(Button::TIMER.into_iter().filter_map(place), at)
             }
             Page::Of(screen) => {
-                let found = tiles::places(screen).find(|(_, place)| is_at(*place));
-                found.map(|(function, _)| Button::Function(function))
+                let tile = |(function, place)| (Button::Function(function), place);
+                below(tiles::places(screen).map(tile), at)
             }
+            Page::Transponder { .. } => below(modes::places(), at),
+            Page::Code { .. } => keypad::button_at(at),
             Page::Messages { .. } => None,
         };
-        bar.map(|(button, _)| button).or_else(contents)
+        let bars = buttons::places(page).chain(communication::places());
+        let found = below(bars, at).or_else(contents);
+        found.filter(|button| controller.is_there(*button))
     }
 
     /// The frame of `controller`, [`WIDTH`] by [`HEIGHT`] units large. How many pixels a unit has is the
@@ -93,13 +96,15 @@ impl ControllerScreen {
         let scene = self.buffers.scene(|canvas| {
             canvas.layer(LayerId::Background);
             ground(canvas);
-            title(canvas, controller.page.title(controller.works_on));
+            title(canvas, controller.title());
             match controller.page {
                 Page::Of(Screen::Timer) => timer::draw(canvas, controller.timer),
                 Page::Of(screen) => tiles::draw(canvas, screen),
                 Page::Messages { above, .. } => {
                     messages::draw(canvas, &controller.messages, above);
                 }
+                Page::Transponder { .. } => modes::draw(canvas, controller),
+                Page::Code { entry, .. } => keypad::draw(canvas, controller, entry),
             }
             buttons::draw(canvas, controller);
             communication::draw(canvas, controller);
@@ -118,6 +123,17 @@ impl ControllerScreen {
             sheets: [sheet, Sheet::default()],
         })
     }
+}
+
+/// Whether this place is on the button that is here.
+fn is_in(place: Rect, [x, y]: [f32; 2]) -> bool {
+    (place.x..=place.right()).contains(&x) && (place.y..=place.bottom()).contains(&y)
+}
+
+/// The first of these buttons that is at this place.
+fn below(mut all: impl Iterator<Item = (Button, Rect)>, at: [f32; 2]) -> Option<Button> {
+    all.find(|(_, place)| is_in(*place, at))
+        .map(|(button, _)| button)
 }
 
 /// White words with small letters. The face of the flight instruments has none: it is for figures and for
