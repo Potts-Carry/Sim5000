@@ -8,6 +8,7 @@ mod attitude;
 mod compass;
 mod instrument;
 mod lower_edge;
+mod message_sign;
 mod notices;
 mod tape;
 mod vertical_speed;
@@ -33,6 +34,24 @@ const SCREEN: Rect = Rect::new(0.0, 0.0, WIDTH as f32, HEIGHT as f32);
 /// that the middle of the attitude is where it is in Split Mode: 02537-03a#fig-3-12.
 const LEFT_PART: Rect = Rect::new(0.0, 0.0, (WIDTH * SPLIT_PANE) as f32 / 100.0, SCREEN.h);
 const ASIDE: f32 = LEFT_PART.w + (SCREEN.w - LEFT_PART.w) * SPLIT_MIDDLE as f32 / 100.0 - 960.0;
+
+/// Where the instruments stand in a mode of the display.
+#[derive(Debug, Clone, Copy)]
+struct View {
+    /// The left edge of their part of the screen.
+    left: f32,
+    /// How far they are to the right of where they are in Full Mode.
+    aside: f32,
+}
+
+const FULL: View = View {
+    left: 0.0,
+    aside: 0.0,
+};
+const REVERSION: View = View {
+    left: LEFT_PART.w,
+    aside: ASIDE,
+};
 
 /// How high on the screen the nose points and the pointers of the tapes stand.
 const MIDDLE: f32 = 410.5;
@@ -60,7 +79,7 @@ impl FlightDisplay {
     /// An instrument that cannot be drawn is crossed out, and the others stay. Without a picture at all the
     /// host has to make the screen dark: the last one would show a flight that is over.
     pub fn picture(&mut self, unit: &FlightUnit) -> Result<Picture, DisplayError> {
-        self.picture_by(0.0, |instrument, canvas, scales| {
+        self.picture_by(FULL, |instrument, canvas, scales| {
             instrument.draw(canvas, scales, unit);
         })
     }
@@ -74,7 +93,7 @@ impl FlightDisplay {
         unit: &FlightUnit,
         strip: &EngineStrip,
     ) -> Result<Picture, DisplayError> {
-        let picture = self.picture_by(ASIDE, |instrument, canvas, scales| {
+        let picture = self.picture_by(REVERSION, |instrument, canvas, scales| {
             instrument.draw(canvas, scales, unit);
         })?;
         self.beside(picture, |canvas| {
@@ -107,10 +126,10 @@ impl FlightDisplay {
         Ok(picture)
     }
 
-    /// The picture in which `draw` draws each instrument, all of them so far `aside`.
+    /// The picture in which `draw` draws each instrument, where it stands in `view`.
     fn picture_by(
         &mut self,
-        aside: f32,
+        view: View,
         draw: impl Fn(Instrument, &mut Canvas<'_>, &Scales),
     ) -> Result<Picture, DisplayError> {
         let mut failed = Vec::new();
@@ -120,6 +139,7 @@ impl FlightDisplay {
         })?)];
         for instrument in Instrument::ALL {
             let scales = &self.scales;
+            let aside = instrument.aside(view);
             let drawn = self.buffers.scene(|canvas| {
                 canvas.placed(pt(aside, 0.0), 0.0, |canvas| {
                     draw(instrument, canvas, scales)
