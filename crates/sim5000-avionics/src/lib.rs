@@ -11,6 +11,7 @@ pub mod controller;
 pub mod crew;
 pub mod dial;
 pub mod flight;
+pub mod integrity;
 pub mod messages;
 pub mod minimums;
 pub mod reading;

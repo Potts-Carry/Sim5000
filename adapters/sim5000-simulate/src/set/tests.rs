@@ -33,6 +33,7 @@ pub(crate) fn lose_power(set: &mut Set) {
         attitude: None,
         heading: None,
         air: None,
+        position: None,
         track: None,
         variation: None,
         utc: None,

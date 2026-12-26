@@ -17,6 +17,7 @@ fn compass(now: Time, number: u8) -> Sources {
         attitude: None,
         heading: Some(heading),
         air: None,
+        position: None,
         track: None,
         variation: None,
         utc: None,
