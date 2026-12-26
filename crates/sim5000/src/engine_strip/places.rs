@@ -119,7 +119,7 @@ pub(crate) const CONDENSED: Places = Places {
     names: 179.6,
     dials: [89.0, 270.3],
     fan: [32.9, 90.1],
-    turbine: [169.0, 219.8],
+    turbine: [169.0, 209.8],
     dial: DialSize {
         scale: 0.898,
         below: 31.1,
