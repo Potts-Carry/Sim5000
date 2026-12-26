@@ -200,7 +200,7 @@ impl Bug {
 /// The bug on the tape at the height `y`, or at the nearer end. Assumed: half of it is seen there.
 fn bug(canvas: &mut Canvas<'_>, y: f32) {
     let [wide, high] = BUG;
-    let y = y.clamp(TAPE.y, TAPE.bottom());
+    let y = y.max(TAPE.y);
     let bug = Bug {
         part: Rect::new(1322.0, y - high / 2.0, wide, high),
         notch: BUG_NOTCH,
