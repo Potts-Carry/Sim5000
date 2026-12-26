@@ -67,6 +67,9 @@ pub(crate) struct Sensed {
     pub(crate) right: Sources,
     /// What there is for the multi-function display, which takes the air of either side.
     pub(crate) centre: Machinery,
+    /// Whether a wheel carries the aircraft. An aircraft that tells nothing of its wheels cannot be told from
+    /// one in the air, so only `Some(true)` is sure.
+    pub(crate) on_ground: Option<bool>,
 }
 
 /// What the multi-function display has of the unit that hears the engines and the tanks.
@@ -143,11 +146,14 @@ impl Sensors {
         let feeds = [self.left_feed, self.right_feed, self.centre_feed];
         let [left, right, centre] = feeds.map(|feed| self.has_power(feed, readings.signals));
         let units = self.units.sense(readings).readings();
+        let now = instant(readings.now);
+        let airframe = units.airframe.map(|message| message.read_at(now));
         Sensed {
-            now: instant(readings.now),
+            now,
             left: Sources::among(&units, 1, left),
             right: Sources::among(&units, 2, right),
             centre: Machinery::among(&units, centre),
+            on_ground: airframe.and_then(|airframe| airframe.on_ground.known()),
         }
     }
 }

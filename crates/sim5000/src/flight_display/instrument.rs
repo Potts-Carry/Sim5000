@@ -7,8 +7,8 @@ use sim_glass::{Canvas, LayerId};
 use sim5000_avionics::unit::FlightUnit;
 
 use super::{
-    Scales, View, airspeed, altitude, attitude, compass, lower_edge, message_sign, notices,
-    vertical_speed,
+    Scales, View, airspeed, altitude, attitude, compass, lower_edge, message_sign, minimum,
+    notices, vertical_speed,
 };
 use crate::missing::Missing;
 
@@ -27,6 +27,8 @@ pub enum Instrument {
     Airspeed,
     /// The tape of the altitude with the selected one and the altimeter setting.
     Altitude,
+    /// The box of the minimum altitude.
+    Minimum,
     /// The scale of the vertical speed.
     VerticalSpeed,
     /// The compass with the track, the selected heading and the rate of turn.
@@ -44,13 +46,14 @@ impl Instrument {
 
     /// Every one, the lowest first: the box of the heading lies over the field of the attitude, and the
     /// compass reaches into the strip along the lower edge.
-    pub(crate) const ALL: [Self; 8] = [
+    pub(crate) const ALL: [Self; 9] = [
         Self::Attitude,
         Self::Notices,
         Self::MessageSign,
         Self::LowerEdge,
         Self::Airspeed,
         Self::Altitude,
+        Self::Minimum,
         Self::VerticalSpeed,
         Self::Compass,
     ];
@@ -67,7 +70,12 @@ impl Instrument {
             }
             Self::LowerEdge => lower_edge::draw(canvas, flight),
             Self::Airspeed => airspeed::draw(canvas, scales, flight, unit.shown_mach()),
-            Self::Altitude => altitude::draw(canvas, scales, flight),
+            Self::Altitude => altitude::draw(canvas, scales, flight, unit.minimum()),
+            Self::Minimum => {
+                if let Some(minimum) = unit.minimum() {
+                    minimum::draw(canvas, minimum);
+                }
+            }
             Self::VerticalSpeed => {
                 vertical_speed::draw(canvas, scales, flight.vertical_speed_fpm.valid());
             }
@@ -85,6 +93,7 @@ impl Instrument {
             Self::LowerEdge => (lower_edge::WHOLE, Missing::Amber),
             Self::Airspeed => (airspeed::WHOLE, Missing::Red),
             Self::Altitude => (altitude::WHOLE, Missing::Red),
+            Self::Minimum => (minimum::WHOLE, Missing::Amber),
             Self::VerticalSpeed => (vertical_speed::WHOLE, Missing::Amber),
             Self::Compass => (compass::WHOLE, Missing::Red),
         };

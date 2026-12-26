@@ -4,12 +4,14 @@
 //! picture can be drawn twice, late or not at all, and a flight that is taken back repeats itself.
 
 use crate::flight::Flight;
+use crate::minimums::{Alert, Look};
 
 /// The state of a unit that shows the flight.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct FlightUnit {
     flight: Flight,
     mach_is_shown: bool,
+    minimum: Alert,
 }
 
 impl FlightUnit {
@@ -17,6 +19,7 @@ impl FlightUnit {
     pub const START: Self = Self {
         flight: Flight::UNKNOWN,
         mach_is_shown: false,
+        minimum: Alert::START,
     };
 
     /// Goes on to what is known of the flight now.
@@ -28,6 +31,9 @@ impl FlightUnit {
         if let Some(mach) = flight.mach.valid() {
             self.mach_is_shown = mach >= if self.mach_is_shown { 0.4 } else { 0.45 };
         }
+        let altitude = flight.altitude_ft.valid();
+        self.minimum
+            .step(flight.minimum, altitude, flight.on_ground);
     }
 
     /// The flight as it was in the last step.
@@ -40,6 +46,12 @@ impl FlightUnit {
     #[must_use]
     pub fn shown_mach(&self) -> Option<f64> {
         self.flight.mach.valid().filter(|_| self.mach_is_shown)
+    }
+
+    /// The minimum altitude in feet and how it looks, if there is one.
+    #[must_use]
+    pub fn minimum(&self) -> Option<(u16, Look)> {
+        self.minimum.shown()
     }
 }
 

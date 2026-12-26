@@ -9,6 +9,7 @@ use core::fmt;
 
 use avionics_base::readings::AltimeterSetting;
 
+use crate::minimums::Minimum;
 use crate::reading::Reading;
 use crate::units::Notice;
 
@@ -40,6 +41,10 @@ pub struct Flight {
     pub selected_heading_deg: Option<u16>,
     /// The altitude that the crew has selected, if there is one.
     pub selected_altitude: Option<SelectedAltitude>,
+    /// The minimum altitude of the crew, if there is one.
+    pub minimum: Option<Minimum>,
+    /// Whether the aircraft is on the ground, if a unit tells it.
+    pub on_ground: Option<bool>,
     /// The altimeter setting of the crew, if it is known.
     pub setting: Option<Setting>,
     /// One that is prepared while standard pressure is set. It does not act yet.
@@ -77,6 +82,8 @@ impl Flight {
         turn_rate_deg_s: Reading::NO_DATA,
         selected_heading_deg: None,
         selected_altitude: None,
+        minimum: None,
+        on_ground: None,
         setting: None,
         prepared_setting: None,
         settings_differ: false,

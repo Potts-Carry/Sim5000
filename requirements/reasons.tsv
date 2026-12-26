@@ -67,6 +67,7 @@ PFD-154	the figure has one time of each; it shows a timer with one figure for th
 PFD-155	the table says a red or amber X for every other field and shows none of these; amber as for the vertical speed, because the aircraft can be flown without them
 PFD-160	no text says colour or place; seen in figure 2-63, and that the third line is that of the receiver is ours
 PFD-161	no text says where they stand; measured in figure 3-12, where the middle of the attitude is at 702 of 1045 parts of the width
+PFD-162	the original names another approach and the power; a minimum that is set again and a landing are ours, or the next descent would have no alert and nothing would say so
 EIS-001	no text gives the width; measured in figure 3-1, where the strip has 217 of 992 parts
 EIS-010	the text names amber and red for the pointer and the figures; that the scale has the same meaning is seen in the figure
 EIS-025	the original names the condition for all three together, a probe without a value and a bus without power; that each has dashes of its own when it is missing is ours

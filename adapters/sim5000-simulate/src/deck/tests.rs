@@ -3,6 +3,7 @@
 use avionics_base::readings::{AirData, Heading, Message, Range, Reading, UnitKind};
 use avionics_base::time::Time;
 use sim5000_avionics::flight::{AltitudeLook, Setting};
+use sim5000_avionics::minimums::{Look, Source};
 
 use super::*;
 use crate::sensed::Machinery;
@@ -33,6 +34,7 @@ fn at(millis: u64) -> Sensed {
             engines: [None; 2],
             tanks: [None; 5],
         },
+        on_ground: None,
     }
 }
 
@@ -321,4 +323,28 @@ fn attitude_and_heading_change_together_and_a_dark_display_takes_nothing() {
     let said = flight.notices.map(|one| one.map(|one| one.to_string()));
     assert_eq!(said, [Some("USING AHRS2".to_owned()), None, None]);
     assert_eq!(deck.flight_display(Side::Right), None);
+}
+
+/// Of PFD-115 the power is here. There are no approaches yet.
+#[test]
+fn both_displays_show_the_minimum_until_the_power_goes_off() {
+    let mut deck = Deck::default();
+    deck.minimums.choose(Source::Baro);
+    assert!(deck.minimums.set(257));
+    let shown = |deck: &Deck| {
+        [Side::Left, Side::Right].map(|side| {
+            let display = deck.flight_display(side);
+            display.map(|running| running.unit.minimum())
+        })
+    };
+    deck.go_on(&at(20), &[]).unwrap();
+    assert_eq!(shown(&deck), [Some(Some((257, Look::Plain))); 2]);
+    deck.go_on(&dead(40), &[]).unwrap();
+    deck.go_on(&at(60), &[]).unwrap();
+    assert_eq!(shown(&deck), [Some(Some((257, Look::Plain))); 2]);
+    let mut dark = dead(80);
+    dark.right.has_power = false;
+    deck.go_on(&dark, &[]).unwrap();
+    deck.go_on(&at(100), &[]).unwrap();
+    assert_eq!(shown(&deck), [Some(None); 2]);
 }

@@ -9,6 +9,7 @@ mod compass;
 mod instrument;
 mod lower_edge;
 mod message_sign;
+mod minimum;
 mod notices;
 mod tape;
 mod vertical_speed;
