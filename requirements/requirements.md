@@ -517,6 +517,7 @@ Where the original is not at one with itself, or leaves something open:
 | PFD-020 | 02537-03a#s2-1-airspeed-indicator, 02537-03a#fig-2-3 | Approach speed cue: a green ring at the edge of the tape, for about 1.3 times the present stall speed. It comes two seconds after takeoff. | std | sourced | high |
 | PFD-021 | 02537-03a#s2-1-airspeed-indicator | Airspeed trend: a magenta line beside the tape, at its right, from the tip of the pointer to about the airspeed that is expected in six seconds. | std | sourced | high |
 | PFD-022 | 02537-03a#s2-1-airspeed-indicator | The airspeed trend is not there on the ground, at a constant speed, or when data for it are missing. | std | sourced | high |
+| PFD-165 | 02537-03a#s2-1-airspeed-indicator | The airspeed trend is there from 1 kt in six seconds on. The acceleration behind it is smoothed over a second and is known after a second of airspeed. A line that would leave the tape, or go below the beginning of the scale, ends there. | std | assumed | medium |
 | PFD-023 | 02537-03a#s2-1-airspeed-indicator | When the airspeed trend crosses the maximum operating speed, the airspeed or the Mach number turns amber. | std | sourced | high |
 | PFD-024 | 02537-03a#s2-1-airspeed-indicator | The airspeed reference stands above the tape, magenta when the flight plan sets it and cyan when the pilot does, and the tape has a bug at that speed. | std | sourced | high |
 | PFD-025 | 02537-03a#fig-2-3 | The bug of a reference set by the pilot is solid cyan, that of the flight plan a hollow magenta triangle. Both can be on the tape at the same time. | std | sourced | medium |
@@ -546,6 +547,7 @@ Where the original is not at one with itself, or leaves something open:
 | PFD-037 | 02537-03a#s2-1-altimeter | Altitude is a moving tape with rolling figures in a black pointer. Tape: labels and major ticks every 500 ft, and a minor tick every 100 ft. | std | sourced | high |
 | PFD-038 | 02537-03a#s2-1-altimeter | Altitude: 1100 ft of the scale are in view. | std | sourced | high |
 | PFD-039 | 02537-03a#s2-1-altimeter | Altitude trend: a magenta line along the left edge of the tape to about the altitude that is expected in six seconds. It is not there at a constant altitude or when data for it are missing. | std | sourced | high |
+| PFD-166 | 02537-03a#s2-1-altimeter | The altitude trend is there from 50 fpm on. A line that would leave the tape ends there. | std | assumed | medium |
 | PFD-040 | 02537-03a#s2-1-selected-altitude, 02537-03a#fig-2-14 | The selected altitude stands above the tape beside the symbol of its bug. The cyan bug is at that altitude on the tape, or at the nearer end when that part is not in view. | std | sourced | high |
 | PFD-041 | 02537-03a#s2-1-setting-the-selected-altitude | Knob 'ALT': a turn changes the selected altitude in steps of 1000 ft, held down it does so in steps of 100 ft. | std | sourced | high |
 | PFD-042 | 02537-03a#s2-1-setting-the-selected-altitude | With the boxes in metres on, knob 'ALT' stops at steps of 100 m too, and held down at steps of 10 m. | std | derived | medium |

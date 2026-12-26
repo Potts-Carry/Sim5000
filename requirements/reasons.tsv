@@ -74,6 +74,8 @@ PFD-161	no text says where they stand; measured in figure 3-12, where the middle
 PFD-162	the original names another approach and the power; a minimum that is set again and a landing are ours, or the next descent would have no alert and nothing would say so
 PFD-163	the original says that some takeoff speeds must not be below others and that the system then enters the lowest possible value, not which speeds they are; V1, VR and V2 follow from what the speeds mean, and in figure 2-7 V1 and VR have the same value after an entry; that a value entered too low is raised is ours
 PFD-164	the steps have a touch of its own for the bug; in figure 2-7 the bugs of the two entered speeds are on, and nothing says who put them on
+PFD-165	the original has no line at a constant speed and does not say from when on a speed is one, nor how the acceleration is made steady; without both the line would never rest
+PFD-166	the original has no line at a constant altitude and does not say from when on it is one; 50 fpm is the smallest step of the vertical speed in figures
 EIS-001	no text gives the width; measured in figure 3-1, where the strip has 217 of 992 parts
 EIS-010	the text names amber and red for the pointer and the figures; that the scale has the same meaning is seen in the figure
 EIS-025	the original names the condition for all three together, a probe without a value and a bus without power; that each has dashes of its own when it is missing is ours

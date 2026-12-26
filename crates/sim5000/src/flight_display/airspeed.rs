@@ -11,7 +11,7 @@ use sim5000_avionics::rolling::{higher, lowest};
 use sim5000_avionics::scales::{Mark, Scale};
 
 use super::tape::{HIGHER, Outer, Window, film, plate, pointer};
-use super::{MIDDLE, Scales, speed_bug};
+use super::{MIDDLE, Scales, speed_bug, trend};
 use crate::colours::{BLACK, TAPE_FIGURE, WHITE};
 use crate::missing::{self, Missing};
 
@@ -37,7 +37,13 @@ const GREATEST: f64 = 999.0;
 const GREATEST_MACH: f64 = 9.999;
 
 /// Draws the airspeed and the Mach number, or what stands in their place.
-pub(super) fn draw(canvas: &mut Canvas<'_>, scales: &Scales, flight: &Flight, mach: Option<f64>) {
+pub(super) fn draw(
+    canvas: &mut Canvas<'_>,
+    scales: &Scales,
+    flight: &Flight,
+    mach: Option<f64>,
+    trend_kt: Option<f64>,
+) {
     let airspeed = flight.airspeed_kt.valid();
     // Its first figure would be missing, and what is left would look like an airspeed.
     let airspeed = airspeed.filter(|airspeed| *airspeed <= GREATEST);
@@ -50,6 +56,13 @@ pub(super) fn draw(canvas: &mut Canvas<'_>, scales: &Scales, flight: &Flight, ma
         film(canvas, &plate(TAPE, Outer::Left, [true, alone]));
         canvas.clipped(TAPE, |canvas| scale(canvas, scales, airspeed as f32));
         number(canvas, scales, airspeed);
+        // Assumed: it does not go below the beginning of the scale, and there is none there.
+        let from = f64::from(scales.airspeed_from);
+        if let Some(trend) = trend_kt.filter(|_| airspeed >= from) {
+            let soon = (airspeed + trend).max(from);
+            let x = TAPE.right() - trend::WIDTH;
+            trend::draw(canvas, TAPE, x, height(airspeed as f32, soon as f32));
+        }
         // Assumed: of bugs in one place that of the later speed lies on top.
         canvas.clipped(speed_bug::room(TAPE.y, TAPE.h), |canvas| {
             let airspeed = (airspeed as f32).max(scales.airspeed_from);

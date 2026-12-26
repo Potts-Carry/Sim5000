@@ -120,7 +120,7 @@ impl Deck {
     /// Goes on by one step to what is `sensed`, after the crew has done `acts`, the first of them first. A
     /// step that does not follow the last is refused, and all stays as it was.
     pub(crate) fn go_on(&mut self, sensed: &Sensed, acts: &[Act]) -> Result<(), StepError> {
-        self.clock.tick(sensed.now)?;
+        let tick = self.clock.tick(sensed.now)?;
         if sensed.left.has_power || sensed.right.has_power {
             for act in acts {
                 // Another setting or another unit shows another altitude to whoever turns the next knob.
@@ -153,6 +153,11 @@ impl Deck {
             &self.references,
             said,
         );
+        for (display, sources) in [(&mut self.left, &left), (&mut self.right, &right)] {
+            if let Some(unit) = &mut display.unit {
+                unit.hear_air(&tick, sources.air.as_ref());
+            }
+        }
         // The next step shows them without those that either airspeed has put off.
         for display in [&self.left, &self.right] {
             let airspeed = display.unit.map(|unit| unit.flight().airspeed_kt);
