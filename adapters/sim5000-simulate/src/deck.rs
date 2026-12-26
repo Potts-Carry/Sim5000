@@ -3,16 +3,19 @@
 //! What the units of this deck know, step by step.
 
 use avionics_base::step::{Clock, Event, Gate, OtherNumber, StepError};
-use sim5000_avionics::controller::Controller;
+use avionics_base::transponder::Squawk;
+use sim5000_avionics::controller::{Button, Controller};
 use sim5000_avionics::crew::{Act, Crew, Present, Side};
 use sim5000_avionics::flight::Flight;
+use sim5000_avionics::messages::{Messages, Start};
 use sim5000_avionics::minimums::Minimums;
 use sim5000_avionics::speed_bugs::SpeedBugs;
 use sim5000_avionics::strip::EngineStrip;
+use sim5000_avionics::timer::Timer;
 use sim5000_avionics::unit::FlightUnit;
 use sim5000_avionics::units::{Notice, notices};
 
-use crate::controller::controller;
+use crate::controller::{WORKS_ON, controller};
 use crate::engines::strip;
 use crate::flight::{flight, present};
 use crate::sensed::{Sensed, Sources};
@@ -27,6 +30,14 @@ pub(crate) struct Deck {
     centre: Place<EngineStrip>,
     /// The touchscreen controllers of the left and of the right side.
     controllers: [Place<Controller>; 2],
+    /// The system messages, which every screen has alike. They are kept whichever of the screens has power.
+    /// Basis of that: assumed.
+    messages: Messages,
+    /// The timers of the left and of the right flight display. The controller of a side works that of its side,
+    /// and one goes back to its start with the power of its display. Basis of both: assumed.
+    timers: [Timer; 2],
+    /// Whether the units have had their time to begin.
+    start: Start,
     /// The controller of the autopilot, where the knobs are, has no supply here
     /// that is known, so it is kept while either display has power. Basis of that: assumed.
     crew: Crew,
@@ -98,12 +109,13 @@ impl Place<FlightUnit> {
         sources: &Sources,
         crew: &Crew,
         references: &References,
-        notices: [Option<Notice>; 3],
+        (notices, message_sign): ([Option<Notice>; 3], bool),
     ) {
         self.go_on(sources.has_power, |before| {
             let mut unit = before.unwrap_or(FlightUnit::START);
             unit.step(&Flight {
                 notices,
+                message_sign,
                 speed_bugs: references.speed_bugs,
                 minimum: references.minimums.in_use(),
                 on_ground: sensed.on_ground,
@@ -123,8 +135,34 @@ fn seen(sensed: &Sensed, crew: &Crew) -> Present {
 impl Deck {
     /// Goes on by one step to what is `sensed`, after the crew has done `acts`, the first of them first. A
     /// step that does not follow the last is refused, and all stays as it was.
-    pub(crate) fn go_on(&mut self, sensed: &Sensed, acts: &[Act]) -> Result<(), StepError> {
+    ///
+    /// Gives what the crew has asked of the transponder, the first of it first.
+    pub(crate) fn go_on(
+        &mut self,
+        sensed: &Sensed,
+        acts: &[Act],
+    ) -> Result<Vec<Squawk>, StepError> {
         let tick = self.clock.tick(sensed.now)?;
+        let mut asked = Vec::new();
+        for act in acts {
+            // The crew touches what it saw, before the messages of this step.
+            if let Act::Touch(side, button) = act {
+                asked.extend(self.touch(*side, *button, sensed));
+            }
+        }
+        let have_power = [sensed.left.has_power, sensed.right.has_power];
+        for (timer, has_power) in self.timers.iter_mut().zip(have_power) {
+            if has_power {
+                timer.step(&tick);
+            } else {
+                *timer = Timer::default();
+            }
+        }
+        let units = sensed.health();
+        if self.start.is_over(sensed.now, &units) {
+            self.messages.step(&units);
+        }
+        let message_sign = self.messages.sign(sensed.now);
         if sensed.left.has_power || sensed.right.has_power {
             for act in acts {
                 // Another setting or another unit shows another altitude to whoever turns the next knob.
@@ -146,7 +184,7 @@ impl Deck {
             &left,
             &self.crew,
             &self.references,
-            said,
+            (said, message_sign),
         );
         let said = notices(Side::Right, on_right, others(&left, on_left));
         self.right.fly_on(
@@ -155,7 +193,7 @@ impl Deck {
             &right,
             &self.crew,
             &self.references,
-            said,
+            (said, message_sign),
         );
         for (display, sources) in [(&mut self.left, &left), (&mut self.right, &right)] {
             if let Some(unit) = &mut display.unit {
@@ -170,10 +208,42 @@ impl Deck {
         }
         self.centre
             .go_on(sensed.centre.has_power, |_| strip(sensed));
-        for (place, has_power) in self.controllers.iter_mut().zip(sensed.desk.have_power) {
-            place.go_on(has_power, |_| controller(sensed));
+        asked.extend(self.step_controllers(sensed, message_sign));
+        Ok(asked)
+    }
+
+    /// Lets the controllers show what is `sensed`, and gives what they ask of the transponder by themselves.
+    fn step_controllers(&mut self, sensed: &Sensed, message_sign: bool) -> Vec<Squawk> {
+        let mut asked = Vec::new();
+        let places = self.controllers.iter_mut().zip(&self.timers);
+        for ((place, timer), has_power) in places.zip(sensed.desk.have_power) {
+            place.go_on(has_power, |before| {
+                let mut controller = Controller {
+                    page: before.unwrap_or(Controller::new(WORKS_ON)).page,
+                    messages: self.messages,
+                    message_sign,
+                    timer: timer.face(),
+                    ..controller(sensed)
+                };
+                asked.extend(controller.step(sensed.now));
+                controller
+            });
         }
-        Ok(())
+        asked
+    }
+
+    /// Does what a touch of `button` on the controller of `side` asks for, and gives what the transponder is
+    /// asked. Nothing comes of a button that is not there, or of a controller without power: the messages count
+    /// as looked at only when their list opens.
+    fn touch(&mut self, side: Side, button: Button, sensed: &Sensed) -> Option<Squawk> {
+        let [on_left, on_right] = sensed.desk.have_power;
+        let ([left, right], [of_left, of_right]) = (&mut self.controllers, &mut self.timers);
+        let (place, timer, has_power) = match side {
+            Side::Left => (left, of_left, on_left),
+            Side::Right => (right, of_right, on_right),
+        };
+        let controller = place.unit.as_mut().filter(|_| has_power)?;
+        controller.touch(button, sensed.now, (&mut self.messages, timer))
     }
 
     /// Hears of an event. What was measured before it is no longer taken.

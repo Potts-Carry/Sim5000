@@ -3,6 +3,7 @@
 //! The screens of the drawn cockpit.
 
 mod face;
+mod touch;
 
 use std::any::Any;
 use std::error::Error;
@@ -10,7 +11,7 @@ use std::time::{Duration, Instant};
 
 use sim_avionics_bay::InstalledAvionics;
 use sim_avionics_panel::{
-    AvionicsPanel, CockpitScreen, Finger, PanelFrame, ScreenPlace, Unit as Aboard,
+    AvionicsPanel, CockpitScreen, Finger, PanelFrame, ScreenPlace, ScreenTouch, Unit as Aboard,
 };
 use sim_glass_screen::{Camera, Turns};
 use sim_render::OverlayQuad;
@@ -20,6 +21,7 @@ use sim5000_avionics::crew::Side;
 use crate::Set;
 use crate::glass::{Glass, GlassPictureError, Kept};
 use face::Face;
+use touch::Touched;
 
 /// What the model of the cockpit calls the left flight display.
 const LEFT: &str = "pfd_left";
@@ -36,6 +38,8 @@ pub struct Panel {
     /// One for each display, in the order of the screens: a camera keeps what it drew of a frame for the
     /// next one.
     kept: [Option<Kept>; 5],
+    /// What the fingers on the controllers hold.
+    touched: Touched,
     /// A clock that goes on while the flight stands still.
     since: Instant,
 }
@@ -145,6 +149,7 @@ impl Panel {
         Self {
             screens: Screens::new(),
             kept: [const { None }; 5],
+            touched: Touched::default(),
             since: Instant::now(),
         }
     }
@@ -153,6 +158,7 @@ impl Panel {
 impl AvionicsPanel for Panel {
     fn attend(&mut self, unit: Option<Aboard<'_>>) {
         if unit.is_none() {
+            self.touched = Touched::default();
             self.screens.go_dark();
         }
     }
@@ -184,6 +190,16 @@ impl AvionicsPanel for Panel {
 
     fn touch(&mut self, _avionics: &mut dyn InstalledAvionics, _finger: Finger) -> bool {
         false
+    }
+
+    /// Only the controllers feel a finger, and only on a button that is there.
+    fn touch_screen(
+        &mut self,
+        avionics: &mut dyn InstalledAvionics,
+        touch: ScreenTouch<'_>,
+    ) -> bool {
+        let set: Option<&mut Set> = (avionics as &mut dyn Any).downcast_mut();
+        set.is_some_and(|set| self.touched.follow(&self.screens.controllers, set, touch))
     }
 
     fn turn(&mut self, _: &mut dyn InstalledAvionics, _: [f64; 2], _: f64) -> bool {

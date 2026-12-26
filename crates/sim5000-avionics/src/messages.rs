@@ -5,12 +5,16 @@
 //! Only those that the units of this deck can tell. A satellite receiver that says nothing does not say why,
 //! so no message calls one failed; and the original has none for an attitude unit that has failed.
 
+mod start;
+
 use core::{fmt, mem};
 
 use avionics_base::time::Time;
 
 use crate::crew::{Side, flash_is_dark};
 use crate::reading::State;
+
+pub use start::Start;
 
 /// What an attitude unit lacks of the satellite receivers.
 ///
