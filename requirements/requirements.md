@@ -36,12 +36,12 @@ Not yet here from chapter 2:
 
 The boxes in the pictures of the flight display that belong to radios, autopilot and flight plan come with those chapters. The pictures of chapter 2 show Full Mode. Split Mode is in figures 1-16 and 6-109, and no text says where its instruments are: PFD-132 to PFD-135 are measured there.
 
-Of chapter 3 they are the strip of the engine indications on the multi-function display (EIS-001 to EIS-028). The original has two forms of it, for engines with an electronic controller each and for engines with two of them. The figures of the strip show the first, and the rows follow that one.
+Of chapter 3 they are the strip of the engine indications (EIS-001 to EIS-030). The original has two forms of it, for engines with an electronic controller each and for engines with two of them. The figures of the strip show the first, and the rows follow that one.
 
 Not yet here from chapter 3:
 
 - the crew alerts, their keys and lamps, and the area below the strip where they stand
-- the condensed strip of a display in reversion, beyond SYS-186 and SYS-187
+- the pane of a display in reversion, and the knobs that choose the reversion
 - the tests of the systems, the page for the propulsion, and the values on `N1%` that only the second form of the strip has
 
 Of the other chapters only the places that the rows cite have been read: the page of figure 6-111, and in the third the display of the crew alerts and the reversion.
@@ -447,6 +447,7 @@ Where the original is not at one with itself, or leaves something open:
 | PFD-133 | 02537-03a#s1-3-normal-operation, 02537-03a#fig-6-109, 02537-03a#fig-1-21 | Split Mode: the instruments have the size and the height above the lower edge that they have in Full Mode, and move sideways together. From airspeed to vertical speed they take 57 % of the width of the display, the compass 27 %. | std | derived | medium |
 | PFD-134 | 02537-03a#fig-6-109, 02537-03a#fig-1-16 | Split Mode: attitude and compass have their middle at 46 % of the width of the part with the flight instruments, from its left edge. This holds for both flight displays: the right one is no mirror image of the left one. | std | derived | medium |
 | PFD-135 | 02537-03a#fig-1-16, 02537-03a#fig-6-109 | Split Mode, lower edge above the softkeys: 'TAS' with 'GS' below it at the left, 'TMR' with 'UTC' below it at the right, and 'ISA' left of 'UTC', as in Full Mode. | std | derived | medium |
+| PFD-161 | 02537-03a#fig-3-12 | In reversion the flight instruments have the size and the places that they have in Split Mode of the left flight display, with the pane at their left. | std | derived | medium |
 
 ### Attitude
 
@@ -691,6 +692,8 @@ Where the original is not at one with itself, or leaves something open:
 | EIS-026 | 02537-03a#s3-1, 02537-03a#fig-3-2 | 'FUEL QTY': the fuel in both tanks together after 'TOT', below it that in the left and in the right one, each in a box, in pounds. | std | sourced | high |
 | EIS-027 | 02537-03a#s3-1, 02537-03a#fig-3-2 | 'FUEL°C' is the temperature of the fuel in the left and in the right tank, in white. | std | sourced | medium |
 | EIS-028 | 02537-03a#s3-1, 02537-03a#s3 | Ranges and limits of the engine indications are those of the aircraft. One whose limit is not known has a white scale without colours. | std | derived | high |
+| EIS-029 | 02537-03a#fig-3-3, 02537-03a#fig-3-12 | In reversion the strip takes the part of the display that the flight instruments leave, and about 35 % of its height: the engines at the left, beside them the air and the fuel, and below these two the place of the crew alerts. | std | derived | medium |
+| EIS-030 | 02537-03a#fig-3-3 | In reversion the strip has the values, names and colours that it has otherwise. Its dials are smaller, and their figures as high as those of the other values. | std | derived | medium |
 
 ## Options
 
