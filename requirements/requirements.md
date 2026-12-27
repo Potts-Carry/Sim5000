@@ -44,7 +44,7 @@ Not yet here from chapter 3:
 - the pane of a display in reversion, and the knobs that choose the reversion
 - the tests of the systems, the page for the propulsion, and the values on `N1%` that only the second form of the strip has
 
-Of chapter 5 they are the pane 'Navigation Map' without its ground: which way is up, the range ring, the aircraft and what stands there without a position, its ranges with the joystick, and the choice of what is up (MAP-001 to MAP-015). The one large pane belongs to the left controller, since nobody can switch the modes yet.
+Of chapter 5 they are the pane 'Navigation Map' without its ground: which way is up, the range ring, the aircraft and what stands there without a position, its ranges with the joystick, the choice of what is up, and one map for each controller in Half Mode (MAP-001 to MAP-017). Nobody can choose Full Mode yet. The flight displays have no Split Mode yet, so a joystick that is moved aside has no other pane to lead to.
 
 Not yet here from chapter 5:
 
@@ -777,6 +777,8 @@ Where the original is not at one with itself, or leaves something open:
 | MAP-013 | 02537-03a#s5-2-using-map-displays, 02537-03a#fig-1-16 | While the navigation map is shown its button on the first screen reads 'Map Settings' and opens the screen of that name. 'Map Selection' lies between the two only in an aircraft with charts to choose from, and this deck has none. | std | sourced | medium |
 | MAP-014 | 02537-03a#fig-5-8 | 'Map Settings': at the left 'Orientation' with what is chosen, 'Map Sync' and 'Map Detail' from above; beside them the tabs 'Sensor', 'Inset Window', 'Aviation', 'Land' and 'Other', and at the right what belongs to the open one. | std | sourced | medium |
 | MAP-015 | 02537-03a#s5-2-map-orientation, 02537-03a#fig-5-8 | 'Orientation' opens the window 'Map Orientation' with 'Heading Up', 'Track Up' and 'North Up' from above, the chosen one lit. A touch on one of them turns the map and closes the window. | std | derived | medium |
+| MAP-016 | 02537-03a#fig-1-16, 02537-03a#fig-1-17 | In Half Mode each of the two panes has half the width. In a map the aircraft is in the middle of that width, the whole ring is as large as in Full Mode, and the arc is a little smaller and higher. | std | derived | medium |
+| MAP-017 | 02537-03a#s5-2-map-settings-synchronization | The maps of the two controllers have each their own range and orientation. | std | derived | medium |
 
 ## Options
 

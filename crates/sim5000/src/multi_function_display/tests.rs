@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Fang Luo
 use sim5000_avionics::dial::FAN;
-use sim5000_avionics::map::Map;
+use sim5000_avionics::panes::Panes;
 use sim5000_avionics::strip::EngineStrip;
 
 use super::*;
@@ -10,7 +10,7 @@ use crate::seen::of;
 fn frame() -> UnitFrame {
     let unit = MultiFunction {
         strip: EngineStrip::unknown(FAN),
-        map: Map::START,
+        panes: Panes::START,
     };
     MultiFunctionDisplay::new().unwrap().frame(&unit).unwrap()
 }
