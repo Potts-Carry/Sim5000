@@ -174,18 +174,7 @@ impl Deck {
             self.messages.step(&units);
         }
         let message_sign = self.messages.sign(sensed.now);
-        if sensed.left.has_power || sensed.right.has_power {
-            for act in acts {
-                // Another setting or another unit shows another altitude to whoever turns the next knob.
-                let seen = seen(sensed, &self.crew);
-                self.crew.act(*act, &seen);
-            }
-            let seen = seen(sensed, &self.crew);
-            self.crew.step(sensed.now, &seen);
-        } else {
-            self.crew = Crew::default();
-            self.references = References::default();
-        }
+        self.step_crew(sensed, acts);
         let [(on_left, left), (on_right, right)] = sensed.taken(self.crew.units());
         let others = |sources: &Sources, units| sources.has_power.then_some(units);
         let [of_left, of_right] = &self.timers;
@@ -215,6 +204,7 @@ impl Deck {
         for (display, sources) in [(&mut self.left, &left), (&mut self.right, &right)] {
             if let Some(unit) = &mut display.unit {
                 unit.hear_air(&tick, sources.air.as_ref());
+                unit.hear_position(sensed.now, sources.has_good_position(sensed.now));
             }
         }
         // The next step shows them without those that either airspeed has put off.
@@ -227,6 +217,22 @@ impl Deck {
             .go_on(sensed.centre.has_power, |_| strip(sensed));
         asked.extend(self.step_controllers(sensed, message_sign));
         Ok(asked)
+    }
+
+    /// Selects what the `acts` ask for. While neither display has power, all that the crew has set is forgotten.
+    fn step_crew(&mut self, sensed: &Sensed, acts: &[Act]) {
+        if sensed.left.has_power || sensed.right.has_power {
+            for act in acts {
+                // Another setting or another unit shows another altitude to whoever turns the next knob.
+                let seen = seen(sensed, &self.crew);
+                self.crew.act(*act, &seen);
+            }
+            let seen = seen(sensed, &self.crew);
+            self.crew.step(sensed.now, &seen);
+        } else {
+            self.crew = Crew::default();
+            self.references = References::default();
+        }
     }
 
     /// Lets the controllers show what is `sensed`, and gives what they ask of the transponder by themselves.

@@ -7,8 +7,8 @@ use sim_glass::{Canvas, LayerId};
 use sim5000_avionics::unit::FlightUnit;
 
 use super::{
-    Scales, View, airspeed, altitude, attitude, compass, lower_edge, message_sign, minimum,
-    notices, vertical_speed,
+    Scales, View, airspeed, altitude, attitude, compass, integrity, lower_edge, message_sign,
+    minimum, notices, vertical_speed,
 };
 use crate::missing::Missing;
 
@@ -33,6 +33,8 @@ pub enum Instrument {
     VerticalSpeed,
     /// The compass with the track, the selected heading and the rate of turn.
     Compass,
+    /// What there is to say of the position by satellite.
+    Integrity,
 }
 
 impl Instrument {
@@ -46,7 +48,7 @@ impl Instrument {
 
     /// Every one, the lowest first: the box of the heading lies over the field of the attitude, and the
     /// compass reaches into the strip along the lower edge.
-    pub(crate) const ALL: [Self; 9] = [
+    pub(crate) const ALL: [Self; 10] = [
         Self::Attitude,
         Self::Notices,
         Self::MessageSign,
@@ -56,6 +58,7 @@ impl Instrument {
         Self::Minimum,
         Self::VerticalSpeed,
         Self::Compass,
+        Self::Integrity,
     ];
 
     pub(super) fn draw(self, canvas: &mut Canvas<'_>, scales: &Scales, unit: &FlightUnit) {
@@ -83,6 +86,11 @@ impl Instrument {
                 vertical_speed::draw(canvas, scales, flight.vertical_speed_fpm.valid());
             }
             Self::Compass => compass::draw(canvas, scales, flight),
+            Self::Integrity => {
+                if let Some(integrity) = unit.integrity() {
+                    integrity::draw(canvas, integrity);
+                }
+            }
         }
     }
 
@@ -99,6 +107,7 @@ impl Instrument {
             Self::Minimum => (minimum::WHOLE, Missing::Amber),
             Self::VerticalSpeed => (vertical_speed::WHOLE, Missing::Amber),
             Self::Compass => (compass::WHOLE, Missing::Red),
+            Self::Integrity => (integrity::WHOLE, Missing::Amber),
         };
         canvas.layer(LayerId::Failure);
         look.field(canvas, field);

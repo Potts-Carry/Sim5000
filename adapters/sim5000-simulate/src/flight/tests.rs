@@ -11,6 +11,7 @@ use sim_geo::{Geodetic, UtcTime};
 use sim_gnss::Bounds;
 use sim5000_avionics::crew::Side;
 use sim5000_avionics::flight::Setting;
+use sim5000_avionics::integrity::Integrity;
 use sim5000_avionics::reading::State;
 
 use super::*;
@@ -371,4 +372,62 @@ fn both_displays_take_the_only_receiver_that_has_a_fix() {
         after(540, [true, true]),
         [(); 2].map(|()| (true, nothing.clone()))
     );
+}
+
+/// What the left and the right display say of the position by satellite, and the speed over the ground that
+/// they show, at `millis` when the receivers have had these fixes.
+fn positions(
+    set: &mut Set,
+    millis: u64,
+    fixes: [Option<SatelliteFix>; 2],
+) -> [(Option<Integrity>, Option<f64>); 2] {
+    let sides = fixes.map(|fix| Measured {
+        fix,
+        ..Measured::default()
+    });
+    step_with(set, sim(millis), sides, &[]);
+    [Side::Left, Side::Right].map(|side| {
+        let unit = set.flight_display(side).unwrap().unit;
+        let speed = unit.flight().ground_speed_kt.valid();
+        (unit.integrity(), speed.map(f64::round))
+    })
+}
+
+/// A fix for which the receiver vouches, at 100 m/s, and one for which it does not, at 50 m/s.
+fn two_fixes() -> [SatelliteFix; 2] {
+    let mut good = fix(0.0);
+    good.protection = Some(good.accuracy);
+    let mut other = fix(0.0);
+    other.velocity_ned_m_s = DVec3::new(30.0, 40.0, 0.0);
+    [good, other]
+}
+
+/// [3: PFD-148, PFD-168]
+#[test]
+fn a_position_is_lost_when_it_is_missing_too_old_or_not_vouched_for() {
+    let [good, other] = two_fixes();
+    let mut set = Set::switched_on(&[], [None; 5]);
+    let mut said = |millis, fix| positions(&mut set, millis, [fix; 2]).map(|(said, _)| said);
+    let lost = [Some(Integrity::Lost); 2];
+    assert_eq!(said(500, None), lost);
+    assert_eq!(said(520, Some(good)), [None; 2]);
+    assert_eq!(said(540, Some(other)), lost);
+    assert_eq!(said(560, Some(good)), [Some(Integrity::Restored); 2]);
+    // The receiver gives nothing new any more.
+    assert_eq!(said(3_600, Some(good)), lost);
+}
+
+/// [3: PFD-159]
+#[test]
+fn both_displays_take_the_receiver_that_vouches_for_its_position() {
+    let [good, other] = two_fixes();
+    let (good, other) = (Some(good), Some(other));
+    let mut set = Set::switched_on(&[], [None; 5]);
+    let lost = Some(Integrity::Lost);
+    let mut after = |millis, fixes| positions(&mut set, millis, fixes);
+    assert_eq!(after(500, [other, good]), [(None, Some(194.0)); 2]);
+    assert_eq!(after(520, [good, other]), [(None, Some(194.0)); 2]);
+    // When neither does, each display stays with its own, and one that gives any is better than none.
+    assert_eq!(after(540, [other, other]), [(lost, Some(97.0)); 2]);
+    assert_eq!(after(560, [None, other]), [(lost, Some(97.0)); 2]);
 }

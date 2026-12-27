@@ -7,6 +7,7 @@ mod altitude;
 mod attitude;
 mod compass;
 mod instrument;
+mod integrity;
 mod lower_edge;
 mod message_sign;
 mod minimum;
