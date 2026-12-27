@@ -21,6 +21,11 @@ pub enum Orientation {
     North,
 }
 
+impl Orientation {
+    /// Every one, as the window with them has them from above: 02537-03a#fig-5-8.
+    pub const ALL: [Self; 3] = [Self::Heading, Self::Track, Self::North];
+}
+
 /// How the position of the aircraft is known.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Position {
@@ -50,7 +55,7 @@ pub struct Told {
 /// The map. Angles are in degrees, clockwise, and may go beyond a whole turn.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Map {
-    /// What the crew wants at the top. No page chooses it yet.
+    /// What the crew wants at the top.
     pub orientation: Orientation,
     /// From the aircraft to the range ring.
     pub range: Range,

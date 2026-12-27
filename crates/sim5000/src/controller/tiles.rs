@@ -6,9 +6,10 @@
 //! The original has a picture above each label. They are not here.
 
 use sim_glass::{Canvas, Point, Rect, Rgba8, Text, pt};
-use sim5000_avionics::controller::{Function, Screen};
+use sim5000_avionics::controller::{Controller, Function, Screen};
 use sim5000_avionics::minimums::{Minimums, Source};
 
+use super::keypad::DARK;
 use super::{shade, words};
 use crate::colours::{CYAN, WHITE};
 
@@ -34,6 +35,17 @@ const GROUND: Rgba8 = Rgba8::rgb(39, 43, 44);
 const LIGHT: Rgba8 = Rgba8::rgb(74, 111, 137);
 /// The same light on a button without a function: 02537-03a#fig-1-13.
 const DIM: Rgba8 = Rgba8::rgb(47, 66, 75);
+/// The edge, the light and the ground of the button whose pane is shown: 02537-03a#s1-2-map-selection-screen.
+pub(super) const SHOWN: [Rgba8; 3] = [
+    Rgba8::rgb(2, 157, 158),
+    Rgba8::rgb(33, 104, 117),
+    Rgba8::rgb(32, 64, 64),
+];
+/// The ground of a window over a screen, and its edge.
+const WINDOW: [Rgba8; 2] = [Rgba8::rgb(38, 42, 43), Rgba8::rgb(131, 143, 155)];
+/// The light on what is chosen in a window, and its edge.
+const CHOSEN: [Rgba8; 2] = [Rgba8::rgb(40, 188, 214), Rgba8::rgb(0, 128, 173)];
+const CHOSEN_EDGE: Rgba8 = Rgba8::rgb(80, 199, 219);
 /// How far down the light goes.
 const FADES: f32 = 19.0;
 /// The edge and the letters of a button without a function.
@@ -59,7 +71,7 @@ pub(super) fn places(screen: Screen) -> impl Iterator<Item = (Function, Rect)> {
 }
 
 /// Draws the buttons of `screen`.
-pub(super) fn draw(canvas: &mut Canvas<'_>, screen: Screen, set: Minimums) {
+pub(super) fn draw(canvas: &mut Canvas<'_>, screen: Screen, controller: &Controller) {
     if screen == Screen::Performance {
         // It names the data in use, and this deck has none: dashes stand for them. Basis: assumed.
         canvas.rounded(DATA, 4.0, None, Some((1.5, DATA_EDGE)));
@@ -69,12 +81,16 @@ pub(super) fn draw(canvas: &mut Canvas<'_>, screen: Screen, set: Minimums) {
         }
     }
     for (function, place) in places(screen) {
-        let colour = plate(canvas, place, function.opens().is_some());
+        let colour = if function == Function::Map && controller.map.is_some() {
+            shown(canvas, place)
+        } else {
+            plate(canvas, place, controller.opens(function).is_some())
+        };
         if function == Function::Minimums {
-            minimums(canvas, place, colour, set);
+            minimums(canvas, place, colour, controller.minimums);
             continue;
         }
-        let label = function.label();
+        let label = controller.label(function);
         let lines: &[f32] = if label.len() == 1 { &[LINE] } else { &LINES };
         for (line, down) in label.iter().zip(lines) {
             let middle = pt(place.centre().x, place.y + down);
@@ -105,10 +121,36 @@ pub(super) fn plate(canvas: &mut Canvas<'_>, place: Rect, has_function: bool) ->
     } else {
         (SUBDUED, DIM)
     };
-    canvas.rounded(place, 3.0, Some(GROUND), Some((1.5, edge)));
-    let lit = Rect::new(place.x + 3.0, place.y + 3.0, place.w - 6.0, FADES);
-    shade(canvas, lit, [light, GROUND]);
+    face(canvas, place, 1.5, [edge, light, GROUND]);
     edge
+}
+
+/// The same for the button whose pane is shown.
+fn shown(canvas: &mut Canvas<'_>, place: Rect) -> Rgba8 {
+    face(canvas, place, 3.5, SHOWN);
+    WHITE
+}
+
+/// Draws a button with an edge so `wide`, the light on it and its ground.
+fn face(canvas: &mut Canvas<'_>, place: Rect, wide: f32, [edge, light, ground]: [Rgba8; 3]) {
+    canvas.rounded(place, 3.0, Some(ground), Some((wide, edge)));
+    let lit = Rect::new(place.x + 3.0, place.y + 3.0, place.w - 6.0, FADES);
+    shade(canvas, lit, [light, ground]);
+}
+
+/// Draws an empty window over a screen.
+pub(super) fn window(canvas: &mut Canvas<'_>, place: Rect) {
+    let [ground, edge] = WINDOW;
+    canvas.rounded(place, 5.0, Some(ground), Some((1.5, edge)));
+}
+
+/// Draws what is chosen in a window without its label, and gives the colour of that.
+pub(super) fn chosen(canvas: &mut Canvas<'_>, place: Rect) -> Rgba8 {
+    let [_, ground] = CHOSEN;
+    canvas.rounded(place, 3.0, Some(ground), Some((1.5, CHOSEN_EDGE)));
+    let inside = Rect::new(place.x + 2.0, place.y + 2.0, place.w - 4.0, place.h - 4.0);
+    shade(canvas, inside, CHOSEN);
+    DARK
 }
 
 /// Writes `said` round `middle`, no wider than `room`.

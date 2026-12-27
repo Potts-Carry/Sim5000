@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Fang Luo
 
+use sim_glass::Rgba8;
 use sim5000_avionics::controller::{Knob, Page, Screen};
 use sim5000_avionics::minimums::Minimums;
 use sim5000_avionics::screens::Display;
 
-use super::super::keypad::LIGHT;
+use super::super::keypad::{DARK, LIGHT};
 use super::super::{ControllerScreen, is_in};
 use super::*;
 use crate::colours::WHITE;
