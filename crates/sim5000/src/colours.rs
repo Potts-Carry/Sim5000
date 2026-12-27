@@ -32,6 +32,8 @@ pub const TAPE_EDGE: Rgba8 = Rgba8::rgba(110, 150, 198, 128);
 pub const TAPE_FIGURE: Rgba8 = Rgba8::rgb(206, 220, 240);
 /// What the crew has set.
 pub const CYAN: Rgba8 = Rgba8::rgb(0, 255, 255);
+/// What the right controller works on, as measured in print: 02537-03a#fig-1-16.
+pub const PURPLE: Rgba8 = Rgba8::rgb(83, 93, 155);
 /// What the crew has prepared and what does not act yet: 02537-03a#fig-2-11.
 pub const GREY: Rgba8 = Rgba8::rgb(170, 170, 170);
 /// The track, and where a turn leads.

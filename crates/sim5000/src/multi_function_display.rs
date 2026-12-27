@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Fang Luo
-//! The multi-function display. The strip of the engine indications is at its left, and the rest is the map.
-//!
-//! The original comes up with two panes. This one has one large pane until the crew can choose; basis: assumed.
+//! The multi-function display. The strip of the engine indications is at its left, and the rest has the panes.
 
 use sim_glass::{CanvasBuffers, Faces, Keep, LayerId, Rect, SceneSlot, Sheet, Theme, UnitFrame};
 use sim5000_avionics::multi_function::MultiFunction;
@@ -35,7 +33,7 @@ impl MultiFunctionDisplay {
             canvas.layer(LayerId::Background);
             canvas.fill(SCREEN, Theme::BLACK);
             engine_strip::draw(canvas, &engine_strip::NORMAL, &unit.strip);
-            map_pane::draw(canvas, &unit.map);
+            map_pane::draw(canvas, &unit.panes);
         })?;
         let slot = SceneSlot {
             rect: SCREEN,

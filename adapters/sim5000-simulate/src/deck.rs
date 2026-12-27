@@ -7,16 +7,16 @@ use avionics_base::transponder::Squawk;
 use sim5000_avionics::controller::{Button, Controller, Knob, Works};
 use sim5000_avionics::crew::{Act, Crew, Present, Side};
 use sim5000_avionics::flight::Flight;
-use sim5000_avionics::map::Map;
 use sim5000_avionics::messages::{Messages, Start};
 use sim5000_avionics::minimums::Minimums;
 use sim5000_avionics::multi_function::MultiFunction;
+use sim5000_avionics::panes::Panes;
 use sim5000_avionics::speed_bugs::SpeedBugs;
 use sim5000_avionics::timer::Timer;
 use sim5000_avionics::unit::FlightUnit;
 use sim5000_avionics::units::{Notice, notices};
 
-use crate::controller::{HAS_PANE, WORKS_ON, controller};
+use crate::controller::{WORKS_ON, controller};
 use crate::engines::strip;
 use crate::flight::{flight, present};
 use crate::map::heard;
@@ -220,11 +220,11 @@ impl Deck {
             self.references.speed_bugs.step(airspeed);
         }
         self.centre.go_on(sensed.centre.has_power, |before| {
-            let mut map = before.map_or(Map::START, |before| before.map);
-            map.step(heard(sensed));
+            let mut panes = before.map_or(Panes::START, |before| before.panes);
+            panes.step(heard(sensed));
             MultiFunction {
                 strip: strip(sensed),
-                map,
+                panes,
             }
         });
         asked.extend(self.step_controllers(sensed, message_sign));
@@ -254,7 +254,10 @@ impl Deck {
         let sides = [Side::Left, Side::Right].into_iter();
         let sides = sides.zip(sensed.desk.have_power);
         for ((place, timer), (side, has_power)) in places.zip(sides) {
-            let display = self.centre.unit.filter(|_| side == HAS_PANE);
+            let map = self
+                .centre
+                .unit
+                .and_then(|unit| unit.panes.map(side).copied());
             place.go_on(has_power, |before| {
                 let mut controller = Controller {
                     page: before.unwrap_or(Controller::new(WORKS_ON)).page,
@@ -264,7 +267,7 @@ impl Deck {
                     minimums: self.references.minimums,
                     speed_bugs: self.references.speed_bugs,
                     on_ground: sensed.on_ground,
-                    map: display.map(|display| display.map.orientation),
+                    map: map.map(|map| map.orientation),
                     ..controller(sensed)
                 };
                 asked.extend(controller.step(sensed.now));
@@ -285,13 +288,13 @@ impl Deck {
             Side::Right => (right, of_right, on_right),
         };
         let controller = place.unit.as_mut().filter(|_| has_power)?;
-        let display = self.centre.unit.as_mut().filter(|_| side == HAS_PANE);
+        let display = self.centre.unit.as_mut();
         let works = Works {
             messages: &mut self.messages,
             timer,
             minimums: &mut self.references.minimums,
             speed_bugs: &mut self.references.speed_bugs,
-            map: display.map(|display| &mut display.map),
+            map: display.and_then(|display| display.panes.map_mut(side)),
         };
         controller.touch(button, sensed.now, works)
     }
@@ -310,18 +313,14 @@ impl Deck {
     }
 
     /// Does what a turn of the joystick below the controller of `side` does, if that has power: it changes the
-    /// range of the map, on the side that has the pane.
+    /// range of the map that this one works on.
     fn turn_joystick(&mut self, side: Side, clicks: i8, sensed: &Sensed) {
-        let [on_left, on_right] = sensed.desk.have_power;
-        let has_power = match side {
-            Side::Left => on_left,
-            Side::Right => on_right,
-        };
+        let has_power = side.of(sensed.desk.have_power);
         if has_power
-            && side == HAS_PANE
             && let Some(display) = &mut self.centre.unit
+            && let Some(map) = display.panes.map_mut(side)
         {
-            display.map.range = display.map.range.turned(clicks);
+            map.range = map.range.turned(clicks);
         }
     }
 

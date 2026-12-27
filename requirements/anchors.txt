@@ -170,6 +170,7 @@
 02537-03a#s5-12-dead-reckoning-navigation
 02537-03a#s5-2-map-orientation
 02537-03a#s5-2-map-range
+02537-03a#s5-2-map-settings-synchronization
 02537-03a#s5-2-using-map-displays
 02537-03a#s7-4-changing-the-selected-course-while-in-a-navigation-mode
 02537-03a#tab-1-1
