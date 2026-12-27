@@ -184,7 +184,9 @@ fn the_page_of_a_controller_is_never_stretched() {
     let whole = ([0.0, 0.0, 480.0, 640.0], [480, 640]);
     assert_eq!(page_on([480, 640]), whole);
     assert_eq!(page_on([240, 320]), whole);
-    // The glass in the pedestal: the strip is above, so the label bar stays next to the knobs.
+    // The glass in the pedestal has the shape of the page.
+    assert_eq!(page_on([540, 720]), whole);
+    // On a higher one the strip is above, so the label bar stays next to the knobs.
     assert_eq!(
         page_on([432, 720]),
         ([0.0, 160.0, 480.0, 640.0], [480, 800])
