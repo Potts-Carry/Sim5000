@@ -37,7 +37,7 @@ fn shown(airframe: &AirframeArticulation, air: [Option<AirData>; 2]) -> EngineSt
     let mut set = Set::switched_on(&[], [None; 5]);
     let sides: [Measured; 2] = air.map(|air| measured(20, None, air));
     step_in(&mut set, sim(20), sides, &[], airframe);
-    *set.multi_function().unwrap().unit
+    set.multi_function().unwrap().unit.strip
 }
 
 fn near(value: Reading<f64>, wanted: f64) {
@@ -132,12 +132,12 @@ fn values_that_are_not_renewed_do_not_stay() {
     let mut set = Set::switched_on(&[], [None; 5]);
     let sides = [Measured::default(); 2];
     step_in(&mut set, sim(20), sides, &[], &flown(TWO));
-    let strip = *set.multi_function().unwrap().unit;
+    let strip = set.multi_function().unwrap().unit.strip;
     near(strip.engines[0].fan, 90.0);
     let mut airframe = flown(TWO);
     airframe.gauges.engine_count = 0;
     step_in(&mut set, sim(40), sides, &[], &airframe);
-    let strip = *set.multi_function().unwrap().unit;
+    let strip = set.multi_function().unwrap().unit.strip;
     assert_eq!(strip.engines, [EngineValues::UNKNOWN; 2]);
 }
 

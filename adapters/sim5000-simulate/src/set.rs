@@ -10,7 +10,7 @@ use avionics_base::time::Time;
 use sim_avionics_bay::Signal;
 use sim5000_avionics::controller::Controller;
 use sim5000_avionics::crew::{Act, Side};
-use sim5000_avionics::strip::EngineStrip;
+use sim5000_avionics::multi_function::MultiFunction;
 use sim5000_avionics::unit::FlightUnit;
 use tracing::{error, info};
 
@@ -110,7 +110,7 @@ impl Set {
     }
 
     /// The multi-function display, if it has power.
-    pub(crate) fn multi_function(&self) -> Option<Running<'_, EngineStrip>> {
+    pub(crate) fn multi_function(&self) -> Option<Running<'_, MultiFunction>> {
         self.deck.multi_function()
     }
 

@@ -2,7 +2,7 @@
 
 One row is one behaviour that can be tested. The program `rows` reads this file, `steps.md` (which step closes a row), `done.txt` (which steps are finished), `anchors.txt` (which places of the original a row may cite) and `reasons.tsv` (why a row is not `sourced`); `scripts/check-rows.sh` runs it.
 
-- `id`: a group and a number, never used again for something else. SYS system, displays and controllers; PFD flight instruments; EIS engine indications.
+- `id`: a group and a number, never used again for something else. SYS system, displays and controllers; PFD flight instruments; EIS engine indications; MAP the pane 'Navigation Map'.
 - `source`: where the original says it, as `<document>#<anchor>`, several with a comma between. The document is the maker's number without the leading `190-`, with its revision in lower case. The anchor is a section (`s1-2-button-types`), a figure (`fig-1-7`) or a table (`tab-1-4`), the smallest that holds it. No page numbers. An anchor cited for the first time is added to `anchors.txt`.
 - `requirement`: words in single quotes stand on the screen or on the face of a control. Where the original shows a name of a maker, a product or a unit, the row already has ours; `words.tsv` says which is which.
 - `gear`: `std`, or `opt: <device>` for what exists only with that device.
@@ -43,6 +43,14 @@ Not yet here from chapter 3:
 - the crew alerts, their keys and lamps, and the area below the strip where they stand
 - the pane of a display in reversion, and the knobs that choose the reversion
 - the tests of the systems, the page for the propulsion, and the values on `N1%` that only the second form of the strip has
+
+Of chapter 5 they are the pane 'Navigation Map' without its ground: which way is up, the range ring, the aircraft and what stands there without a position (MAP-001 to MAP-010).
+
+Not yet here from chapter 5:
+
+- the ground, the flight plan and everything else that lies on the map, and the fields with the navigation data above it
+- the 28 ranges and how the crew chooses among them, the range that the map chooses by itself, and north up above a range
+- how far and for how long a position is reckoned, and the entry of one by hand
 
 Of the other chapters only the places that the rows cite have been read: the page of figure 6-111, and in the third the display of the crew alerts and the reversion, and in the fourth the section about the transponder.
 
@@ -749,6 +757,21 @@ Where the original is not at one with itself, or leaves something open:
 | EIS-028 | 02537-03a#s3-1, 02537-03a#s3 | Ranges and limits of the engine indications are those of the aircraft. One whose limit is not known has a white scale without colours. | std | derived | high |
 | EIS-029 | 02537-03a#fig-3-3, 02537-03a#fig-3-12 | In reversion the strip takes the part of the display that the flight instruments leave, and about 35 % of its height: the engines at the left, beside them the air and the fuel, and below these two the place of the crew alerts. | std | derived | medium |
 | EIS-030 | 02537-03a#fig-3-3 | In reversion the strip has the values, names and colours that it has otherwise. Its dials are smaller, and their figures as high as those of the other values. | std | derived | medium |
+
+### Navigation map
+
+| id | source | requirement | gear | basis | level |
+|---|---|---|---|---|---|
+| MAP-001 | 02537-03a#fig-1-22, 02537-03a#fig-5-8 | The pane 'Navigation Map' in Full Mode reaches from the engine indications to the right edge of the multi-function display, and from the fields with the navigation data down to the lower edge. Its title stands at its top in a bar of the colour of its border. | std | derived | medium |
+| MAP-002 | 02537-03a#s5-2-map-orientation | A word at the top left of the pane names what is up: 'HDG UP' the heading, 'TRK UP' the track, 'NORTH UP' north. The heading is up as long as nobody chooses. | std | sourced | high |
+| MAP-003 | 02537-03a#fig-5-8 | An arrow with 'N' below that word points to true north, however the map is turned. | std | assumed | medium |
+| MAP-004 | 02537-03a#s5-2-map-range, 02537-03a#fig-5-8 | The range stands on the range ring at the upper left of the aircraft. It is the distance from the aircraft to the ring, and about half of that to the upper edge of the map. | std | sourced | high |
+| MAP-005 | 02537-03a#fig-5-8 | With north up the aircraft is in the middle of the map with a whole ring around it, and turned to its heading. Otherwise it is lower, and only the part of the ring ahead of it is there. | std | derived | medium |
+| MAP-006 | 02537-03a#s5-2-map-orientation, 02537-03a#fig-5-8 | The arc is a compass from magnetic north: a tick every 10 degrees and figures every 30. With the heading up a triangle stands at its top, with the track up a tick on its outside. | std | derived | medium |
+| MAP-007 | 02537-03a#tab-5-5 | With a position and without a valid heading a round symbol without a direction stands in place of the aircraft. | std | sourced | high |
+| MAP-008 | 02537-03a#s5-2-map-orientation | Without a valid value for what is to be up, north is up, and the word says so. | std | assumed | medium |
+| MAP-009 | 02537-03a#s5-12-dead-reckoning-navigation, 02537-03a#tab-5-5 | Without the satellites the position goes on by airspeed and heading, and 'DR' stands in amber on the aircraft. Without either of the two the map says 'NO FMS POSITION'. | std | sourced | high |
+| MAP-010 | 02537-03a#s5-12-dead-reckoning-navigation | Before the first position from the satellites, and once a reckoned one is lost, the map has none until the satellites give one again. Then neither the aircraft nor its ring is there. | std | assumed | medium |
 
 ## Options
 

@@ -33,6 +33,7 @@ mod engines;
 mod flight;
 mod glass;
 mod maker;
+mod map;
 mod panel;
 mod sensed;
 mod set;
