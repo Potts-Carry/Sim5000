@@ -21,6 +21,8 @@ fn the_one_large_pane_is_that_of_one_side() {
         let mut panes = Panes::START;
         panes.map_mut(other).unwrap().range = Range::Miles(40.0);
         panes.full = Some(side);
+        assert_eq!(panes.layout(side), Layout::Full);
+        assert_eq!(panes.layout(other), Layout::Other);
         assert_eq!(panes.map(other), None);
         assert_eq!(panes.map_mut(other), None);
         assert_eq!(panes.map(side).unwrap().range, Range::START);

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Fang Luo
 use sim5000_avionics::controller::{Function, Page, Screen};
+use sim5000_avionics::panes::Layout;
 use sim5000_avionics::screens::Display;
 
 use super::super::keypad::DARK;
 use super::super::{ControllerScreen, is_in};
 use super::*;
-use crate::colours::WHITE;
 use crate::seen::{Seen, of, texts};
 
 const SETTINGS: Page = Page::Of(Screen::MapSettings);
@@ -98,4 +98,48 @@ fn the_button_of_the_map_that_is_shown_has_another_name_and_edge() {
     let seen = shown(&controller(Page::HOME, None));
     assert_eq!(read(&seen, place, SUBDUED), ["Map"]);
     assert!(!teal(&seen));
+    // A touch brings it back when only the other controller has a pane.
+    let mut out = controller(Page::HOME, None);
+    out.layout = Some(Layout::Other);
+    assert_eq!(read(&shown(&out), place, WHITE), ["Map"]);
+}
+
+/// [3: SYS-159]
+#[test]
+fn a_controller_that_is_shut_out_says_so_over_the_settings_only() {
+    let says = |page, layout| {
+        let mut controller = controller(page, None);
+        controller.layout = Some(layout);
+        let seen = shown(&controller);
+        let all = texts(&seen, WHITE);
+        let words = SHUT_OUT.map(|(said, _)| all.iter().any(|(text, _)| text == said));
+        let is_film = seen.iter().any(|one| one.colour == FILM);
+        assert_eq!(words, [is_film; 2]);
+        is_film
+    };
+    assert!(says(SETTINGS, Layout::Other));
+    assert!(says(Page::Orientation, Layout::Other));
+    assert!(!says(SETTINGS, Layout::Full));
+    assert!(!says(Page::HOME, Layout::Other));
+}
+
+/// [3: SYS-155, SYS-156, SYS-344]
+#[test]
+fn the_place_after_the_messages_has_the_button_for_the_other_mode() {
+    for (layout, button, name) in [
+        (Some(Layout::Half), Some(Button::Full), "Full"),
+        (Some(Layout::Full), Some(Button::Half), "Half"),
+        (Some(Layout::Other), Some(Button::Half), "Half"),
+        (None, None, ""),
+    ] {
+        for page in [Page::HOME, SETTINGS, Page::Of(Screen::Minimums)] {
+            let mut controller = controller(page, None);
+            controller.layout = layout;
+            let found = ControllerScreen::button_at(&controller, [290.0, 570.0]);
+            assert_eq!(found, button);
+            let place = Rect::new(257.0, 536.8, 66.5, 65.4);
+            let names = read(&shown(&controller), place, WHITE);
+            assert_eq!(names.concat(), name);
+        }
+    }
 }

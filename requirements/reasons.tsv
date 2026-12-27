@@ -74,6 +74,7 @@ SYS-339	not said; in the figures the value for en route has no frame, and 'All O
 SYS-340	not said; the figure has the names of two sets of data, and this deck has none
 SYS-341	the original begins with a letter in the middle of the alphabet, which a field for digits does not have; it counts 1.5 seconds from a touch of the fourth button, and a knob that still turns has no such moment
 SYS-342	the original says it for the code of the transponder; for the other fields it only says how an entry begins with the small knob
+SYS-344	the figures show the place on the screens with settings, and a small one on the first screen; the other screens and that the screen stays are not told
 PFD-154	the figure has one time of each; it shows a timer with one figure for the hours, and a time of day that would have two in any form
 PFD-155	the table says a red or amber X for every other field and shows none of these; amber as for the vertical speed, because the aircraft can be flown without them
 PFD-160	no text says colour or place; seen in figure 2-63, and that the third line is that of the receiver is ours

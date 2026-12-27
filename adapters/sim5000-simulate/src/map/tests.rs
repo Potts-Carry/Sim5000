@@ -146,3 +146,41 @@ fn each_controller_chooses_what_is_up_on_its_own_map() {
         assert_eq!(told, chosen.map(Some));
     }
 }
+
+/// [3: SYS-146, SYS-156, SYS-157, SYS-158, SYS-162] [3: MAP-012]
+#[test]
+fn one_controller_has_the_large_pane_until_either_ends_it() {
+    let full = |set: &Set| set.multi_function().unwrap().unit.panes.full;
+    let touch = |set: &mut Set, side, button| {
+        set.act(Act::Touch(side, button));
+        fly(set, 1);
+    };
+    for (side, other) in [(Side::Left, Side::Right), (Side::Right, Side::Left)] {
+        for (by, button) in [
+            (side, Button::Half),
+            (other, Button::Half),
+            (other, Button::Function(Function::Map)),
+        ] {
+            let mut set = on();
+            fly(&mut set, 1);
+            touch(&mut set, side, Button::Full);
+            touch(&mut set, other, Button::Full);
+            assert_eq!(full(&set), Some(side));
+            // Only the joystick of that side changes a range.
+            for turned in Side::ALL {
+                set.act(Act::TurnJoystick(turned, 1));
+            }
+            fly(&mut set, 1);
+            touch(&mut set, by, button);
+            assert_eq!(full(&set), None);
+            assert_eq!(map_of(&set, side).range, Range::Miles(25.0));
+            assert_eq!(map_of(&set, other).range, Range::START);
+        }
+    }
+    let mut set = on();
+    fly(&mut set, 1);
+    touch(&mut set, Side::Right, Button::Full);
+    lose_power(&mut set);
+    fly(&mut set, 1);
+    assert_eq!(full(&set), None);
+}

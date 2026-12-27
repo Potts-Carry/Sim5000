@@ -31,10 +31,13 @@ const LETTERS: f32 = 11.5;
 const LIGHT: f32 = 14.0;
 
 /// The buttons that every page can have, from left to right, and where each of them is.
-const LEFT: [(Button, [f32; 2]); 3] = [
+const LEFT: [(Button, [f32; 2]); 5] = [
     (Button::Back, [2.0, 68.5]),
     (Button::Home, [87.0, 153.5]),
     (Button::Message, [172.0, 238.5]),
+    // One of the two is there at a time: 02537-03a#fig-1-17 and #fig-1-18.
+    (Button::Full, [257.0, 323.5]),
+    (Button::Half, [257.0, 323.5]),
 ];
 /// Those of a list, and that of an entry: 02537-03a#fig-4-61.
 const OF_LIST: [(Button, [f32; 2]); 2] =
@@ -87,6 +90,14 @@ pub(super) fn draw(canvas: &mut Canvas<'_>, controller: &Controller) {
             Button::Home => {
                 house(canvas, place.centre().x);
                 "Home"
+            }
+            Button::Full => {
+                corners(canvas, place, true);
+                "Full"
+            }
+            Button::Half => {
+                corners(canvas, place, false);
+                "Half"
             }
             Button::Up => {
                 arrow(canvas, place, [581.5, 544.0], colour);
@@ -156,6 +167,28 @@ fn house(canvas: &mut Canvas<'_>, x: f32) {
     canvas.polygon(&roof, ARROW);
     canvas.fill(Rect::new(x - 22.0, 567.0, 44.0, 14.5), ARROW);
     canvas.fill(Rect::new(x - 4.0, 565.0, 8.0, 16.5), GROUND[1]);
+}
+
+/// Four arrows, from the middle to the corners when they lead `outwards`, or from there to the middle.
+fn corners(canvas: &mut Canvas<'_>, place: Rect, outwards: bool) {
+    /// The height of the middle, how far from there the arrows are, and how long their edges are.
+    const MIDDLE: f32 = 560.5;
+    const FAR: f32 = 17.5;
+    const NEAR: f32 = 5.0;
+    const HEAD: f32 = 9.0;
+    let (tip, back, edge) = if outwards {
+        (FAR, NEAR, FAR - HEAD)
+    } else {
+        (NEAR, FAR, NEAR + HEAD)
+    };
+    let neck = (tip + edge) / 2.0;
+    for right in [-1.0, 1.0] {
+        for down in [-1.0, 1.0] {
+            let at = |x: f32, y: f32| pt(place.centre().x + right * x, MIDDLE + down * y);
+            canvas.polygon(&[at(tip, tip), at(edge, tip), at(tip, edge)], ARROW);
+            canvas.line(at(neck, neck), at(back, back), 4.5, ARROW);
+        }
+    }
 }
 
 /// The letter in its field, as in the sign on the flight displays.

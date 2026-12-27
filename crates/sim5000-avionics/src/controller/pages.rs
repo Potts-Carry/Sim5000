@@ -10,9 +10,10 @@ use super::{
     BarEnd, Button, Calculation, CodeEntry, Controller, Function, Knob, NumberEntry, Page, Screen,
     TimeEntry,
 };
-use crate::map::Map;
+use crate::crew::Side;
 use crate::messages::Messages;
 use crate::minimums::Minimums;
+use crate::panes::{Layout, Panes};
 use crate::speed_bugs::{Phase, Speed, SpeedBugs};
 use crate::timer::Timer;
 
@@ -30,8 +31,8 @@ pub struct Works<'a> {
     pub minimums: &'a mut Minimums,
     /// The speed bugs.
     pub speed_bugs: &'a mut SpeedBugs,
-    /// The map, if this controller has one to work on.
-    pub map: Option<&'a mut Map>,
+    /// The side of this controller and the panes of the multi-function display, if that has power.
+    pub panes: Option<(Side, &'a mut Panes)>,
 }
 
 impl Controller {
@@ -57,7 +58,7 @@ impl Controller {
     }
 
     /// The screen that `function` opens, if it opens one now. The one of a pane that is shown leads to its
-    /// settings. There is no other pane yet than the map, so nothing has to bring that up.
+    /// settings.
     #[must_use]
     pub const fn opens(&self, function: Function) -> Option<Screen> {
         match (function, self.map) {
@@ -86,6 +87,9 @@ impl Controller {
         match button {
             Button::Back | Button::Home => self.page != Page::HOME,
             Button::Message => self.messages.list().next().is_some(),
+            // The map, the only pane yet, can have the whole room.
+            Button::Full => self.layout == Some(Layout::Half),
+            Button::Half => matches!(self.layout, Some(Layout::Full | Layout::Other)),
             Button::Up | Button::Down => {
                 let is_list = matches!(self.page, Page::Messages { .. });
                 is_list && self.messages.list().count() > ROWS
@@ -125,7 +129,9 @@ impl Controller {
     pub fn has(&self, button: Button) -> bool {
         let transponder = &self.communication.transponder;
         let does = match button {
-            Button::Function(function) => self.opens(function).is_some(),
+            Button::Function(function) => {
+                self.opens(function).is_some() || self.brings_pane(function)
+            }
             Button::Orientation | Button::Align(_) => self.map.is_some(),
             // At the ends of the list there is nowhere to go.
             Button::Up | Button::Down => self.scrolled(button) != self.page,
@@ -230,6 +236,8 @@ impl Controller {
                 .minimums_entry()
                 .map_or(page, |entry| Page::Source { entry }),
             Button::Count(_)
+            | Button::Full
+            | Button::Half
             | Button::Reset
             | Button::Run
             | Button::Choose(_)
@@ -250,7 +258,7 @@ impl Controller {
             timer,
             minimums,
             speed_bugs,
-            map,
+            panes,
         } = works;
         if !self.has(button) {
             return None;
@@ -279,12 +287,10 @@ impl Controller {
             Button::Reset => timer.reset(),
             Button::Run => timer.start_or_stop(),
             Button::From(source) => minimums.choose(source),
-            Button::Align(orientation) => {
-                if let Some(map) = map {
-                    map.orientation = orientation;
-                }
-            }
             _ => {}
+        }
+        if let Some((side, panes)) = panes {
+            self.arrange(button, side, panes);
         }
         asks
     }
