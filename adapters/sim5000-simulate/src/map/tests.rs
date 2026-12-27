@@ -24,9 +24,14 @@ fn on() -> Set {
     Set::switched_on(&[], [None; 5])
 }
 
+/// The map of the controller of `side`.
+fn map_of(set: &Set, side: Side) -> Map {
+    *set.multi_function().unwrap().unit.panes.map(side).unwrap()
+}
+
 fn after(set: &mut Set, millis: u64, sides: [Measured; 2]) -> Map {
     step_with(set, sim(millis), sides, &[]);
-    set.multi_function().unwrap().unit.map
+    map_of(set, Side::Left)
 }
 
 /// Level flight to the magnetic east.
@@ -93,43 +98,40 @@ fn the_position_goes_on_by_the_sensors_and_not_beyond_a_loss_of_power() {
     assert_eq!(map.position(), Position::Unknown);
 }
 
-/// The range of the map after the joystick of `side` was turned by so many `clicks`.
-fn turned(set: &mut Set, side: Side, clicks: i8) -> Range {
+/// The ranges of both maps after the joystick of `side` was turned by so many `clicks`.
+fn turned(set: &mut Set, side: Side, clicks: i8) -> [Range; 2] {
     set.act(Act::TurnJoystick(side, clicks));
     fly(set, 1);
-    set.multi_function().unwrap().unit.map.range
+    Side::ALL.map(|side| map_of(set, side).range)
 }
 
-/// [3: MAP-012] [3: SYS-090] [3: SYS-158]
+/// [3: MAP-012, MAP-017] [3: SYS-090, SYS-145, SYS-154]
 #[test]
-fn the_left_joystick_changes_the_range_and_the_right_one_does_not() {
+fn each_joystick_changes_the_range_of_the_map_on_its_side() {
+    let miles = |left, right| [Range::Miles(left), Range::Miles(right)];
     let mut set = on();
     fly(&mut set, 1);
-    assert_eq!(turned(&mut set, Side::Left, 2), Range::Miles(40.0));
-    assert_eq!(turned(&mut set, Side::Right, 1), Range::Miles(40.0));
-    assert_eq!(turned(&mut set, Side::Left, -1), Range::Miles(25.0));
-    // It stays until the display loses its power.
+    assert_eq!(turned(&mut set, Side::Left, 2), miles(40.0, 15.0));
+    assert_eq!(turned(&mut set, Side::Right, 1), miles(40.0, 25.0));
+    assert_eq!(turned(&mut set, Side::Left, -1), miles(25.0, 25.0));
+    // They stay until the display loses its power.
     fly(&mut set, 5);
-    assert_eq!(turned(&mut set, Side::Left, 0), Range::Miles(25.0));
+    assert_eq!(turned(&mut set, Side::Right, 1), miles(25.0, 40.0));
     lose_power(&mut set);
-    assert_eq!(turned(&mut set, Side::Left, 3), Range::START);
+    assert_eq!(turned(&mut set, Side::Left, 3), [Range::START; 2]);
 }
 
-/// [3: MAP-013, MAP-015, SYS-158]
+/// [3: MAP-013, MAP-015, MAP-017]
 #[test]
-fn the_left_controller_chooses_what_is_up_and_the_right_one_cannot() {
+fn each_controller_chooses_what_is_up_on_its_own_map() {
     let choose = [
         Button::Function(Function::Map),
         Button::Orientation,
         Button::Align(Orientation::Track),
     ];
-    for (side, page, orientation) in [
-        (Side::Right, Page::HOME, Orientation::Heading),
-        (
-            Side::Left,
-            Page::Of(Screen::MapSettings),
-            Orientation::Track,
-        ),
+    for (side, chosen) in [
+        (Side::Left, [Orientation::Track, Orientation::Heading]),
+        (Side::Right, [Orientation::Heading, Orientation::Track]),
     ] {
         let mut set = on();
         fly(&mut set, 1);
@@ -137,10 +139,10 @@ fn the_left_controller_chooses_what_is_up_and_the_right_one_cannot() {
             set.act(Act::Touch(side, button));
         }
         fly(&mut set, 1);
-        assert_eq!(set.controller(side).unwrap().unit.page, page);
-        let map = set.multi_function().unwrap().unit.map;
-        assert_eq!(map.orientation, orientation);
-        let told = [Side::Left, Side::Right].map(|side| set.controller(side).unwrap().unit.map);
-        assert_eq!(told, [Some(orientation), None]);
+        let page = set.controller(side).unwrap().unit.page;
+        assert_eq!(page, Page::Of(Screen::MapSettings));
+        assert_eq!(Side::ALL.map(|side| map_of(&set, side).orientation), chosen);
+        let told = Side::ALL.map(|side| set.controller(side).unwrap().unit.map);
+        assert_eq!(told, chosen.map(Some));
     }
 }

@@ -1,32 +1,33 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Fang Luo
-//! The pane 'Navigation Map' as the one large pane of the multi-function display: the aircraft, its range ring
-//! and which way is up, on a plain ground.
+//! The pane 'Navigation Map' of the multi-function display, as the one large pane or as one of two halves: the
+//! aircraft, its range ring and which way is up, on a plain ground.
 //!
-//! Places and sizes are derived: measured in 02537-03a#fig-1-22 and #fig-5-8, to a few units. What is assumed
-//! says so.
+//! Places and sizes are derived: measured in 02537-03a#fig-1-22 and #fig-5-8, and those of a half in #fig-1-16 and
+//! #fig-1-17, to a few units. What is assumed says so.
 
 use sim_glass::{Align, Canvas, FaceId, LayerId, Point, Rect, Text, polar, pt};
+use sim5000_avionics::crew::Side;
 use sim5000_avionics::map::{Map, Orientation, Position, Range};
+use sim5000_avionics::panes::Panes;
+use sim5000_avionics::screens::HEIGHT;
 
-use crate::colours::{AMBER, BLACK, CYAN, GREY, WHITE};
+use crate::colours::{AMBER, BLACK, CYAN, GREY, PURPLE, WHITE};
 use crate::symbol::aircraft;
 
-/// All of it, with the border. The strip above it belongs to the fields with navigation data.
-const WHOLE: Rect = Rect::new(424.0, 47.0, 1496.0, 1153.0);
+/// The upper edge. The strip above it belongs to the fields with navigation data.
+const TOP: f32 = 47.0;
 /// How wide the border is.
 const BORDER: f32 = 4.0;
-/// The bar with the title.
-const TITLE: Rect = Rect::new(424.0, 47.0, 1496.0, 27.0);
-/// The left end and the middle of the letters that say which way is up, and their height.
-const UP: Point = pt(434.0, 87.0);
+/// How high the bar with the title is.
+const TITLE: f32 = 27.0;
+/// The left end and the middle of the letters that say which way is up, from the left edge, and their height.
+const UP: Point = pt(10.0, 87.0);
 const UP_LETTERS: f32 = 15.0;
-/// The middle of the arrow to north.
-const NORTH: Point = pt(466.0, 137.0);
+/// The middle of the arrow to north, from the left edge.
+const NORTH: Point = pt(42.0, 137.0);
 /// The width of the ring and of its ticks.
 const LINE: f32 = 2.0;
-/// Degrees to each side of the top over which the arc goes.
-const END: f32 = 58.0;
 
 /// Where the aircraft and its ring are.
 struct Place {
@@ -36,42 +37,110 @@ struct Place {
     range: f32,
 }
 
-/// With north at the top the aircraft is in the middle of the map.
-const MIDDLE: Place = Place {
-    at: pt(1172.0, 637.0),
-    radius: 281.0,
-    range: -45.0,
-};
-/// Otherwise it is lower, and more of what is ahead is seen.
-const LOWER: Place = Place {
-    at: pt(1172.0, 852.0),
+/// Where a pane is, and where the aircraft is in it while something else than north is up.
+#[derive(Clone, Copy)]
+struct Room {
+    left: f32,
+    wide: f32,
+    /// The height and the radius of the arc, how many degrees it goes to each side of the top, and where the
+    /// range stands on it.
+    height: f32,
+    radius: f32,
+    end: f32,
+    range: f32,
+}
+
+/// All that the engine indications leave.
+const LARGE: Room = Room {
+    left: 424.0,
+    wide: 1496.0,
+    height: 852.0,
     radius: 390.0,
+    end: 58.0,
     range: -42.0,
 };
+/// The left and the right half of that.
+const HALVES: [Room; 2] = [half(424.0), half(1172.0)];
 
-/// Draws the pane. Its border and its title are cyan, as the left controller has them.
-pub(crate) fn draw(canvas: &mut Canvas<'_>, map: &Map) {
+const fn half(left: f32) -> Room {
+    Room {
+        left,
+        wide: 748.0,
+        height: 821.5,
+        radius: 370.0,
+        end: 60.0,
+        range: -45.0,
+    }
+}
+
+impl Room {
+    /// All of it, with the border.
+    fn whole(&self) -> Rect {
+        Rect::new(self.left, TOP, self.wide, HEIGHT as f32 - TOP)
+    }
+
+    fn title(&self) -> Rect {
+        Rect::new(self.left, TOP, self.wide, TITLE)
+    }
+
+    /// With north at the top the aircraft is in the middle of the map.
+    fn middle(&self) -> Place {
+        Place {
+            at: pt(self.whole().centre().x, 637.0),
+            radius: 281.0,
+            range: -45.0,
+        }
+    }
+
+    /// Otherwise it is lower, and more of what is ahead is seen.
+    fn lower(&self) -> Place {
+        Place {
+            at: pt(self.whole().centre().x, self.height),
+            radius: self.radius,
+            range: self.range,
+        }
+    }
+}
+
+/// Draws the one large pane, or both halves.
+pub(crate) fn draw(canvas: &mut Canvas<'_>, panes: &Panes) {
+    for side in Side::ALL {
+        let room = match panes.full {
+            Some(_) => LARGE,
+            None => side.of(HALVES),
+        };
+        if let Some(map) = panes.map(side) {
+            pane(canvas, &room, side, map);
+        }
+    }
+}
+
+/// Draws the pane that the controller of `side` works on. Border and title have the colour of that side.
+fn pane(canvas: &mut Canvas<'_>, room: &Room, side: Side, map: &Map) {
+    // That the letters on the dark bar are white is assumed: the figure is too small to tell.
+    let (colour, letters) = side.of([(CYAN, BLACK), (PURPLE, WHITE)]);
     canvas.layer(LayerId::Tapes);
-    canvas.frame(WHOLE.inset(BORDER / 2.0), BORDER, CYAN);
-    canvas.fill(TITLE, CYAN);
-    let style = Text::new(FaceId::Bold, 13.0, BLACK);
-    canvas.text(TITLE.centre(), style, "Navigation Map");
+    canvas.frame(room.whole().inset(BORDER / 2.0), BORDER, colour);
+    canvas.fill(room.title(), colour);
+    let style = Text::new(FaceId::Bold, 13.0, letters);
+    canvas.text(room.title().centre(), style, "Navigation Map");
     let top = map.top();
     // Without a position there is no place for the aircraft, and nothing around it. Assumed: that the rest
     // stays, and where the words stand.
     if map.position() == Position::Unknown {
         canvas.layer(LayerId::Annunciation);
         let style = Text::new(FaceId::FlightBold, 22.0, AMBER);
-        canvas.edged_text(MIDDLE.at, style, BLACK, "NO FMS POSITION");
+        canvas.edged_text(room.middle().at, style, BLACK, "NO FMS POSITION");
     } else {
         let place = match map.at_top() {
             Some(degrees) => {
-                arc(canvas, degrees as f32, top);
-                LOWER
+                arc(canvas, room, degrees as f32, top);
+                room.lower()
             }
             None => {
-                canvas.ring(MIDDLE.at, MIDDLE.radius, LINE, WHITE);
-                MIDDLE
+                let middle = room.middle();
+                canvas.ring(middle.at, middle.radius, LINE, WHITE);
+                middle
             }
         };
         canvas.layer(LayerId::Guidance);
@@ -79,26 +148,27 @@ pub(crate) fn draw(canvas: &mut Canvas<'_>, map: &Map) {
         symbol(canvas, place.at, map);
     }
     canvas.layer(LayerId::Guidance);
-    up(canvas, top);
+    up(canvas, pt(room.left + UP.x, UP.y), top);
     if let Some(north) = map.north() {
-        arrow(canvas, (north as f32).to_radians());
+        let at = pt(room.left + NORTH.x, NORTH.y);
+        arrow(canvas, at, (north as f32).to_radians());
     }
 }
 
 /// The words that say which way is up.
-fn up(canvas: &mut Canvas<'_>, top: Orientation) {
+fn up(canvas: &mut Canvas<'_>, at: Point, top: Orientation) {
     let words = match top {
         Orientation::Heading => "HDG UP",
         Orientation::Track => "TRK UP",
         Orientation::North => "NORTH UP",
     };
     let style = Text::new(FaceId::Flight, UP_LETTERS, WHITE).left();
-    canvas.text(UP, style, words);
+    canvas.text(at, style, words);
 }
 
 /// The arrow to north. Its letter stays upright.
-fn arrow(canvas: &mut Canvas<'_>, clockwise_rad: f32) {
-    canvas.placed(NORTH, clockwise_rad, |canvas| {
+fn arrow(canvas: &mut Canvas<'_>, at: Point, clockwise_rad: f32) {
+    canvas.placed(at, clockwise_rad, |canvas| {
         let corners = [
             pt(0.0, -30.0),
             pt(20.5, 30.0),
@@ -107,24 +177,25 @@ fn arrow(canvas: &mut Canvas<'_>, clockwise_rad: f32) {
         ];
         canvas.polygon(&corners, WHITE);
     });
-    canvas.text(NORTH, Text::new(FaceId::FlightBold, 13.0, BLACK), "N");
+    canvas.text(at, Text::new(FaceId::FlightBold, 13.0, BLACK), "N");
 }
 
 /// The part of the ring that is ahead, as a compass with `top` degrees at its top.
-fn arc(canvas: &mut Canvas<'_>, top: f32, up: Orientation) {
-    let Place { at, radius, .. } = LOWER;
-    let sweep = [-END, 2.0 * END].map(f32::to_radians);
+fn arc(canvas: &mut Canvas<'_>, room: &Room, top: f32, up: Orientation) {
+    let Place { at, radius, .. } = room.lower();
+    let end = room.end;
+    let sweep = [-end, 2.0 * end].map(f32::to_radians);
     canvas.arc(at, radius, sweep, LINE, WHITE);
     let place = |out: f32, angle: f32| polar(at, radius + out, angle.to_radians());
     let mut tick = |angle: f32, [from, to]: [f32; 2]| {
         canvas.line(place(from, angle), place(to, angle), LINE, WHITE);
     };
-    tick(-END, [0.0, 10.0]);
-    tick(END, [0.0, 10.0]);
+    tick(-end, [0.0, 10.0]);
+    tick(end, [0.0, 10.0]);
     for step in 0..36_u16 {
         let degrees = f32::from(step) * 10.0;
         let angle = (degrees - top + 180.0).rem_euclid(360.0) - 180.0;
-        if angle.abs() <= END {
+        if angle.abs() <= end {
             tick(angle, [-8.5, 0.0]);
         }
     }
@@ -135,7 +206,7 @@ fn arc(canvas: &mut Canvas<'_>, top: f32, up: Orientation) {
     for step in 1..=12_u16 {
         let degrees = step * 30;
         let angle = (f32::from(degrees) - top + 180.0).rem_euclid(360.0) - 180.0;
-        if angle.abs() <= END {
+        if angle.abs() <= end {
             canvas.text(place(-24.0, angle), figures, &format!("{degrees:03}"));
         }
     }

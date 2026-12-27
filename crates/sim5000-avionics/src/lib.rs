@@ -17,6 +17,7 @@ pub mod map;
 pub mod messages;
 pub mod minimums;
 pub mod multi_function;
+pub mod panes;
 pub mod reading;
 pub mod rolling;
 pub mod scales;

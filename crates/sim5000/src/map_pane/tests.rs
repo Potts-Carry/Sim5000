@@ -4,6 +4,7 @@ use sim_glass::{Faces, UnitFrame};
 use sim5000_avionics::dial::FAN;
 use sim5000_avionics::map::Told;
 use sim5000_avionics::multi_function::MultiFunction;
+use sim5000_avionics::panes::Panes;
 use sim5000_avionics::reading::Reading;
 use sim5000_avionics::strip::EngineStrip;
 
@@ -22,9 +23,17 @@ fn told() -> Told {
     }
 }
 
+/// The display with this map in the one large pane.
 fn frame(map: Map) -> UnitFrame {
+    let mut panes = Panes::START;
+    panes.full = Some(Side::Left);
+    *panes.map_mut(Side::Left).unwrap() = map;
+    frame_of(panes)
+}
+
+fn frame_of(panes: Panes) -> UnitFrame {
     let strip = EngineStrip::unknown(FAN);
-    let unit = MultiFunction { strip, map };
+    let unit = MultiFunction { strip, panes };
     MultiFunctionDisplay::new().unwrap().frame(&unit).unwrap()
 }
 
@@ -78,7 +87,7 @@ fn nose(seen: &[Seen], at: Point) -> Option<f32> {
 /// Where the point of the arrow to north is, in degrees from the top.
 fn arrow_of(seen: &[Seen]) -> Option<f32> {
     let arrows = areas(seen, WHITE).into_iter();
-    let mut points = arrows.map(|corners| place(NORTH, corners[0]));
+    let mut points = arrows.map(|corners| place(pt(466.0, 137.0), corners[0]));
     points
         .find(|(_, far)| (far - 30.0).abs() < 0.05)
         .map(|(angle, _)| angle)
@@ -86,10 +95,11 @@ fn arrow_of(seen: &[Seen]) -> Option<f32> {
 
 /// The angles of the white lines between these distances from the middle of the arc, sorted.
 fn ticks(seen: &[Seen], [from, to]: [f32; 2]) -> Vec<f32> {
-    let fits = |at: At, far: f32| (place(LOWER.at, at).1 - LOWER.radius - far).abs() < 0.1;
+    let fits =
+        |at: At, far: f32| (place(LARGE.lower().at, at).1 - LARGE.lower().radius - far).abs() < 0.1;
     let all = lines(seen, WHITE, LINE).into_iter();
     let all = all.filter(|[a, b]| fits(*a, from) && fits(*b, to));
-    let mut angles: Vec<f32> = all.map(|[a, _]| place(LOWER.at, a).0).collect();
+    let mut angles: Vec<f32> = all.map(|[a, _]| place(LARGE.lower().at, a).0).collect();
     angles.sort_by(f32::total_cmp);
     angles
 }
@@ -155,9 +165,12 @@ fn a_word_and_an_arrow_say_which_way_is_up() {
 /// [3: MAP-004]
 #[test]
 fn the_range_is_on_the_ring_and_half_of_that_to_the_upper_edge() {
-    for (orientation, middle) in [(Orientation::Heading, LOWER), (Orientation::North, MIDDLE)] {
+    for (orientation, middle) in [
+        (Orientation::Heading, LARGE.lower()),
+        (Orientation::North, LARGE.middle()),
+    ] {
         let seen = after(orientation, &[told()]);
-        let to_the_edge = middle.at.y - TITLE.bottom();
+        let to_the_edge = middle.at.y - LARGE.title().bottom();
         let part = middle.radius / to_the_edge;
         assert!((part - 0.5).abs() < 0.01, "{part}");
         let written = texts(&seen, CYAN);
@@ -199,14 +212,14 @@ fn the_aircraft_has_a_ring_around_it_or_an_arc_ahead() {
     let (at, radius, sweep) = arcs(&seen).remove(0);
     assert_eq!((at, radius), ([1_172.0, 637.0], 281.0));
     assert!((sweep[1].abs() - 360.0).abs() < 0.1);
-    same(&[nose(&seen, MIDDLE.at).unwrap()], &[-72.0]);
+    same(&[nose(&seen, LARGE.middle().at).unwrap()], &[-72.0]);
     for (orientation, turned) in [(Orientation::Heading, 0.0), (Orientation::Track, -5.0)] {
         let seen = after(orientation, &[told()]);
         let (at, radius, sweep) = arcs(&seen).remove(0);
         assert_eq!((at, radius), ([1_172.0, 852.0], 390.0));
         same(&sweep, &[-58.0, 116.0]);
         assert_eq!(arcs(&seen).len(), 1);
-        same(&[nose(&seen, LOWER.at).unwrap()], &[turned]);
+        same(&[nose(&seen, LARGE.lower().at).unwrap()], &[turned]);
     }
 }
 
@@ -218,7 +231,7 @@ fn the_arc_is_a_compass_with_a_mark_at_its_top() {
     same(&ticks(&seen, [-8.5, 0.0]), &inside);
     same(&ticks(&seen, [0.0, 10.0]), &[-58.0, 58.0]);
     for (figures, angle) in [("240", -58.0), ("270", -28.0), ("300", 2.0), ("330", 32.0)] {
-        let (seen, far) = place(LOWER.at, word(&seen, figures).unwrap());
+        let (seen, far) = place(LARGE.lower().at, word(&seen, figures).unwrap());
         same(&[seen, far], &[angle, 366.0]);
     }
     assert_eq!(word(&seen, "210"), None);
@@ -251,7 +264,7 @@ fn without_a_heading_a_round_symbol_stands_there_and_north_is_up() {
             .any(|one| one.colour == GREY && one.shape == disc)
     };
     let seen = after(Orientation::Heading, &[no_heading]);
-    assert_eq!(nose(&seen, MIDDLE.at), None);
+    assert_eq!(nose(&seen, LARGE.middle().at), None);
     assert!(grey(&seen));
     assert!(word(&seen, "NORTH UP").is_some());
     assert_eq!(arcs(&seen)[0].0, [1_172.0, 637.0]);
@@ -282,11 +295,66 @@ fn a_reckoned_position_is_named_and_a_lost_one_takes_the_aircraft_away() {
     assert_eq!((word(&seen, "DR"), word(&seen, NONE)), (None, None));
     let seen = after(Orientation::Heading, &[told(), gone]);
     says(&seen, "DR", [1_172.0, 852.0]);
-    assert!(nose(&seen, LOWER.at).is_some());
+    assert!(nose(&seen, LARGE.lower().at).is_some());
     let seen = after(Orientation::Heading, &[gone]);
     says(&seen, NONE, [1_172.0, 637.0]);
-    assert_eq!(nose(&seen, LOWER.at), None);
+    assert_eq!(nose(&seen, LARGE.lower().at), None);
     assert_eq!(arcs(&seen), []);
     assert_eq!(texts(&seen, CYAN), []);
     assert!(word(&seen, "HDG UP").is_some());
+}
+
+/// [3: MAP-016] [3: SYS-144, SYS-152]
+#[test]
+fn half_mode_has_two_maps_side_by_side_in_the_colours_of_the_sides() {
+    let mut panes = Panes::START;
+    panes.step(told());
+    let right = panes.map_mut(Side::Right).unwrap();
+    right.orientation = Orientation::North;
+    right.range = Range::Miles(40.0);
+    let seen = of(&frame_of(panes));
+    for (ends, colour, letters, up, figures, arc) in [
+        (
+            [424.0, 1_172.0],
+            CYAN,
+            BLACK,
+            "HDG UP",
+            "15",
+            ([798.0, 821.5], 370.0),
+        ),
+        (
+            [1_172.0, 1_920.0],
+            PURPLE,
+            WHITE,
+            "NORTH UP",
+            "40",
+            ([1_546.0, 637.0], 281.0),
+        ),
+    ] {
+        let [left, right] = ends;
+        let half = between(seen.clone(), [left - 1.0, right - 1.0]);
+        let title = areas(&half, colour).remove(0);
+        assert_eq!((title[0], title[2]), ([left, 47.0], [right, 74.0]));
+        let named = texts(&half, letters);
+        assert!(named.iter().any(|(text, _)| text == "Navigation Map"));
+        assert_eq!(word(&half, up), Some([left + 10.0, 87.0]));
+        assert!(word(&half, "N").is_some());
+        assert_eq!(texts(&half, CYAN)[0].0, figures);
+        let arcs = arcs(&half);
+        assert_eq!((arcs.len(), arcs[0].0, arcs[0].1), (1, arc.0, arc.1));
+    }
+}
+
+/// [3: SYS-144, SYS-157]
+#[test]
+fn the_one_large_pane_has_the_colour_and_the_map_of_its_side() {
+    let mut panes = Panes::START;
+    panes.step(told());
+    panes.map_mut(Side::Right).unwrap().range = Range::Miles(40.0);
+    panes.full = Some(Side::Right);
+    let seen = between(of(&frame_of(panes)), [423.0, 1_920.0]);
+    let title = areas(&seen, PURPLE).remove(0);
+    assert_eq!((title[0], title[2]), ([424.0, 47.0], [1_920.0, 74.0]));
+    assert_eq!(texts(&seen, CYAN)[0].0, "40");
+    assert_eq!(arcs(&seen).len(), 1);
 }

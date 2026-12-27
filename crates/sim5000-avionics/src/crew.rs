@@ -29,6 +29,20 @@ pub enum Side {
     Right,
 }
 
+impl Side {
+    /// Both, from left to right.
+    pub const ALL: [Self; 2] = [Self::Left, Self::Right];
+
+    /// What belongs to this side, of what the left and the right one have.
+    #[must_use]
+    pub fn of<T>(self, [left, right]: [T; 2]) -> T {
+        match self {
+            Self::Left => left,
+            Self::Right => right,
+        }
+    }
+}
+
 /// What the crew does at the knobs, the softkeys and the touchscreen controllers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Act {

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Fang Luo
 use sim5000_avionics::dial::Limits;
-use sim5000_avionics::map::Map;
 use sim5000_avionics::multi_function::MultiFunction;
+use sim5000_avionics::panes::Panes;
 
 use super::*;
 use crate::MultiFunctionDisplay;
@@ -48,7 +48,7 @@ fn whole() -> EngineStrip {
 fn seen(strip: &EngineStrip) -> Vec<Seen> {
     let unit = MultiFunction {
         strip: *strip,
-        map: Map::START,
+        panes: Panes::START,
     };
     let frame = MultiFunctionDisplay::new().unwrap().frame(&unit).unwrap();
     // The map is at the right of it.

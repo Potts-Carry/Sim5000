@@ -467,7 +467,15 @@ fn a_joystick_does_nothing_below_a_controller_without_power() {
     let mut deck = Deck::default();
     deck.go_on(&at(20), &[]).unwrap();
     let turn = [Act::TurnJoystick(Side::Left, 1)];
-    let range = |deck: &Deck| deck.multi_function().unwrap().unit.map.range;
+    let range = |deck: &Deck| {
+        deck.multi_function()
+            .unwrap()
+            .unit
+            .panes
+            .map(Side::Left)
+            .unwrap()
+            .range
+    };
     let mut without = at(40);
     without.desk.have_power = [false, true];
     deck.go_on(&without, &turn).unwrap();
