@@ -4,7 +4,7 @@
 
 use avionics_base::step::{Clock, Event, Gate, OtherNumber, StepError};
 use avionics_base::transponder::Squawk;
-use sim5000_avionics::controller::{Button, Controller, Works};
+use sim5000_avionics::controller::{Button, Controller, Knob, Works};
 use sim5000_avionics::crew::{Act, Crew, Present, Side};
 use sim5000_avionics::flight::Flight;
 use sim5000_avionics::messages::{Messages, Start};
@@ -158,8 +158,10 @@ impl Deck {
         let mut asked = Vec::new();
         for act in acts {
             // The crew touches what it saw, before the messages of this step.
-            if let Act::Touch(side, button) = act {
-                asked.extend(self.touch(*side, *button, sensed));
+            match act {
+                Act::Touch(side, button) => asked.extend(self.touch(*side, *button, sensed)),
+                Act::TurnEntry(side, knob, clicks) => self.turn(*side, *knob, *clicks, sensed),
+                _ => {}
             }
         }
         let have_power = [sensed.left.has_power, sensed.right.has_power];
@@ -277,6 +279,19 @@ impl Deck {
             speed_bugs: &mut self.references.speed_bugs,
         };
         controller.touch(button, sensed.now, works)
+    }
+
+    /// Does what a turn of `knob` below the controller of `side` does, if that has power.
+    fn turn(&mut self, side: Side, knob: Knob, clicks: i8, sensed: &Sensed) {
+        let [on_left, on_right] = sensed.desk.have_power;
+        let [left, right] = &mut self.controllers;
+        let (place, has_power) = match side {
+            Side::Left => (left, on_left),
+            Side::Right => (right, on_right),
+        };
+        if let Some(controller) = place.unit.as_mut().filter(|_| has_power) {
+            controller.turn(knob, clicks);
+        }
     }
 
     /// Hears of an event. What was measured before it is no longer taken.

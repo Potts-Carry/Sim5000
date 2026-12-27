@@ -2,6 +2,8 @@
 // Copyright (C) 2026 Fang Luo
 //! The entry of a time in hours, minutes and seconds.
 
+use super::places::{Knob, Places};
+
 /// So many digits has a time: two for each of the hours, the minutes and the seconds.
 pub const TIME_DIGITS: usize = 6;
 
@@ -18,6 +20,8 @@ pub enum TimeEntry {
         /// So many of them, from the right, are the crew's.
         count: usize,
     },
+    /// Digits that the crew has entered with the right knobs, which begin with the first one.
+    Turned(Places<TIME_DIGITS>),
 }
 
 impl TimeEntry {
@@ -47,19 +51,42 @@ impl TimeEntry {
         Self::Typed { digits, count }
     }
 
-    const fn typed(self) -> ([u8; TIME_DIGITS], usize) {
+    fn typed(self) -> ([u8; TIME_DIGITS], usize) {
         match self {
             Self::Present => ([0; TIME_DIGITS], 0),
             Self::Typed { digits, count } => (digits, count),
+            Self::Turned(places) => {
+                let digits = places.digits().map(Option::unwrap_or_default);
+                let count = digits.iter().skip_while(|digit| **digit == 0).count();
+                (digits, count)
+            }
         }
+    }
+
+    /// After so many `clicks` of `knob` in the field where the `present` time stands. The large one begins with
+    /// that time, and the small one takes its place, with zeros behind it.
+    #[must_use]
+    pub fn turned(self, knob: Knob, clicks: i8, present: Option<[u8; TIME_DIGITS]>) -> Self {
+        let last = TIME_DIGITS.saturating_sub(1);
+        let places = match self {
+            Self::Present if knob == Knob::Large => {
+                let digits = present.unwrap_or_default().map(Some);
+                return Self::Turned(Places::begun(digits, clicks, TIME_DIGITS));
+            }
+            Self::Present => Places::new([Some(0); TIME_DIGITS], 0),
+            Self::Typed { digits, .. } => Places::new(digits.map(Some), last),
+            Self::Turned(places) => places,
+        };
+        Self::Turned(places.turned(knob, clicks, (9, TIME_DIGITS)))
     }
 
     /// The new time in seconds. None while nothing has been entered, or with more than 59 minutes or seconds.
     #[must_use]
     pub fn seconds(self) -> Option<u32> {
-        let Self::Typed { digits, .. } = self else {
+        if self == Self::Present {
             return None;
-        };
+        }
+        let (digits, _) = self.typed();
         let [a, b, c, d, e, f] = digits.map(u32::from);
         let two = |first: u32, last| first.saturating_mul(10).saturating_add(last);
         let [hours, minutes, seconds] = [two(a, b), two(c, d), two(e, f)];

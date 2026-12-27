@@ -77,18 +77,23 @@ pub(super) fn draw_speed(
 /// Draws the keypad with what has been entered.
 pub(super) fn draw(canvas: &mut Canvas<'_>, controller: &Controller, entry: TimeEntry) {
     canvas.rounded(FRAME, 5.0, None, Some((1.5, EDGE)));
-    let (shown, count) = match entry {
-        TimeEntry::Present => (controller.timer.digits(), 0),
-        TimeEntry::Typed { digits, count } => (Some(digits), count),
+    let last = TIME_DIGITS.saturating_sub(1);
+    let (shown, count, lit) = match entry {
+        TimeEntry::Present => (controller.timer.digits(), 0, last),
+        TimeEntry::Typed { digits, count } => (Some(digits), count, last),
+        TimeEntry::Turned(places) => {
+            let digits = places.digits().map(Option::unwrap_or_default);
+            (Some(digits), TIME_DIGITS, places.at())
+        }
     };
     canvas.rounded(FIELD, 3.0, Some(GROUND), None);
-    field(canvas, shown, count);
+    field(canvas, shown, count, lit);
     keys(canvas, controller, FIRST, BACK);
 }
 
 /// The time in the field. The digits of the crew are white and the others dark, and the place where the next
-/// one comes in is lit. A time without room has dashes.
-fn field(canvas: &mut Canvas<'_>, shown: Option<[u8; TIME_DIGITS]>, count: usize) {
+/// one comes in, or which the knobs change, is `lit`. A time without room has dashes.
+fn field(canvas: &mut Canvas<'_>, shown: Option<[u8; TIME_DIGITS]>, count: usize, lit: usize) {
     let y = FIELD.centre().y;
     let mut left = FIELD.centre().x - DIGIT * 3.0 - COLON;
     for place in 0..TIME_DIGITS {
@@ -97,13 +102,13 @@ fn field(canvas: &mut Canvas<'_>, shown: Option<[u8; TIME_DIGITS]>, count: usize
             left += COLON;
         }
         let from_right = TIME_DIGITS.saturating_sub(place);
-        let is_last = from_right == 1;
-        if is_last {
+        let is_lit = place == lit;
+        if is_lit {
             canvas.fill(Rect::new(left, FIELD.y + 3.0, DIGIT, FIELD.h - 6.0), LIGHT);
         }
         let digit = shown.and_then(|digits| digits.get(place).copied());
         let digit = digit.map_or_else(|| "-".to_owned(), |digit| digit.to_string());
-        let is_new = from_right <= count && !is_last;
+        let is_new = from_right <= count && !is_lit;
         let colour = if is_new { WHITE } else { DARK };
         figure(canvas, pt(left + DIGIT / 2.0, y), colour, &digit);
         left += DIGIT;

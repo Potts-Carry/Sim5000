@@ -33,3 +33,48 @@ fn a_seventh_digit_and_a_time_that_is_none_are_not_taken() {
     assert_eq!(typed(&[1, 0, 0, 0, 0]).seconds(), Some(3_600));
     assert_eq!(TimeEntry::Present.seconds(), None);
 }
+
+/// [3: SYS-099, SYS-341]
+#[test]
+fn the_right_knobs_enter_a_time_from_its_first_digit() {
+    let present = TimeEntry::Present;
+    // Two minutes and thirty seconds.
+    let first = present.turned(Knob::Small, 1, None);
+    assert_eq!(first.seconds(), Some(36_000));
+    let entry = first
+        .turned(Knob::Small, -1, None)
+        .turned(Knob::Large, 3, None);
+    let entry = entry
+        .turned(Knob::Small, 2, None)
+        .turned(Knob::Large, 1, None);
+    let entry = entry.turned(Knob::Small, 3, None);
+    assert_eq!(entry.seconds(), Some(150));
+    // The keypad goes on with it, and the knob begins at the last digit of the keypad.
+    assert_eq!(entry.with(5), typed(&[2, 3, 0, 5]));
+    assert_eq!(
+        typed(&[1, 3]).turned(Knob::Small, 1, None).seconds(),
+        Some(14)
+    );
+    let hours = entry
+        .turned(Knob::Large, -9, None)
+        .turned(Knob::Small, 1, None);
+    assert_eq!(hours.seconds(), Some(36_150));
+    assert_eq!(
+        hours.with(5).seconds(),
+        Some(36_150),
+        "every place is taken"
+    );
+}
+
+/// [3: SYS-341, SYS-342]
+#[test]
+fn the_large_knob_begins_with_the_first_digit_of_the_time_that_is_there() {
+    let present = Some([0, 1, 0, 0, 3, 0]);
+    let begun = TimeEntry::Present.turned(Knob::Large, -1, present);
+    assert_eq!(begun.seconds(), Some(3_630));
+    let changed = begun.turned(Knob::Small, 1, present);
+    assert_eq!(changed.seconds(), Some(11 * 3_600 + 30));
+    // A time without room is not there.
+    let none = TimeEntry::Present.turned(Knob::Large, 1, None);
+    assert_eq!(none.seconds(), Some(0));
+}

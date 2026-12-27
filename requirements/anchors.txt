@@ -159,6 +159,7 @@
 02537-03a#s3-4-cas-display
 02537-03a#s3-5-reversionary-mode
 02537-03a#s4-3-nav-radio-selection-and-activation
+02537-03a#s4-4-entering-a-transponder-code
 02537-03a#s4-4-flight-id-reporting
 02537-03a#s4-4-ident-function
 02537-03a#s4-4-transponder-controls

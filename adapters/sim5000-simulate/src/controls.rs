@@ -3,6 +3,7 @@
 //! The knobs in the cockpit that this deck feels, and what the crew does with each.
 
 use sim_avionics_bay::{PanelControl, PanelUse, StepsTurned};
+use sim5000_avionics::controller::{Button, Knob};
 use sim5000_avionics::crew::{Act, Side};
 
 /// The controller of the autopilot, as the model of the cockpit calls it.
@@ -18,6 +19,9 @@ enum Hand {
     Altitude,
     Setting(Side),
     SettingPush(Side),
+    /// A right knob below the controller of a side.
+    Entry(Side, Knob),
+    EntryPush(Side),
 }
 
 /// Every one that does something. One for a function that the deck does not have is left out, so nobody turns
@@ -25,7 +29,7 @@ enum Hand {
 ///
 /// Of a knob and its push that come in one step, that of the altitude is pushed first and any other is turned
 /// first. Basis of that: assumed.
-const HANDS: [Hand; 8] = [
+const HANDS: [Hand; 14] = [
     Hand::Heading,
     Hand::HeadingPush,
     Hand::AltitudePush,
@@ -34,6 +38,12 @@ const HANDS: [Hand; 8] = [
     Hand::SettingPush(Side::Left),
     Hand::Setting(Side::Right),
     Hand::SettingPush(Side::Right),
+    Hand::Entry(Side::Left, Knob::Large),
+    Hand::Entry(Side::Left, Knob::Small),
+    Hand::EntryPush(Side::Left),
+    Hand::Entry(Side::Right, Knob::Large),
+    Hand::Entry(Side::Right, Knob::Small),
+    Hand::EntryPush(Side::Right),
 ];
 
 /// The display controller of a side, as the model of the cockpit calls it.
@@ -41,6 +51,14 @@ const fn display_controller(side: Side) -> &'static str {
     match side {
         Side::Left => "pfd_controller_left",
         Side::Right => "pfd_controller_right",
+    }
+}
+
+/// The touchscreen controller of a side, as the model of the cockpit calls it.
+const fn touch_controller(side: Side) -> &'static str {
+    match side {
+        Side::Left => "controller_pedestal_left",
+        Side::Right => "controller_pedestal_right",
     }
 }
 
@@ -73,6 +91,15 @@ impl Hand {
                     Side::Left => push.used_as(PanelUse::BaroLocal),
                     Side::Right => push,
                 }
+            }
+            Self::Entry(side, Knob::Large) => {
+                PanelControl::knob(touch_controller(side), "right_outer", "PLACE")
+            }
+            Self::Entry(side, Knob::Small) => {
+                PanelControl::knob(touch_controller(side), "right_inner", "DIGIT")
+            }
+            Self::EntryPush(side) => {
+                PanelControl::key(touch_controller(side), "right_inner_push", "PUSH ENTER")
             }
         }
     }
@@ -122,6 +149,14 @@ impl Controls {
                 }
                 Hand::SettingPush(side) => {
                     acts.extend(stood.push(told).then_some(Act::PushSetting(side)));
+                }
+                Hand::Entry(side, knob) => {
+                    let turn = |clicks| Act::TurnEntry(side, knob, clicks);
+                    acts.extend(stood.turn(told).map(turn));
+                }
+                Hand::EntryPush(side) => {
+                    let enter = Act::Touch(side, Button::Enter);
+                    acts.extend(stood.push(told).then_some(enter));
                 }
             }
         }
