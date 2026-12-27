@@ -21,7 +21,7 @@ impl Camera for Stand {
     }
 }
 
-/// The glass in the pedestal, which is higher than the page.
+/// A glass that is higher than the page, so that a finger has to allow for the strip above it.
 const SIZE: [u32; 2] = [432, 720];
 /// The middles of the buttons on it, in pixels.
 const MESSAGE: [f64; 2] = [184.5, 657.0];

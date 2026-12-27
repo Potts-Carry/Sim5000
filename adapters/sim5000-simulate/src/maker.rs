@@ -43,6 +43,10 @@ impl AvionicsMaker for Maker {
         tail.aircraft == AIRCRAFT
     }
 
+    fn name(&self) -> Option<&str> {
+        Some("Sim5000")
+    }
+
     fn controls(&self, _tail: &Tail<'_>) -> Vec<PanelControl> {
         controls().collect()
     }
@@ -79,6 +83,11 @@ mod tests {
         assert!(!fits("c172s", "one"));
     }
 
+    #[test]
+    fn the_hangar_can_name_it() {
+        assert_eq!(Maker::default().name(), Some("Sim5000"));
+    }
+
     /// The simulator tells a set only of the controls that its maker names.
     #[test]
     fn the_controls_that_it_names_are_those_that_a_set_reads() {
@@ -87,6 +96,7 @@ mod tests {
             livery: "",
             registration: "",
         });
+        assert_eq!(PanelControl::first_repeated(&named), None);
         let told: Vec<_> = named.iter().map(PanelControl::signal).collect();
         let set = Set::switched_on(&told, [None; 5]);
         assert_eq!(set.wanted().map(Wanted::signals), Some(&*told));
