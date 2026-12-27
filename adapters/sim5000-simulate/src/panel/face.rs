@@ -10,7 +10,7 @@ use sim_glass::UnitFrame;
 use sim_glass_screen::{Camera, Due, Offer, Shown, WaitingScreen, Went};
 use sim5000::{ControllerScreen, DisplayError, FlightDisplay, Instrument, MultiFunctionDisplay};
 use sim5000_avionics::controller::{Controller, HEIGHT, WIDTH};
-use sim5000_avionics::strip::EngineStrip;
+use sim5000_avionics::multi_function::MultiFunction;
 use sim5000_avionics::unit::FlightUnit;
 use tracing::warn;
 
@@ -57,15 +57,15 @@ impl Draws for FlightDisplay {
 }
 
 impl Draws for MultiFunctionDisplay {
-    type Unit = EngineStrip;
+    type Unit = MultiFunction;
 
     fn new() -> Result<Self, DisplayError> {
         Self::new()
     }
 
-    fn made(&mut self, strip: &EngineStrip, _: [u32; 2]) -> Result<Made, DisplayError> {
+    fn made(&mut self, unit: &MultiFunction, _: [u32; 2]) -> Result<Made, DisplayError> {
         Ok(Made {
-            frame: self.frame(strip)?,
+            frame: self.frame(unit)?,
             is_flown_by: false,
             trouble: None,
         })

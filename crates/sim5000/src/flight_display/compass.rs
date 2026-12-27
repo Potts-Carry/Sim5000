@@ -13,6 +13,7 @@ use sim5000_avionics::scales::{Mark, Scale};
 use super::{Scales, TURN, angle};
 use crate::colours::{BLACK, BOX, CARD, CYAN, MAGENTA, WHITE};
 use crate::missing::{Missing, named};
+use crate::symbol::aircraft;
 
 /// All of it, with the boxes of the heading and of the selected one.
 pub(super) const WHOLE: Rect = Rect::new(682.0, 583.0, 524.8, 525.5);
@@ -82,7 +83,8 @@ pub(super) fn draw(canvas: &mut Canvas<'_>, scales: &Scales, flight: &Flight) {
             diamond(canvas, track - top);
         }
     }
-    aircraft(canvas);
+    canvas.layer(LayerId::Guidance);
+    aircraft(canvas, CENTRE, 0.0);
     if let Some(selected) = flight.selected_heading_deg {
         selected_heading(canvas, selected);
     }
@@ -256,25 +258,6 @@ fn trend(canvas: &mut Canvas<'_>, rate: f32) {
         let at = |out: f32, angle: f32| polar(CENTRE, TREND + out, angle.to_radians());
         let tip = at(0.0, end + HEAD.copysign(end));
         canvas.polygon(&[tip, at(10.0, end), at(-10.0, end)], MAGENTA);
-    }
-}
-
-/// The symbol of the aircraft in the middle, which stands still: measured in 02537-03a#fig-2-31. The line
-/// across its nose is left out.
-fn aircraft(canvas: &mut Canvas<'_>) {
-    canvas.layer(LayerId::Guidance);
-    let body = [(0.9, -25.8), (2.9, -17.6), (2.9, 16.0), (1.6, 23.0)];
-    let wings = [(2.9, -3.3), (30.7, 0.2), (30.7, 3.7), (2.9, 6.9)];
-    let engines = [(7.1, 3.0), (7.1, 16.0)];
-    let tail = [(1.6, 22.6), (11.1, 23.2), (11.1, 26.6)];
-    for half in [&body[..], &wings, &engines, &tail] {
-        // The right half from the front to the back, and the left one back again.
-        let right = half.iter().map(|(x, y)| (*x, *y));
-        let left = half.iter().rev().map(|(x, y)| (-x, *y));
-        let corners = right
-            .chain(left)
-            .map(|(x, y)| pt(CENTRE.x + x, CENTRE.y + y));
-        canvas.polygon(&corners.collect::<Vec<Point>>(), WHITE);
     }
 }
 

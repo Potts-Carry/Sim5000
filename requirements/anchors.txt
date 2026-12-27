@@ -77,6 +77,7 @@
 02537-03a#fig-4-60
 02537-03a#fig-4-61
 02537-03a#fig-4-62
+02537-03a#fig-5-8
 02537-03a#fig-6-109
 02537-03a#fig-6-111
 02537-03a#fig-a-3
@@ -166,6 +167,9 @@
 02537-03a#s4-4-transponder-mode-selection
 02537-03a#s4-4-transponder-selection
 02537-03a#s4-4-vfr-code
+02537-03a#s5-12-dead-reckoning-navigation
+02537-03a#s5-2-map-orientation
+02537-03a#s5-2-map-range
 02537-03a#s7-4-changing-the-selected-course-while-in-a-navigation-mode
 02537-03a#tab-1-1
 02537-03a#tab-1-2
@@ -178,4 +182,5 @@
 02537-03a#tab-2-6
 02537-03a#tab-2-7
 02537-03a#tab-4-2
+02537-03a#tab-5-5
 02537-03a#tab-7-4

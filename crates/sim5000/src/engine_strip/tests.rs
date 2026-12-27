@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Fang Luo
 use sim5000_avionics::dial::Limits;
+use sim5000_avionics::map::Map;
+use sim5000_avionics::multi_function::MultiFunction;
 
 use super::*;
 use crate::MultiFunctionDisplay;
 use crate::colours::{AMBER, GREEN, RED};
-use crate::seen::{Seen, Shape, areas, is, lines, near, of, texts};
+use crate::seen::{Seen, Shape, areas, between, is, lines, near, of, texts};
 
 const NONE: Reading<f64> = Reading::NO_DATA;
 /// A scale of another aircraft, with limits.
@@ -44,7 +46,13 @@ fn whole() -> EngineStrip {
 }
 
 fn seen(strip: &EngineStrip) -> Vec<Seen> {
-    of(&MultiFunctionDisplay::new().unwrap().frame(strip).unwrap())
+    let unit = MultiFunction {
+        strip: *strip,
+        map: Map::START,
+    };
+    let frame = MultiFunctionDisplay::new().unwrap().frame(&unit).unwrap();
+    // The map is at the right of it.
+    between(of(&frame), [0.0, 422.0])
 }
 
 /// With the left engine changed.
