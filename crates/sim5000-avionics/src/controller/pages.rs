@@ -10,6 +10,7 @@ use super::{
     BarEnd, Button, Calculation, CodeEntry, Controller, Function, Knob, NumberEntry, Page, Screen,
     TimeEntry,
 };
+use crate::map::Map;
 use crate::messages::Messages;
 use crate::minimums::Minimums;
 use crate::speed_bugs::{Phase, Speed, SpeedBugs};
@@ -29,6 +30,8 @@ pub struct Works<'a> {
     pub minimums: &'a mut Minimums,
     /// The speed bugs.
     pub speed_bugs: &'a mut SpeedBugs,
+    /// The map, if this controller has one to work on.
+    pub map: Option<&'a mut Map>,
 }
 
 impl Controller {
@@ -44,10 +47,32 @@ impl Controller {
             Page::Of(Screen::Performance) => "PERF",
             Page::Of(Screen::SpeedBugs(_)) => "Speed Bugs",
             Page::Speed { speed, .. } => name(speed),
+            Page::Of(Screen::MapSettings) => "Map Settings",
+            Page::Orientation => "Map Orientation",
             Page::Messages { .. } => "Notifications",
             Page::Transponder { .. } => "Transponder",
             Page::Code { .. } if self.communication.transponder_number == 2 => "Transponder 2",
             Page::Code { .. } => "Transponder 1",
+        }
+    }
+
+    /// The screen that `function` opens, if it opens one now. The one of a pane that is shown leads to its
+    /// settings. There is no other pane yet than the map, so nothing has to bring that up.
+    #[must_use]
+    pub const fn opens(&self, function: Function) -> Option<Screen> {
+        match (function, self.map) {
+            // Between the two lies a choice of charts where there are any, and here are none.
+            (Function::Map, Some(_)) => Some(Screen::MapSettings),
+            _ => function.opens(),
+        }
+    }
+
+    /// The lines of the label of `function`.
+    #[must_use]
+    pub const fn label(&self, function: Function) -> &'static [&'static str] {
+        match (function, self.map) {
+            (Function::Map, Some(_)) => &["Map", "Settings"],
+            _ => function.label(),
         }
     }
 
@@ -86,6 +111,8 @@ impl Controller {
             Button::Visual | Button::Identify => is_code,
             Button::Source => is_minimums,
             Button::From(_) => matches!(self.page, Page::Source { .. }),
+            Button::Orientation => self.page == Page::Of(Screen::MapSettings),
+            Button::Align(_) => self.page == Page::Orientation,
             Button::Tab(_) | Button::All(_) | Button::Restore => is_speeds,
             Button::Switch(speed) | Button::Speed(speed) => {
                 self.page == Page::Of(Screen::SpeedBugs(speed.phase()))
@@ -98,7 +125,8 @@ impl Controller {
     pub fn has(&self, button: Button) -> bool {
         let transponder = &self.communication.transponder;
         let does = match button {
-            Button::Function(function) => function.opens().is_some(),
+            Button::Function(function) => self.opens(function).is_some(),
+            Button::Orientation | Button::Align(_) => self.map.is_some(),
             // At the ends of the list there is nowhere to go.
             Button::Up | Button::Down => self.scrolled(button) != self.page,
             // Nobody is asked who does not say what he does.
@@ -164,7 +192,8 @@ impl Controller {
         let page = self.page;
         match button {
             Button::Home => Page::HOME,
-            Button::Back | Button::Enter | Button::From(_) => page.before(),
+            Button::Back | Button::Enter | Button::From(_) | Button::Align(_) => page.before(),
+            Button::Orientation => Page::Orientation,
             Button::Message => Page::Messages {
                 above: 0,
                 over: page.stays(),
@@ -178,7 +207,7 @@ impl Controller {
                 };
                 Page::Of(Screen::SpeedBugs(phase))
             }
-            Button::Function(function) => function.opens().map_or(page, Page::Of),
+            Button::Function(function) => self.opens(function).map_or(page, Page::Of),
             Button::Tab(phase) => Page::Of(Screen::SpeedBugs(phase)),
             Button::Speed(speed) => Page::Speed {
                 speed,
@@ -221,6 +250,7 @@ impl Controller {
             timer,
             minimums,
             speed_bugs,
+            map,
         } = works;
         if !self.has(button) {
             return None;
@@ -249,6 +279,11 @@ impl Controller {
             Button::Reset => timer.reset(),
             Button::Run => timer.start_or_stop(),
             Button::From(source) => minimums.choose(source),
+            Button::Align(orientation) => {
+                if let Some(map) = map {
+                    map.orientation = orientation;
+                }
+            }
             _ => {}
         }
         asks

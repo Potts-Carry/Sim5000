@@ -19,6 +19,7 @@ fn work(page: Page, bugs: &mut SpeedBugs, buttons: &[Button]) -> Controller {
             timer: &mut Timer::default(),
             minimums: &mut Minimums::default(),
             speed_bugs: bugs,
+            map: None,
         };
         assert_eq!(controller.touch(*button, NOW, works), None);
         controller.speed_bugs = *bugs;
@@ -60,6 +61,7 @@ fn the_way_leads_over_perf_to_the_tab_for_where_the_aircraft_is() {
                 timer: &mut Timer::default(),
                 minimums: &mut Minimums::default(),
                 speed_bugs: &mut SpeedBugs::default(),
+                map: None,
             };
             assert_eq!(controller.touch(button, NOW, works), None);
         }

@@ -5,6 +5,7 @@
 use avionics_base::transponder::Mode;
 
 use super::Function;
+use crate::map::Orientation;
 use crate::minimums::Source;
 use crate::speed_bugs::{Phase, Speed};
 use crate::timer::Counts;
@@ -52,6 +53,10 @@ pub enum Button {
     Source,
     /// In that window: takes the height from here.
     From(Source),
+    /// On 'Map Settings': what is up, which leads to the window with all of them.
+    Orientation,
+    /// In that window: has this up.
+    Align(Orientation),
     /// On 'Speed Bugs': shows the speeds of this phase.
     Tab(Phase),
     /// On 'Speed Bugs': puts the bug of this speed on or off.

@@ -50,7 +50,7 @@ pub(super) fn places(page: Page) -> impl Iterator<Item = (Button, Rect)> {
         | Page::Minimums { .. }
         | Page::Speed { .. }
         | Page::Of(Screen::Minimums) => &OF_ENTRY,
-        Page::Of(_) | Page::Transponder { .. } | Page::Source { .. } => &[],
+        Page::Of(_) | Page::Transponder { .. } | Page::Source { .. } | Page::Orientation => &[],
     };
     let place = |[left, right]: [f32; 2]| Rect::new(left, TOP, right - left, HIGH);
     let all = LEFT.into_iter().chain(right.iter().copied());

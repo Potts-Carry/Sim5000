@@ -44,12 +44,12 @@ Not yet here from chapter 3:
 - the pane of a display in reversion, and the knobs that choose the reversion
 - the tests of the systems, the page for the propulsion, and the values on `N1%` that only the second form of the strip has
 
-Of chapter 5 they are the pane 'Navigation Map' without its ground: which way is up, the range ring, the aircraft and what stands there without a position, and its ranges with the joystick (MAP-001 to MAP-012). The one large pane belongs to the left controller, since nobody can switch the modes yet.
+Of chapter 5 they are the pane 'Navigation Map' without its ground: which way is up, the range ring, the aircraft and what stands there without a position, its ranges with the joystick, and the choice of what is up (MAP-001 to MAP-015). The one large pane belongs to the left controller, since nobody can switch the modes yet.
 
 Not yet here from chapter 5:
 
 - the ground, the flight plan and everything else that lies on the map, and the fields with the navigation data above it
-- the choice of what is up, the range that the map chooses by itself, and north up above a range
+- the settings of the map beside its orientation: its tabs, its detail and what the maps have in common; the range that the map chooses by itself, and north up above a range
 - how far and for how long a position is reckoned, and the entry of one by hand
 
 Of the other chapters only the places that the rows cite have been read: the page of figure 6-111, and in the third the display of the crew alerts and the reversion, and in the fourth the section about the transponder.
@@ -774,6 +774,9 @@ Where the original is not at one with itself, or leaves something open:
 | MAP-010 | 02537-03a#s5-12-dead-reckoning-navigation | Before the first position from the satellites, and once a reckoned one is lost, the map has none until the satellites give one again. Then neither the aircraft nor its ring is there. | std | assumed | medium |
 | MAP-011 | 02537-03a#s5-2-map-range | A map has 28 ranges: 250, 400, 500, 750 and 1000 feet; 0.25, 0.4, 0.5, 0.75, 1, 1.5, 2.5, 4, 5, 7.5, 10, 15, 25, 40, 50, 75, 100, 150, 250, 400, 500, 750 and 1000 nautical miles. It begins with 15 nautical miles. | std | assumed | medium |
 | MAP-012 | 02537-03a#s5-2-map-range | The joystick of the controller that has the map changes its range: clockwise to the next longer one, counter-clockwise to the next shorter one, and at either end it stays. | std | derived | medium |
+| MAP-013 | 02537-03a#s5-2-using-map-displays, 02537-03a#fig-1-16 | While the navigation map is shown its button on the first screen reads 'Map Settings' and opens the screen of that name. 'Map Selection' lies between the two only in an aircraft with charts to choose from, and this deck has none. | std | sourced | medium |
+| MAP-014 | 02537-03a#fig-5-8 | 'Map Settings': at the left 'Orientation' with what is chosen, 'Map Sync' and 'Map Detail' from above; beside them the tabs 'Sensor', 'Inset Window', 'Aviation', 'Land' and 'Other', and at the right what belongs to the open one. | std | sourced | medium |
+| MAP-015 | 02537-03a#s5-2-map-orientation, 02537-03a#fig-5-8 | 'Orientation' opens the window 'Map Orientation' with 'Heading Up', 'Track Up' and 'North Up' from above, the chosen one lit. A touch on one of them turns the map and closes the window. | std | derived | medium |
 
 ## Options
 

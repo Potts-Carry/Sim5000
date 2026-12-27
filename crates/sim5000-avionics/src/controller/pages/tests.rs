@@ -71,6 +71,7 @@ fn after(page: Page, button: Button, messages: &Messages) -> Page {
         timer: &mut Timer::default(),
         minimums: &mut Minimums::default(),
         speed_bugs: &mut SpeedBugs::default(),
+        map: None,
     };
     assert_eq!(controller.touch(button, NOW, works), None);
     controller.page
@@ -280,6 +281,7 @@ fn a_touch_does_what_its_button_says_and_only_where_that_is() {
             timer: &mut timer,
             minimums: &mut Minimums::default(),
             speed_bugs: &mut SpeedBugs::default(),
+            map: None,
         };
         let asks = controller.touch(button, NOW, works);
         assert_eq!(asks, None);
@@ -341,6 +343,7 @@ fn touch(controller: &mut Controller, button: Button) -> Option<Squawk> {
         timer: &mut Timer::default(),
         minimums: &mut Minimums::default(),
         speed_bugs: &mut SpeedBugs::default(),
+        map: None,
     };
     controller.touch(button, NOW, works)
 }
@@ -364,6 +367,7 @@ fn the_keypad_of_the_time_needs_no_transponder_and_has_none_of_its_buttons() {
     assert_eq!(controller.page, Page::Of(Screen::Timer));
 }
 
+mod map;
 mod minimums;
 mod speeds;
 mod transponder;
@@ -401,6 +405,7 @@ fn the_right_knobs_do_what_the_keypad_does_and_nothing_without_one() {
             timer: &mut timer,
             minimums: &mut minimums,
             speed_bugs: &mut speed_bugs,
+            map: None,
         };
         assert_eq!(controller.touch(Button::Enter, NOW, works), None);
         assert_eq!(controller.page, back);

@@ -3,13 +3,12 @@
 //! The screen 'Minimums' and the window with its sources: 02537-03a#fig-2-56. The places and colours are
 //! measured there, to about a unit.
 
-use sim_glass::{Canvas, Point, Rect, Rgba8, pt};
+use sim_glass::{Canvas, Point, Rect, pt};
 use sim5000_avionics::controller::{Button, Controller, NumberEntry};
 use sim5000_avionics::minimums::Source;
 
-use super::keypad::DARK;
 use super::tiles::{LETTERS, SUBDUED, plate, write};
-use super::{number_field, shade, time_pad};
+use super::{number_field, tiles, time_pad};
 use crate::colours::CYAN;
 
 /// The button of the source, and the middles of its two lines from its upper edge.
@@ -25,15 +24,11 @@ const FIRST: Point = Point { x: 220.0, y: 262.0 };
 /// The size of the source.
 const NAME: f32 = 17.5;
 
-/// The window, its ground and its edge.
+/// The window.
 const WINDOW: Rect = Rect::new(157.0, 173.0, 165.0, 346.0);
-const WINDOW_LOOK: [Rgba8; 2] = [Rgba8::rgb(38, 42, 43), Rgba8::rgb(131, 143, 155)];
 /// The first source in it, and from one to the next.
 const TOP: Rect = Rect::new(167.0, 185.0, 145.0, 71.0);
 const PITCH: f32 = 83.0;
-/// The light on the source that is chosen, and its edge.
-const CHOSEN: [Rgba8; 2] = [Rgba8::rgb(40, 188, 214), Rgba8::rgb(0, 128, 173)];
-const CHOSEN_EDGE: Rgba8 = Rgba8::rgb(80, 199, 219);
 
 /// The sources from above. One that this deck does not have has no button.
 const SOURCES: [(&str, Option<Source>); 4] = [
@@ -89,14 +84,10 @@ pub(super) fn draw(canvas: &mut Canvas<'_>, controller: &Controller, entry: Numb
 
 /// Draws the window with the sources.
 pub(super) fn window(canvas: &mut Canvas<'_>, chosen: Source) {
-    let [ground, edge] = WINDOW_LOOK;
-    canvas.rounded(WINDOW, 5.0, Some(ground), Some((1.5, edge)));
+    tiles::window(canvas, WINDOW);
     for (name, source, place) in sources() {
         let colour = if source == Some(chosen) {
-            canvas.rounded(place, 3.0, Some(CHOSEN[1]), Some((1.5, CHOSEN_EDGE)));
-            let inside = Rect::new(place.x + 2.0, place.y + 2.0, place.w - 4.0, place.h - 4.0);
-            shade(canvas, inside, CHOSEN);
-            DARK
+            tiles::chosen(canvas, place)
         } else {
             plate(canvas, place, source.is_some())
         };
