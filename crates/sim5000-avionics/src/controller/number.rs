@@ -2,6 +2,11 @@
 // Copyright (C) 2026 Fang Luo
 //! The entry of a whole number.
 
+use super::places::{Knob, Places};
+
+/// No number has more digits.
+const MOST: usize = 5;
+
 /// What stands in the field for a number.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum NumberEntry {
@@ -10,6 +15,8 @@ pub enum NumberEntry {
     Present,
     /// What the crew has entered. None when every digit was taken back.
     Typed(Option<u32>),
+    /// What the crew has entered with the right knobs.
+    Turned(Places<MOST>),
 }
 
 impl NumberEntry {
@@ -35,11 +42,51 @@ impl NumberEntry {
 
     /// The number that the crew has entered.
     #[must_use]
-    pub const fn number(self) -> Option<u32> {
+    pub fn number(self) -> Option<u32> {
         match self {
             Self::Present => None,
             Self::Typed(number) => number,
+            Self::Turned(places) => {
+                let digits = places.digits().into_iter().flatten().map(u32::from);
+                digits.fold(None, |number: Option<u32>, digit| {
+                    let before = number.unwrap_or_default().saturating_mul(10);
+                    Some(before.saturating_add(digit))
+                })
+            }
         }
+    }
+
+    /// After so many `clicks` of `knob` in a field with room for so many `places`, where the `present` number
+    /// stands. The large one begins with that number, and the small one takes its place.
+    #[must_use]
+    pub fn turned(self, knob: Knob, clicks: i8, places: u32, present: Option<u16>) -> Self {
+        let room = usize::try_from(places).unwrap_or(MOST).min(MOST);
+        if self == Self::Present && knob == Knob::Large {
+            let digits = Self::Typed(present.map(u32::from)).places().digits();
+            return Self::Turned(Places::begun(digits, clicks, room));
+        }
+        Self::Turned(self.places().turned(knob, clicks, (9, room)))
+    }
+
+    /// Its digits, at the last of them.
+    fn places(self) -> Places<MOST> {
+        if let Self::Turned(places) = self {
+            return places;
+        }
+        let mut digits = [None; MOST];
+        let mut count = 0_usize;
+        let mut rest = self.number();
+        for _ in 0..MOST {
+            let Some(number) = rest else {
+                break;
+            };
+            digits.rotate_right(1);
+            let [first, ..] = &mut digits;
+            *first = u8::try_from(number % 10).ok();
+            count = count.saturating_add(1);
+            rest = (number >= 10).then_some(number / 10);
+        }
+        Places::new(digits, count.saturating_sub(1))
     }
 }
 

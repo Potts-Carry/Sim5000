@@ -7,7 +7,7 @@ use avionics_base::time::Time;
 use avionics_base::transponder::{Mode, Squawk, Working};
 
 use super::{
-    BarEnd, Button, Calculation, CodeEntry, Controller, Function, NumberEntry, Page, Screen,
+    BarEnd, Button, Calculation, CodeEntry, Controller, Function, Knob, NumberEntry, Page, Screen,
     TimeEntry,
 };
 use crate::messages::Messages;
@@ -116,8 +116,9 @@ impl Controller {
                     entry == NumberEntry::Present || knots(entry.number()).is_some()
                 }
                 page => match page.minimums_entry() {
-                    Some(NumberEntry::Typed(feet)) => altitude(feet).is_some(),
-                    entry => entry.is_some(),
+                    Some(NumberEntry::Present) => true,
+                    Some(entry) => altitude(entry.number()).is_some(),
+                    None => false,
                 },
             },
             Button::Identify => {
@@ -251,6 +252,38 @@ impl Controller {
             _ => {}
         }
         asks
+    }
+
+    /// Does what so many `clicks` of `knob` do, to the right above zero. They enter what the keypad enters, so
+    /// they do nothing without one, or while its digits do nothing.
+    pub fn turn(&mut self, knob: Knob, clicks: i8) {
+        if self.has(Button::Digit(0)) {
+            self.page = self.turned(knob, clicks);
+        }
+    }
+
+    /// The keypad after so many `clicks` of `knob`.
+    fn turned(&self, knob: Knob, clicks: i8) -> Page {
+        match self.page {
+            Page::Code { entry, over } => {
+                let present = self.communication.transponder.code.known();
+                let entry = entry.turned(knob, clicks, present);
+                Page::Code { entry, over }
+            }
+            Page::Time { entry } => {
+                let entry = entry.turned(knob, clicks, self.timer.digits());
+                Page::Time { entry }
+            }
+            Page::Speed { speed, entry } => {
+                let present = self.speed_bugs.value(speed);
+                let entry = entry.turned(knob, clicks, Page::KNOTS, present);
+                Page::Speed { speed, entry }
+            }
+            page => page.minimums_entry().map_or(page, |entry| {
+                let present = Some(self.minimums.feet());
+                Page::minimums(entry.turned(knob, clicks, Page::FEET, present))
+            }),
+        }
     }
 
     /// Does what `button` does to the `speed_bugs`.
