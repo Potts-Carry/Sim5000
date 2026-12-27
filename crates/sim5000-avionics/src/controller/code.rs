@@ -7,8 +7,12 @@ use core::time::Duration;
 use avionics_base::time::Time;
 use avionics_base::transponder::Code;
 
+use super::places::{Knob, Places};
+
 /// So many digits has a code.
 pub const DIGITS: usize = 4;
+/// The highest digit of a code.
+const LAST_DIGIT: u8 = 7;
 /// A whole code counts so long after its last digit, without 'Enter': SYS-176.
 const COUNTS_AFTER: Duration = Duration::from_millis(1_500);
 
@@ -27,6 +31,9 @@ pub enum CodeEntry {
         /// When the last of them came, once all are there. None also when they wait for 'Enter'.
         whole_since: Option<Time>,
     },
+    /// Digits that the crew has entered with the right knobs. They wait for 'Enter': nobody can tell whether
+    /// the knob stands on the last digit already.
+    Turned(Places<DIGITS>),
 }
 
 impl CodeEntry {
@@ -62,6 +69,7 @@ impl CodeEntry {
         match self {
             Self::Present | Self::Visual => [None; DIGITS],
             Self::Typed { digits, .. } => digits,
+            Self::Turned(places) => places.digits(),
         }
     }
 
@@ -71,11 +79,31 @@ impl CodeEntry {
         match self {
             Self::Present => None,
             Self::Visual => Some(Code::VISUAL),
-            Self::Typed { digits, .. } => match digits {
+            Self::Typed { .. } | Self::Turned(_) => match self.typed() {
                 [Some(a), Some(b), Some(c), Some(d)] => Code::from_digits([a, b, c, d]),
                 _ => None,
             },
         }
+    }
+
+    /// After so many `clicks` of `knob` in the field where the `present` code stands. The large one begins with the
+    /// code that is seen, and the small one takes its place.
+    #[must_use]
+    pub fn turned(self, knob: Knob, clicks: i8, present: Option<Code>) -> Self {
+        let places = match self {
+            Self::Present | Self::Visual if knob == Knob::Large => {
+                let seen = self.code().or(present);
+                let digits = seen.map_or([None; DIGITS], |code| code.digits().map(Some));
+                return Self::Turned(Places::begun(digits, clicks, DIGITS));
+            }
+            Self::Turned(places) => places,
+            _ => {
+                let digits = self.typed();
+                let count = digits.iter().flatten().count();
+                Places::new(digits, count.min(DIGITS.saturating_sub(1)))
+            }
+        };
+        Self::Turned(places.turned(knob, clicks, (LAST_DIGIT, DIGITS)))
     }
 
     /// The same entry, which from now on counts only with 'Enter'.

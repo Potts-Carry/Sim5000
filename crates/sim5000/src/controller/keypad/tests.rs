@@ -3,7 +3,7 @@
 use avionics_base::readings::Reading;
 use avionics_base::time::Time;
 use avionics_base::transponder::{Code, Mode};
-use sim5000_avionics::controller::{Before, Page, Screen};
+use sim5000_avionics::controller::{Before, Knob, Page, Screen};
 use sim5000_avionics::screens::Display;
 
 use super::super::ControllerScreen;
@@ -115,4 +115,25 @@ fn a_touch_finds_every_button_and_nothing_between_them() {
     let mut flight = controller;
     flight.works_on = Display::LeftFlight;
     assert_eq!(ControllerScreen::button_at(&flight, [440.0, 100.0]), None);
+}
+
+/// [3: SYS-341]
+#[test]
+fn the_place_that_the_knobs_change_is_lit() {
+    let turned = |turns: &[(Knob, i8)]| {
+        let start = CodeEntry::Present;
+        let turn = |entry: CodeEntry, turn: &(Knob, i8)| entry.turned(turn.0, turn.1, None);
+        shown(&controller(turns.iter().fold(start, turn)))
+    };
+    let two = [(Knob::Small, 3), (Knob::Large, 1), (Knob::Small, 6)];
+    let seen = turned(&two);
+    assert_eq!(read(&seen, DARK), ["5"]);
+    assert!(read(&seen, WHITE).contains(&"2".to_owned()));
+    assert_eq!(areas(&seen, LIGHT).len(), 1);
+    let back = turned(&[&two[..], &[(Knob::Large, -1)]].concat());
+    assert_eq!(read(&back, DARK), ["2"]);
+    // An empty place is lit alone.
+    let next = turned(&[&two[..], &[(Knob::Large, 1)]].concat());
+    assert_eq!(read(&next, DARK), Vec::<String>::new());
+    assert_eq!(areas(&next, LIGHT).len(), 1);
 }

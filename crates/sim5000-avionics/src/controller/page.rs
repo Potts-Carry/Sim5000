@@ -119,15 +119,15 @@ impl Page {
     pub const HOME: Self = Self::Of(Screen::Home);
 
     /// The digits that an altitude has room for.
-    const FEET: u32 = 5;
+    pub(super) const FEET: u32 = 5;
     /// And a speed.
-    const KNOTS: u32 = 3;
+    pub(super) const KNOTS: u32 = 3;
 
     /// 'Minimums' with this `entry`.
     pub(super) fn minimums(entry: NumberEntry) -> Self {
         match entry {
             NumberEntry::Present => Self::Of(Screen::Minimums),
-            NumberEntry::Typed(_) => Self::Minimums { entry },
+            NumberEntry::Typed(_) | NumberEntry::Turned(_) => Self::Minimums { entry },
         }
     }
 

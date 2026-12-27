@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Fang Luo
 
-use sim5000_avionics::controller::{Page, Screen};
+use sim5000_avionics::controller::{Knob, Page, Screen};
 use sim5000_avionics::minimums::Minimums;
 use sim5000_avionics::screens::Display;
 
@@ -172,4 +172,20 @@ fn utilities_tells_the_source_and_the_altitude() {
         lines.sort();
         assert_eq!(found, lines);
     }
+}
+
+/// [3: SYS-341]
+#[test]
+fn the_figure_that_the_knobs_change_is_lit() {
+    let entry = NumberEntry::Typed(Some(705));
+    for (clicks, dark, white) in [(0, "5", "70FT"), (-1, "0", "75FT"), (-2, "7", "05FT")] {
+        let entry = entry.turned(Knob::Large, clicks, 5, None);
+        let seen = shown(&controller(Page::Minimums { entry }, Source::Baro, 0));
+        assert_eq!(read(&seen, FIELD, DARK).concat(), dark);
+        assert_eq!(read(&seen, FIELD, WHITE).concat(), white);
+    }
+    let entry = entry.turned(Knob::Large, 1, 5, None);
+    let seen = shown(&controller(Page::Minimums { entry }, Source::Baro, 0));
+    assert_eq!(read(&seen, FIELD, WHITE).concat(), "705FT");
+    assert_eq!(areas(&seen, LIGHT).len(), 1);
 }

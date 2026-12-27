@@ -143,6 +143,21 @@ fn field(canvas: &mut Canvas<'_>, controller: &Controller, entry: CodeEntry) {
             }
             return;
         }
+        CodeEntry::Turned(turned) => {
+            let places = (0_u8..).map(|place| LIT.x + PITCH * f32::from(place));
+            for (place, (digit, left)) in turned.digits().into_iter().zip(places).enumerate() {
+                let is_lit = place == turned.at();
+                if is_lit {
+                    canvas.fill(Rect::new(left, LIT.y, PITCH, LIT.h), LIGHT);
+                }
+                if let Some(digit) = digit {
+                    let at = pt(left + PITCH / 2.0, FIELD.centre().y);
+                    let colour = if is_lit { DARK } else { WHITE };
+                    canvas.text(at, figures(colour), &digit.to_string());
+                }
+            }
+            return;
+        }
     };
     if let Some(code) = whole {
         let text: String = code.digits().iter().map(u8::to_string).collect();

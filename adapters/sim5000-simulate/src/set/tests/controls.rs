@@ -3,7 +3,7 @@
 //! From a touch on a controller to the transponder and to the timers.
 
 use avionics_base::transponder::{Code, Mode};
-use sim5000_avionics::controller::{Button, Calculation, Function, Page, Screen};
+use sim5000_avionics::controller::{Button, Calculation, Function, Knob, Page, Screen};
 use sim5000_avionics::minimums::{Minimum, Minimums, Source};
 use sim5000_avionics::speed_bugs::{Phase, Speed, SpeedBugs};
 use sim5000_avionics::timer::{Counts, TimerFace};
@@ -210,5 +210,24 @@ fn a_speed_from_either_controller_is_that_of_the_deck() {
         touch(&mut set, side, &[Button::Switch(Speed::Reference)]);
         fly(&mut set, 1);
         assert!(speed_bugs(&set).is_on(Speed::Reference));
+    }
+}
+
+/// [3: SYS-099, SYS-179, SYS-341]
+#[test]
+fn the_right_knobs_give_a_new_code_only_with_their_push() {
+    for side in SIDES {
+        let mut set = Set::switched_on(&[], [None; 5]);
+        fly(&mut set, 3);
+        touch(&mut set, side, &[Button::Code]);
+        for clicks in [5, 4, 3, 2] {
+            set.act(Act::TurnEntry(side, Knob::Small, clicks));
+            set.act(Act::TurnEntry(side, Knob::Large, 1));
+        }
+        fly(&mut set, 200);
+        assert_eq!(shown(&set).0, Some(Code::VISUAL));
+        touch(&mut set, side, &[Button::Enter]);
+        fly(&mut set, 2);
+        assert_eq!(shown(&set).0, code([4, 3, 2, 1]));
     }
 }

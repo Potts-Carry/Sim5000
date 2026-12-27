@@ -3,7 +3,8 @@
 //! The field of a keypad for a number with a unit: 02537-03a#fig-2-6 and 02537-03a#fig-2-56.
 //!
 //! The figures show it before anything is entered. While digits come they are white, and the last one is lit,
-//! as on the other keypads. Basis of that: assumed.
+//! as on the other keypads. While the right knobs enter them the place is lit that they change. Basis of both:
+//! assumed.
 
 use sim_glass::{Align, Canvas, Rect, Text, pt};
 use sim5000_avionics::controller::NumberEntry;
@@ -26,14 +27,8 @@ pub(super) fn draw(
     unit: &str,
 ) {
     canvas.rounded(place, 3.0, Some(GROUND), None);
-    let number = match entry {
-        NumberEntry::Present => present.map(u32::from),
-        NumberEntry::Typed(number) => number,
-    };
-    // Dashes stand for a value that is not there, and nothing for an entry without a digit.
     let is_present = entry == NumberEntry::Present;
-    let empty = if is_present { "---" } else { " " };
-    let figures = number.map_or_else(|| empty.to_owned(), |number| number.to_string());
+    let (figures, lit_back) = figures(entry, present);
     let count = figures.chars().count() as f32;
     let [figure, room] = ROOM;
     let width = (figure * count + room + 6.0).max(LIT);
@@ -44,7 +39,7 @@ pub(super) fn draw(
     let lit = if is_present {
         Rect::new(middle.x - width / 2.0, top, width, high)
     } else {
-        Rect::new(last, top, figure, high)
+        Rect::new(last - figure * f32::from(lit_back), top, figure, high)
     };
     canvas.fill(lit, LIGHT);
     let text = |size, colour| Text {
@@ -53,7 +48,11 @@ pub(super) fn draw(
     };
     let [large, small] = FIGURES;
     for (back, one) in (0_u8..).zip(figures.chars().rev()) {
-        let colour = if is_present || back == 0 { DARK } else { WHITE };
+        let colour = if is_present || back == lit_back {
+            DARK
+        } else {
+            WHITE
+        };
         let at = pt(last + figure / 2.0 - figure * f32::from(back), middle.y);
         canvas.text(at, text(large, colour), one.encode_utf8(&mut [0; 4]));
     }
@@ -63,4 +62,25 @@ pub(super) fn draw(
         ..text(small, colour)
     };
     canvas.text(pt(right, middle.y + 2.0), letters, unit);
+}
+
+/// What stands in the field before the unit, and how many figures stand behind the lit one. Dashes stand for a
+/// value that is not there, and a blank for a digit that is still to come.
+fn figures(entry: NumberEntry, present: Option<u16>) -> (String, u8) {
+    let written = |number: Option<u32>, empty: &str| {
+        number.map_or_else(|| empty.to_owned(), |number| number.to_string())
+    };
+    match entry {
+        NumberEntry::Present => (written(present.map(u32::from), "---"), 0),
+        NumberEntry::Typed(number) => (written(number, " "), 0),
+        NumberEntry::Turned(places) => {
+            let digits = places.digits().into_iter().flatten();
+            let mut figures: String = digits.map(|digit| digit.to_string()).collect();
+            if figures.len() == places.at() {
+                figures.push(' ');
+            }
+            let behind = figures.len().saturating_sub(places.at()).saturating_sub(1);
+            (figures, u8::try_from(behind).unwrap_or_default())
+        }
+    }
 }

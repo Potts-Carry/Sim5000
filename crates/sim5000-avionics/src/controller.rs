@@ -10,6 +10,7 @@ mod functions;
 mod number;
 mod page;
 mod pages;
+mod places;
 mod time;
 
 use core::fmt;
@@ -28,6 +29,7 @@ pub use functions::{Calculation, Function};
 pub use number::NumberEntry;
 pub use page::{Before, Page, Screen};
 pub use pages::{ROWS, Works, name};
+pub use places::{Knob, Places};
 pub use time::{TIME_DIGITS, TimeEntry};
 
 /// Units of a controller's screen from left to right. The original does not say how many pixels it has.

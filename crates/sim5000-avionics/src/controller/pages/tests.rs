@@ -367,3 +367,102 @@ fn the_keypad_of_the_time_needs_no_transponder_and_has_none_of_its_buttons() {
 mod minimums;
 mod speeds;
 mod transponder;
+
+/// [3: SYS-099, SYS-179, SYS-341]
+#[test]
+fn the_right_knobs_do_what_the_keypad_does_and_nothing_without_one() {
+    let messages = Messages::default();
+    let digits = [(Knob::Small, 2), (Knob::Large, 1), (Knob::Small, 6)];
+    let turned = |page| {
+        let mut controller = on(page, &messages);
+        for (knob, clicks) in digits {
+            controller.turn(knob, clicks);
+        }
+        controller
+    };
+    let mut timer = Timer::default();
+    let mut minimums = Minimums::default();
+    let mut speed_bugs = SpeedBugs::default();
+    let speed = Speed::Rotation;
+    let entry = NumberEntry::Present;
+    let time = TimeEntry::Present;
+    for (page, back) in [
+        (Page::Of(Screen::Minimums), Page::Of(Screen::Utilities)),
+        (
+            Page::Speed { speed, entry },
+            Page::Of(Screen::SpeedBugs(speed.phase())),
+        ),
+        (Page::Time { entry: time }, Page::Of(Screen::Timer)),
+    ] {
+        let mut controller = turned(page);
+        assert!(controller.page.has_entry(), "{page:?}");
+        let works = Works {
+            messages: &mut Messages::default(),
+            timer: &mut timer,
+            minimums: &mut minimums,
+            speed_bugs: &mut speed_bugs,
+        };
+        assert_eq!(controller.touch(Button::Enter, NOW, works), None);
+        assert_eq!(controller.page, back);
+    }
+    assert_eq!(minimums.feet(), 15);
+    assert_eq!(speed_bugs.value(speed), Some(15));
+    assert_eq!(timer.face().seconds, 26 * 3_600);
+    // Neither a page without a keypad nor the code of a transponder that tells nothing.
+    let over = Before::Screen(Screen::Home);
+    let entry = CodeEntry::Present;
+    for page in [Page::HOME, LIST, WINDOW, Page::Code { entry, over }] {
+        assert_eq!(turned(page).page, page);
+    }
+}
+
+const WINDOW: Page = Page::Source {
+    entry: NumberEntry::Present,
+};
+
+/// [3: SYS-337, SYS-341]
+#[test]
+fn a_minimum_of_the_knobs_that_is_too_high_cannot_be_taken() {
+    let mut controller = on(Page::Of(Screen::Minimums), &Messages::default());
+    for clicks in [2, 8, 1, 1] {
+        controller.turn(Knob::Small, clicks);
+        controller.turn(Knob::Large, 1);
+    }
+    assert!(controller.has(Button::Enter), "1700 ft");
+    controller.turn(Knob::Small, 1);
+    assert!(!controller.has(Button::Enter), "17000 ft");
+}
+
+/// [3: SYS-341, SYS-342]
+#[test]
+fn the_large_knob_begins_with_what_the_field_shows() {
+    let mut controller = on(Page::HOME, &Messages::default());
+    controller.communication.transponder.code = Reading::told(Code::VISUAL);
+    controller.timer.seconds = 90;
+    assert!(controller.minimums.set(340));
+    assert!(controller.speed_bugs.set(Speed::Rotation, 113));
+    let begun = |page| {
+        let mut controller = Controller { page, ..controller };
+        controller.turn(Knob::Large, 1);
+        controller.page
+    };
+    let over = Before::Screen(Screen::Home);
+    let entry = CodeEntry::Present;
+    let Page::Code { entry, .. } = begun(Page::Code { entry, over }) else {
+        panic!("it stays the keypad");
+    };
+    assert_eq!(entry.code(), Some(Code::VISUAL));
+    let entry = TimeEntry::Present;
+    let Page::Time { entry } = begun(Page::Time { entry }) else {
+        panic!("it stays the keypad");
+    };
+    assert_eq!(entry.seconds(), Some(90));
+    let (speed, entry) = (Speed::Rotation, NumberEntry::Present);
+    let Page::Speed { entry, .. } = begun(Page::Speed { speed, entry }) else {
+        panic!("it stays the keypad");
+    };
+    assert_eq!(entry.number(), Some(113));
+    let minimums = begun(Page::Of(Screen::Minimums));
+    let entry = minimums.minimums_entry().unwrap();
+    assert_eq!((entry.number(), minimums.has_entry()), (Some(340), true));
+}

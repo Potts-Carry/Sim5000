@@ -347,6 +347,8 @@ Where the original is not at one with itself, or leaves something open:
 | SYS-177 | 02537-03a#s1-2-using-the-touchscreen-controllers-large-and-small-right-knob | The small right knob turned to the right begins at K and goes on to Z and then from 0 to 9; to the left it goes the other way. Both ways go round. | std | sourced | medium |
 | SYS-178 | 02537-03a#s1-2-using-the-touchscreen-controllers-large-and-small-right-knob | The large right knob goes to the next place of the entry or back to an earlier one. | std | sourced | medium |
 | SYS-179 | 02537-03a#s1-2-using-the-touchscreen-controllers-large-and-small-right-knob, 02537-03a#s1-2-touchscreen-controller-joystick-and-knobs | A push of the small right knob takes the entry; 'Back' and 'Home' leave the field as it was. | std | sourced | medium |
+| SYS-341 | 02537-03a#s1-2-using-the-touchscreen-controllers-large-and-small-right-knob | Right knobs in a field for digits: the small one goes round the digits that the field takes, and an empty place begins with 0 to the right and with the last digit to the left; in a time every place begins as 0. The place that it changes is lit. The large one goes no further than the first empty place. What the knobs have entered waits for the push or for 'Enter', a whole code too. | std | assumed | low |
+| SYS-342 | 02537-03a#s4-4-entering-a-transponder-code | The first click of the large right knob, either way, brings the cursor to the first digit of the code that is there. The other fields for digits do the same. | std | derived | medium |
 
 ### Modes of the displays
 

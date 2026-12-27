@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Fang Luo
-use sim5000_avionics::controller::Page;
+use sim5000_avionics::controller::{Knob, Page};
 use sim5000_avionics::screens::Display;
 use sim5000_avionics::timer::TimerFace;
 
@@ -85,4 +85,17 @@ fn a_time_that_is_none_cannot_be_taken() {
     assert_eq!(bar(none.with(0).with(0), WHITE), ["Cancel", "Home"]);
     assert_eq!(bar(none.without_last(), WHITE), ["Cancel", "Home", "Enter"]);
     assert_eq!(bar(TimeEntry::Present, WHITE), ["Back", "Home", "Enter"]);
+}
+
+/// [3: SYS-341]
+#[test]
+fn the_digit_that_the_knobs_change_is_dark_on_light() {
+    let entry = TimeEntry::Present.turned(Knob::Small, 2, None);
+    let entry = entry
+        .turned(Knob::Large, 3, None)
+        .turned(Knob::Small, 7, None);
+    let seen = shown(&controller(entry));
+    assert_eq!(read(&seen, DARK), ":7:");
+    assert_eq!(read(&seen, WHITE), "20000");
+    assert_eq!(areas(&seen, LIGHT).len(), 1);
 }
