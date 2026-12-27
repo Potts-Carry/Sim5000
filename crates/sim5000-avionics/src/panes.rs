@@ -18,6 +18,17 @@ pub struct Panes {
     pub full: Option<Side>,
 }
 
+/// How the panes stand for one of the controllers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Layout {
+    /// Half Mode: it has a pane, and the other one too.
+    Half,
+    /// Full Mode: it has the one large pane.
+    Full,
+    /// Full Mode: the other one has it.
+    Other,
+}
+
 impl Panes {
     /// Those of a display that has just got its power: Half Mode. The original says it of the ground; that it is
     /// the same in the air is assumed.
@@ -44,8 +55,18 @@ impl Panes {
         self.has(side).then(|| side.of(self.maps.each_mut()))
     }
 
+    /// How they stand for the controller of `side`.
+    #[must_use]
+    pub fn layout(&self, side: Side) -> Layout {
+        match self.full {
+            None => Layout::Half,
+            Some(full) if full == side => Layout::Full,
+            Some(_) => Layout::Other,
+        }
+    }
+
     fn has(&self, side: Side) -> bool {
-        self.full.is_none_or(|full| full == side)
+        self.layout(side) != Layout::Other
     }
 }
 

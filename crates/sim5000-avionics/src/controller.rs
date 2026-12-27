@@ -10,6 +10,7 @@ mod functions;
 mod number;
 mod page;
 mod pages;
+mod panes;
 mod places;
 mod time;
 
@@ -20,6 +21,7 @@ use avionics_base::readings::{Kilohertz, Radio, Reading, Transponder};
 use crate::map::Orientation;
 use crate::messages::Messages;
 use crate::minimums::Minimums;
+use crate::panes::Layout;
 use crate::screens::Display;
 use crate::speed_bugs::SpeedBugs;
 use crate::timer::TimerFace;
@@ -179,6 +181,8 @@ pub struct Controller {
     pub on_ground: Option<bool>,
     /// What the crew wants at the top of the map. None while this controller has no map to work on.
     pub map: Option<Orientation>,
+    /// How the panes of the multi-function display stand for it. None while that has no power.
+    pub layout: Option<Layout>,
 }
 
 impl Controller {
@@ -196,6 +200,7 @@ impl Controller {
             speed_bugs: SpeedBugs::default(),
             on_ground: None,
             map: None,
+            layout: None,
         }
     }
 

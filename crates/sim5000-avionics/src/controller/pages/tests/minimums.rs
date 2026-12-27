@@ -18,7 +18,7 @@ fn work(page: Page, set: &mut Minimums, buttons: &[Button]) -> Controller {
             timer: &mut Timer::default(),
             minimums: set,
             speed_bugs: &mut SpeedBugs::default(),
-            map: None,
+            panes: None,
         };
         assert_eq!(controller.touch(*button, NOW, works), None);
         controller.minimums = *set;

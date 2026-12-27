@@ -6,12 +6,12 @@
 //! Of the settings only what is up is here. The other buttons and the tabs are subdued, and none of the tabs is
 //! open.
 
-use sim_glass::{Canvas, Rect, pt};
-use sim5000_avionics::controller::{Button, Controller};
+use sim_glass::{Canvas, Rect, Rgba8, pt};
+use sim5000_avionics::controller::{Button, Controller, Zone};
 use sim5000_avionics::map::Orientation;
 
 use super::tiles::{self, LETTERS, SUBDUED, plate, write};
-use crate::colours::CYAN;
+use crate::colours::{CYAN, WHITE};
 
 /// What is up, and the two other buttons below it.
 const ORIENTATION: Rect = Rect::new(10.0, 162.0, 118.0, 67.0);
@@ -49,6 +49,28 @@ const fn name(orientation: Orientation) -> &'static str {
         Orientation::Heading => "Heading Up",
         Orientation::Track => "Track Up",
         Orientation::North => "North Up",
+    }
+}
+
+/// Lies over the screen of a controller that is shut out, and the words on it: 02537-03a#fig-1-18. How dense it
+/// is is assumed.
+const FILM: Rgba8 = Rgba8::rgba(0, 0, 0, 150);
+const SHUT_OUT: [(&str, f32); 2] = [("Cross Side TSC in", 279.0), ("Full Screen Mode", 312.0)];
+const LOUD: f32 = 18.0;
+
+/// Says that the other controller has the one large pane.
+pub(super) fn shut_out(canvas: &mut Canvas<'_>) {
+    let (title, contents) = (super::place(Zone::Title), super::place(Zone::Contents));
+    let all = Rect::new(title.x, title.y, title.w, title.h + contents.h);
+    canvas.fill(all, FILM);
+    for (said, y) in SHUT_OUT {
+        write(
+            canvas,
+            pt(all.centre().x, y),
+            (LOUD, WHITE),
+            all.w - 20.0,
+            said,
+        );
     }
 }
 
