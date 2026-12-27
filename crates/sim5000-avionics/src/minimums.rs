@@ -76,6 +76,14 @@ pub struct Minimum {
     entry: u16,
 }
 
+impl Minimum {
+    /// It in feet.
+    #[must_use]
+    pub const fn feet(&self) -> u16 {
+        self.feet
+    }
+}
+
 /// How a minimum altitude looks on a display.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Look {
