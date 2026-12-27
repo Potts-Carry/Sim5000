@@ -62,7 +62,7 @@ fn inside(seen: &[Seen], field: Rect, ground: Rgba8) -> Vec<Seen> {
     let from = seen.iter().position(covers).unwrap();
     let first = |one: &Seen| match &one.shape {
         Shape::Line(points, _) | Shape::Area(points) => points[0],
-        Shape::Arc(at, ..) | Shape::Text(_, at, ..) => *at,
+        Shape::Arc(at, ..) | Shape::Disc(at, _) | Shape::Text(_, at, ..) => *at,
     };
     let within = |one: &&Seen| {
         let [x, y] = first(one);

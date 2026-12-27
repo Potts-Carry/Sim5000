@@ -63,9 +63,7 @@ pub(crate) fn flight(now: Time, side: Side, sources: &Sources, crew: &Crew) -> F
         flight.side_force_g = shown(attitude.side_force);
         flight.turn_rate_deg_s = shown(attitude.turn);
     }
-    if let Some(heading) = sources.heading.map(|message| message.read_at(now)) {
-        flight.heading_deg = shown(heading.magnetic);
-    }
+    flight.heading_deg = heading(now, sources);
     if let Some(air) = sources.air.map(|message| message.read_at(now)) {
         flight.airspeed_kt = shown(air.airspeed);
         flight.mach = shown(air.mach);
@@ -82,17 +80,31 @@ pub(crate) fn flight(now: Time, side: Side, sources: &Sources, crew: &Crew) -> F
     }
     if let Some(track) = sources.track.map(|message| message.read_at(now)) {
         flight.ground_speed_kt = shown(track.ground_speed);
-        let variation = sources.variation.map(|message| message.read_at(now).east);
-        flight.track_deg = of_both(
-            track.true_track,
-            variation.unwrap_or_default(),
-            from_magnetic,
-        );
     }
+    flight.track_deg = track(now, sources);
     if let Some(utc) = sources.utc {
         flight.utc_s = time_of_day(&utc, now);
     }
     flight
+}
+
+/// The heading at `now` from magnetic north.
+pub(crate) fn heading(now: Time, sources: &Sources) -> Reading<f64> {
+    let heading = sources.heading.map(|message| message.read_at(now));
+    heading.map_or(Reading::NO_DATA, |heading| shown(heading.magnetic))
+}
+
+/// The track at `now` from magnetic north.
+pub(crate) fn track(now: Time, sources: &Sources) -> Reading<f64> {
+    let Some(track) = sources.track.map(|message| message.read_at(now)) else {
+        return Reading::NO_DATA;
+    };
+    let variation = sources.variation.map(|message| message.read_at(now).east);
+    of_both(
+        track.true_track,
+        variation.unwrap_or_default(),
+        from_magnetic,
+    )
 }
 
 /// The minimum altitude in use, and the heading and the altitude that the crew sees on the left display, and each of them on the right one

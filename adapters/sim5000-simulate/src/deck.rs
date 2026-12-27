@@ -7,10 +7,11 @@ use avionics_base::transponder::Squawk;
 use sim5000_avionics::controller::{Button, Controller, Knob, Works};
 use sim5000_avionics::crew::{Act, Crew, Present, Side};
 use sim5000_avionics::flight::Flight;
+use sim5000_avionics::map::Map;
 use sim5000_avionics::messages::{Messages, Start};
 use sim5000_avionics::minimums::Minimums;
+use sim5000_avionics::multi_function::MultiFunction;
 use sim5000_avionics::speed_bugs::SpeedBugs;
-use sim5000_avionics::strip::EngineStrip;
 use sim5000_avionics::timer::Timer;
 use sim5000_avionics::unit::FlightUnit;
 use sim5000_avionics::units::{Notice, notices};
@@ -18,6 +19,7 @@ use sim5000_avionics::units::{Notice, notices};
 use crate::controller::{WORKS_ON, controller};
 use crate::engines::strip;
 use crate::flight::{flight, present};
+use crate::map::heard;
 use crate::sensed::{Sensed, Sources};
 
 /// The units of a set. They change in a step and nowhere else.
@@ -27,7 +29,7 @@ pub(crate) struct Deck {
     gate: Gate,
     left: Place<FlightUnit>,
     right: Place<FlightUnit>,
-    centre: Place<EngineStrip>,
+    centre: Place<MultiFunction>,
     /// The touchscreen controllers of the left and of the right side.
     controllers: [Place<Controller>; 2],
     /// The system messages, which every screen has alike. They are kept whichever of the screens has power.
@@ -216,8 +218,14 @@ impl Deck {
             let airspeed = airspeed.and_then(|airspeed| airspeed.valid());
             self.references.speed_bugs.step(airspeed);
         }
-        self.centre
-            .go_on(sensed.centre.has_power, |_| strip(sensed));
+        self.centre.go_on(sensed.centre.has_power, |before| {
+            let mut map = before.map_or(Map::START, |before| before.map);
+            map.step(heard(sensed));
+            MultiFunction {
+                strip: strip(sensed),
+                map,
+            }
+        });
         asked.extend(self.step_controllers(sensed, message_sign));
         Ok(asked)
     }
@@ -308,7 +316,7 @@ impl Deck {
     }
 
     /// The multi-function display, if it has power.
-    pub(crate) fn multi_function(&self) -> Option<Running<'_, EngineStrip>> {
+    pub(crate) fn multi_function(&self) -> Option<Running<'_, MultiFunction>> {
         self.centre.running()
     }
 

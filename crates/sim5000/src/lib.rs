@@ -10,10 +10,12 @@ mod controller;
 mod engine_strip;
 mod error;
 mod flight_display;
+mod map_pane;
 mod missing;
 mod multi_function_display;
 #[cfg(test)]
 mod seen;
+mod symbol;
 
 pub use controller::ControllerScreen;
 pub use error::DisplayError;

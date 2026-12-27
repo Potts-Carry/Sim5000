@@ -1,13 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Fang Luo
 use sim5000_avionics::dial::FAN;
+use sim5000_avionics::map::Map;
+use sim5000_avionics::strip::EngineStrip;
 
 use super::*;
 use crate::seen::of;
 
 fn frame() -> UnitFrame {
-    let strip = EngineStrip::unknown(FAN);
-    MultiFunctionDisplay::new().unwrap().frame(&strip).unwrap()
+    let unit = MultiFunction {
+        strip: EngineStrip::unknown(FAN),
+        map: Map::START,
+    };
+    MultiFunctionDisplay::new().unwrap().frame(&unit).unwrap()
 }
 
 #[test]
@@ -21,21 +26,32 @@ fn the_frame_has_the_size_of_the_original_screen_and_covers_it() {
     assert_eq!(frame.maps().count(), 0);
 }
 
-/// [3: EIS-001]
+/// [3: EIS-001] [3: SYS-183]
 #[test]
-fn the_strip_is_at_the_left_and_the_rest_is_black() {
-    let mut farthest = 0.0_f32;
+fn the_strip_is_at_the_left_and_the_map_at_its_right() {
+    use crate::seen::Shape;
+    let (mut farthest, mut nearest) = (0.0_f32, f32::MAX);
     for one in of(&frame()).iter().filter(|one| one.colour != Theme::BLACK) {
-        use crate::seen::Shape;
-        let right = match &one.shape {
+        let [left, right] = match &one.shape {
             Shape::Line(points, _) | Shape::Area(points) => {
-                points.iter().map(|at| at[0]).fold(0.0, f32::max)
+                let across = || points.iter().map(|at| at[0]);
+                [
+                    across().fold(f32::MAX, f32::min),
+                    across().fold(0.0, f32::max),
+                ]
             }
-            Shape::Arc(at, radius, _) => at[0] + radius,
-            Shape::Text(_, at, ..) => at[0],
+            Shape::Arc(at, radius, _) | Shape::Disc(at, radius) => [at[0] - radius, at[0] + radius],
+            Shape::Text(_, at, ..) => [at[0]; 2],
         };
-        farthest = farthest.max(right);
+        // Whatever begins in the strip ends in it.
+        if left < 422.4 {
+            farthest = farthest.max(right);
+        } else {
+            nearest = nearest.min(left);
+        }
     }
     // 22 per cent of the screen.
-    assert!((farthest / 1920.0 - 0.22).abs() < 0.005, "{farthest}");
+    for edge in [farthest, nearest] {
+        assert!((edge / 1920.0 - 0.22).abs() < 0.005, "{edge}");
+    }
 }
