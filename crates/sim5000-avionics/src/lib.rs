@@ -7,6 +7,7 @@
 #![no_std]
 
 mod airspeed_trend;
+mod altitude_knob;
 pub mod controller;
 pub mod crew;
 pub mod dial;
