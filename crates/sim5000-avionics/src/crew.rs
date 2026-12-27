@@ -55,6 +55,8 @@ pub enum Act {
     TakeAttitude(Side, Side),
     /// Turns a right knob below the controller of a side by so many clicks, to the right above zero.
     TurnEntry(Side, Knob, i8),
+    /// Turns the joystick below the controller of a side by so many clicks, to the right above zero.
+    TurnJoystick(Side, i8),
     /// Touches a button on the controller of a side.
     Touch(Side, Button),
 }
@@ -155,7 +157,7 @@ impl Crew {
             Act::TakeAir(side, unit) => self.units.take_air(side, unit),
             Act::TakeAttitude(side, unit) => self.units.take_attitude(side, unit),
             // They change what the controller shows, and nothing here.
-            Act::Touch(..) | Act::TurnEntry(..) => {}
+            Act::Touch(..) | Act::TurnEntry(..) | Act::TurnJoystick(..) => {}
         }
     }
 

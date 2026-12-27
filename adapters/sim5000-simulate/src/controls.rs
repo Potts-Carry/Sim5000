@@ -22,6 +22,8 @@ enum Hand {
     /// A right knob below the controller of a side.
     Entry(Side, Knob),
     EntryPush(Side),
+    /// The joystick below the controller of a side, when it is turned.
+    Joystick(Side),
 }
 
 /// Every one that does something. One for a function that the deck does not have is left out, so nobody turns
@@ -29,7 +31,7 @@ enum Hand {
 ///
 /// Of a knob and its push that come in one step, that of the altitude is pushed first and any other is turned
 /// first. Basis of that: assumed.
-const HANDS: [Hand; 14] = [
+const HANDS: [Hand; 16] = [
     Hand::Heading,
     Hand::HeadingPush,
     Hand::AltitudePush,
@@ -44,6 +46,8 @@ const HANDS: [Hand; 14] = [
     Hand::Entry(Side::Right, Knob::Large),
     Hand::Entry(Side::Right, Knob::Small),
     Hand::EntryPush(Side::Right),
+    Hand::Joystick(Side::Left),
+    Hand::Joystick(Side::Right),
 ];
 
 /// The display controller of a side, as the model of the cockpit calls it.
@@ -101,6 +105,7 @@ impl Hand {
             Self::EntryPush(side) => {
                 PanelControl::key(touch_controller(side), "right_inner_push", "PUSH ENTER")
             }
+            Self::Joystick(side) => PanelControl::knob(touch_controller(side), "joystick", "RANGE"),
         }
     }
 }
@@ -157,6 +162,10 @@ impl Controls {
                 Hand::EntryPush(side) => {
                     let enter = Act::Touch(side, Button::Enter);
                     acts.extend(stood.push(told).then_some(enter));
+                }
+                Hand::Joystick(side) => {
+                    let turn = |clicks| Act::TurnJoystick(side, clicks);
+                    acts.extend(stood.turn(told).map(turn));
                 }
             }
         }

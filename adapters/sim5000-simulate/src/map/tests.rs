@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Fang Luo
 use sim_avionics_bay::{AirData, Attitude};
-use sim5000_avionics::map::{Map, Position};
+use sim5000_avionics::crew::{Act, Side};
+use sim5000_avionics::map::{Map, Position, Range};
 
 use crate::Set;
 use crate::flight::tests::{AIR, LIES, fix, measured, sim};
 use crate::sensed::{Measured, step_with};
-use crate::set::tests::lose_power;
+use crate::set::tests::{fly, lose_power};
 
 /// What a side measures at `millis`: how it lies, the air, and a position from the satellites.
 fn side(millis: u64, lies: Option<Attitude>, air: Option<AirData>, has_position: bool) -> Measured {
@@ -89,4 +90,26 @@ fn the_position_goes_on_by_the_sensors_and_not_beyond_a_loss_of_power() {
     lose_power(&mut set);
     let map = after(&mut set, 5_500, [flown(5_500); 2]);
     assert_eq!(map.position(), Position::Unknown);
+}
+
+/// The range of the map after the joystick of `side` was turned by so many `clicks`.
+fn turned(set: &mut Set, side: Side, clicks: i8) -> Range {
+    set.act(Act::TurnJoystick(side, clicks));
+    fly(set, 1);
+    set.multi_function().unwrap().unit.map.range
+}
+
+/// [3: MAP-012] [3: SYS-090] [3: SYS-158]
+#[test]
+fn the_left_joystick_changes_the_range_and_the_right_one_does_not() {
+    let mut set = on();
+    fly(&mut set, 1);
+    assert_eq!(turned(&mut set, Side::Left, 2), Range::Miles(40.0));
+    assert_eq!(turned(&mut set, Side::Right, 1), Range::Miles(40.0));
+    assert_eq!(turned(&mut set, Side::Left, -1), Range::Miles(25.0));
+    // It stays until the display loses its power.
+    fly(&mut set, 5);
+    assert_eq!(turned(&mut set, Side::Left, 0), Range::Miles(25.0));
+    lose_power(&mut set);
+    assert_eq!(turned(&mut set, Side::Left, 3), Range::START);
 }
