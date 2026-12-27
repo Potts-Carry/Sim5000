@@ -17,6 +17,7 @@ use core::fmt;
 
 use avionics_base::readings::{Kilohertz, Radio, Reading, Transponder};
 
+use crate::map::Orientation;
 use crate::messages::Messages;
 use crate::minimums::Minimums;
 use crate::screens::Display;
@@ -176,6 +177,8 @@ pub struct Controller {
     pub speed_bugs: SpeedBugs,
     /// Whether the aircraft stands on its wheels, if that is told.
     pub on_ground: Option<bool>,
+    /// What the crew wants at the top of the map. None while this controller has no map to work on.
+    pub map: Option<Orientation>,
 }
 
 impl Controller {
@@ -192,6 +195,7 @@ impl Controller {
             minimums: Minimums::default(),
             speed_bugs: SpeedBugs::default(),
             on_ground: None,
+            map: None,
         }
     }
 

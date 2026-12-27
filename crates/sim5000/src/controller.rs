@@ -8,6 +8,7 @@
 mod buttons;
 mod communication;
 mod keypad;
+mod map_settings;
 mod messages;
 mod minimums;
 mod modes;
@@ -84,6 +85,10 @@ impl ControllerScreen {
             Page::Source { .. } => below(minimums::places(), at),
             Page::Of(Screen::SpeedBugs(phase)) => below(speeds::places(phase), at),
             Page::Speed { .. } => time_pad::button_at(at),
+            Page::Of(Screen::MapSettings) => {
+                map_settings::is_orientation(at).then_some(Button::Orientation)
+            }
+            Page::Orientation => below(map_settings::places(), at),
             Page::Of(screen) => {
                 let tile = |(function, place)| (Button::Function(function), place);
                 below(tiles::places(screen).map(tile), at)
@@ -122,7 +127,12 @@ impl ControllerScreen {
                     minimums::draw(canvas, controller, entry);
                     minimums::window(canvas, controller.minimums.source());
                 }
-                Page::Of(screen) => tiles::draw(canvas, screen, controller.minimums),
+                Page::Of(Screen::MapSettings) => map_settings::draw(canvas, controller),
+                Page::Orientation => {
+                    map_settings::draw(canvas, controller);
+                    map_settings::window(canvas, controller);
+                }
+                Page::Of(screen) => tiles::draw(canvas, screen, controller),
                 Page::Messages { above, .. } => {
                     messages::draw(canvas, &controller.messages, above);
                 }

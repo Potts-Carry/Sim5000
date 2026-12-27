@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Fang Luo
 use sim_avionics_bay::{AirData, Attitude};
+use sim5000_avionics::controller::{Button, Function, Page, Screen};
 use sim5000_avionics::crew::{Act, Side};
-use sim5000_avionics::map::{Map, Position, Range};
+use sim5000_avionics::map::{Map, Orientation, Position, Range};
 
 use crate::Set;
 use crate::flight::tests::{AIR, LIES, fix, measured, sim};
@@ -112,4 +113,34 @@ fn the_left_joystick_changes_the_range_and_the_right_one_does_not() {
     assert_eq!(turned(&mut set, Side::Left, 0), Range::Miles(25.0));
     lose_power(&mut set);
     assert_eq!(turned(&mut set, Side::Left, 3), Range::START);
+}
+
+/// [3: MAP-013, MAP-015, SYS-158]
+#[test]
+fn the_left_controller_chooses_what_is_up_and_the_right_one_cannot() {
+    let choose = [
+        Button::Function(Function::Map),
+        Button::Orientation,
+        Button::Align(Orientation::Track),
+    ];
+    for (side, page, orientation) in [
+        (Side::Right, Page::HOME, Orientation::Heading),
+        (
+            Side::Left,
+            Page::Of(Screen::MapSettings),
+            Orientation::Track,
+        ),
+    ] {
+        let mut set = on();
+        fly(&mut set, 1);
+        for button in choose {
+            set.act(Act::Touch(side, button));
+        }
+        fly(&mut set, 1);
+        assert_eq!(set.controller(side).unwrap().unit.page, page);
+        let map = set.multi_function().unwrap().unit.map;
+        assert_eq!(map.orientation, orientation);
+        let told = [Side::Left, Side::Right].map(|side| set.controller(side).unwrap().unit.map);
+        assert_eq!(told, [Some(orientation), None]);
+    }
 }

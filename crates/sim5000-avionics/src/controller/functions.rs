@@ -154,11 +154,12 @@ impl Function {
             Screen::Home => &HOME,
             Screen::Utilities => &UTILITIES,
             Screen::Performance => &PERFORMANCE,
-            Screen::Timer | Screen::Minimums | Screen::SpeedBugs(_) => &[],
+            Screen::Timer | Screen::Minimums | Screen::SpeedBugs(_) | Screen::MapSettings => &[],
         }
     }
 
-    /// The screen that it opens. None while this deck does not have it: the button is there and is subdued.
+    /// The screen that it opens. None while this deck does not have it: the button is there and is subdued. What
+    /// a button for a pane does depends on the pane: [`Controller::opens`](super::Controller::opens).
     #[must_use]
     pub const fn opens(self) -> Option<Screen> {
         match self {
@@ -172,7 +173,7 @@ impl Function {
         }
     }
 
-    /// The lines of its label. 'Minimums' shows the source and the altitude below it.
+    /// The lines of its label while its pane is not shown, if it has one. 'Minimums' shows the source and the altitude below it.
     #[must_use]
     pub const fn label(self) -> &'static [&'static str] {
         match self {

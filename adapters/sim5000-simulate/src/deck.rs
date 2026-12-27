@@ -251,7 +251,10 @@ impl Deck {
     fn step_controllers(&mut self, sensed: &Sensed, message_sign: bool) -> Vec<Squawk> {
         let mut asked = Vec::new();
         let places = self.controllers.iter_mut().zip(&self.timers);
-        for ((place, timer), has_power) in places.zip(sensed.desk.have_power) {
+        let sides = [Side::Left, Side::Right].into_iter();
+        let sides = sides.zip(sensed.desk.have_power);
+        for ((place, timer), (side, has_power)) in places.zip(sides) {
+            let display = self.centre.unit.filter(|_| side == HAS_PANE);
             place.go_on(has_power, |before| {
                 let mut controller = Controller {
                     page: before.unwrap_or(Controller::new(WORKS_ON)).page,
@@ -261,6 +264,7 @@ impl Deck {
                     minimums: self.references.minimums,
                     speed_bugs: self.references.speed_bugs,
                     on_ground: sensed.on_ground,
+                    map: display.map(|display| display.map.orientation),
                     ..controller(sensed)
                 };
                 asked.extend(controller.step(sensed.now));
@@ -281,11 +285,13 @@ impl Deck {
             Side::Right => (right, of_right, on_right),
         };
         let controller = place.unit.as_mut().filter(|_| has_power)?;
+        let display = self.centre.unit.as_mut().filter(|_| side == HAS_PANE);
         let works = Works {
             messages: &mut self.messages,
             timer,
             minimums: &mut self.references.minimums,
             speed_bugs: &mut self.references.speed_bugs,
+            map: display.map(|display| &mut display.map),
         };
         controller.touch(button, sensed.now, works)
     }

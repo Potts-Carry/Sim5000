@@ -23,13 +23,15 @@ pub enum Screen {
     Performance,
     /// 'Speed Bugs' with the tab for this phase open.
     SpeedBugs(Phase),
+    /// 'Map Settings'.
+    MapSettings,
 }
 
 impl Screen {
     /// The only screen that leads to it. The first one has none.
     const fn before(self) -> Self {
         match self {
-            Self::Home | Self::Utilities | Self::Performance => Self::Home,
+            Self::Home | Self::Utilities | Self::Performance | Self::MapSettings => Self::Home,
             Self::Timer | Self::Minimums => Self::Utilities,
             Self::SpeedBugs(_) => Self::Performance,
         }
@@ -99,6 +101,8 @@ pub enum Page {
         /// What has been entered below it, which stays.
         entry: NumberEntry,
     },
+    /// The window 'Map Orientation' over 'Map Settings'.
+    Orientation,
     /// The keypad for one of the speeds, which only 'Speed Bugs' opens.
     Speed {
         /// The speed that it is for.
@@ -150,6 +154,7 @@ impl Page {
             Self::Messages { over, .. } | Self::Code { over, .. } => over,
             Self::Time { .. } => Before::Screen(Screen::Timer),
             Self::Minimums { .. } | Self::Source { .. } => Before::Screen(Screen::Minimums),
+            Self::Orientation => Before::Screen(Screen::MapSettings),
             Self::Speed { speed, .. } => Before::Screen(Screen::SpeedBugs(speed.phase())),
         }
     }
@@ -163,6 +168,7 @@ impl Page {
             Self::Time { .. } => Self::Of(Screen::Timer),
             Self::Minimums { .. } => Self::Of(Screen::Minimums.before()),
             Self::Source { entry } => Self::minimums(entry),
+            Self::Orientation => Self::Of(Screen::MapSettings),
             Self::Speed { speed, .. } => Self::Of(Screen::SpeedBugs(speed.phase())),
         }
     }
