@@ -16,7 +16,7 @@ use sim5000_avionics::timer::Timer;
 use sim5000_avionics::unit::FlightUnit;
 use sim5000_avionics::units::{Notice, notices};
 
-use crate::controller::{WORKS_ON, controller};
+use crate::controller::{HAS_PANE, WORKS_ON, controller};
 use crate::engines::strip;
 use crate::flight::{flight, present};
 use crate::map::heard;
@@ -163,6 +163,7 @@ impl Deck {
             match act {
                 Act::Touch(side, button) => asked.extend(self.touch(*side, *button, sensed)),
                 Act::TurnEntry(side, knob, clicks) => self.turn(*side, *knob, *clicks, sensed),
+                Act::TurnJoystick(side, clicks) => self.turn_joystick(*side, *clicks, sensed),
                 _ => {}
             }
         }
@@ -299,6 +300,22 @@ impl Deck {
         };
         if let Some(controller) = place.unit.as_mut().filter(|_| has_power) {
             controller.turn(knob, clicks);
+        }
+    }
+
+    /// Does what a turn of the joystick below the controller of `side` does, if that has power: it changes the
+    /// range of the map, on the side that has the pane.
+    fn turn_joystick(&mut self, side: Side, clicks: i8, sensed: &Sensed) {
+        let [on_left, on_right] = sensed.desk.have_power;
+        let has_power = match side {
+            Side::Left => on_left,
+            Side::Right => on_right,
+        };
+        if has_power
+            && side == HAS_PANE
+            && let Some(display) = &mut self.centre.unit
+        {
+            display.map.range = display.map.range.turned(clicks);
         }
     }
 

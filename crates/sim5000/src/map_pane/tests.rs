@@ -169,6 +169,29 @@ fn the_range_is_on_the_ring_and_half_of_that_to_the_upper_edge() {
     }
 }
 
+/// [3: MAP-011]
+#[test]
+fn a_range_is_written_in_its_own_unit() {
+    let written = |range| {
+        let mut map = Map::START;
+        map.range = range;
+        map.step(told());
+        let seen = between(of(&frame(map)), [423.0, 1_920.0]);
+        texts(&seen, CYAN)
+            .into_iter()
+            .map(|(text, _)| text)
+            .collect::<Vec<_>>()
+    };
+    for (range, figures, unit) in [
+        (Range::Feet(250), "250", "FT"),
+        (Range::Miles(0.75), "0.75", "NM"),
+        (Range::Miles(2.5), "2.5", "NM"),
+        (Range::Miles(1000.0), "1000", "NM"),
+    ] {
+        assert_eq!(written(range), [figures, unit]);
+    }
+}
+
 /// [3: MAP-005]
 #[test]
 fn the_aircraft_has_a_ring_around_it_or_an_arc_ahead() {

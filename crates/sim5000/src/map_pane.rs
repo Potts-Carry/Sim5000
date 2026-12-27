@@ -7,7 +7,7 @@
 //! says so.
 
 use sim_glass::{Align, Canvas, FaceId, LayerId, Point, Rect, Text, polar, pt};
-use sim5000_avionics::map::{Map, Orientation, Position};
+use sim5000_avionics::map::{Map, Orientation, Position, Range};
 
 use crate::colours::{AMBER, BLACK, CYAN, GREY, WHITE};
 use crate::symbol::aircraft;
@@ -75,7 +75,7 @@ pub(crate) fn draw(canvas: &mut Canvas<'_>, map: &Map) {
             }
         };
         canvas.layer(LayerId::Guidance);
-        range(canvas, &place, map.range_nm);
+        range(canvas, &place, map.range);
         symbol(canvas, place.at, map);
     }
     canvas.layer(LayerId::Guidance);
@@ -147,15 +147,18 @@ fn arc(canvas: &mut Canvas<'_>, top: f32, up: Orientation) {
 }
 
 /// The range in its box on the ring.
-fn range(canvas: &mut Canvas<'_>, place: &Place, miles: u16) {
-    let figures = miles.to_string();
+fn range(canvas: &mut Canvas<'_>, place: &Place, range: Range) {
+    let (figures, letters) = match range {
+        Range::Feet(feet) => (feet.to_string(), "FT"),
+        Range::Miles(miles) => (miles.to_string(), "NM"),
+    };
     let style = Text::new(FaceId::Flight, 16.0, CYAN);
     let unit = style.sized(11.0);
-    let wide = canvas.width(style, &figures) + canvas.width(unit, "NM");
+    let wide = canvas.width(style, &figures) + canvas.width(unit, letters);
     let at = polar(place.at, place.radius, place.range.to_radians());
     let field = Rect::new(at.x - wide / 2.0 - 9.0, at.y - 16.5, wide + 18.0, 33.0);
     canvas.rounded(field, 4.0, Some(BLACK), Some((LINE, WHITE)));
-    canvas.runs(at, Align::Centre, &[(style, &figures), (unit, "NM")]);
+    canvas.runs(at, Align::Centre, &[(style, &figures), (unit, letters)]);
 }
 
 /// The aircraft, or what stands for it without a heading: 02537-03a#tab-5-5. How large that is is assumed, and

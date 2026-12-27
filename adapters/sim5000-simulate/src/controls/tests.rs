@@ -82,6 +82,8 @@ fn each_has_a_name_of_its_own() {
             "controller_pedestal_right.right_outer",
             "controller_pedestal_right.right_inner",
             "controller_pedestal_right.right_inner_push",
+            "controller_pedestal_left.joystick",
+            "controller_pedestal_right.joystick",
         ]
     );
     assert_eq!(ids.iter().collect::<BTreeSet<_>>().len(), ids.len());
@@ -250,9 +252,9 @@ fn a_push_acts_once_however_long_it_is_held() {
     assert_eq!(done, [Act::TakeHeading; 2]);
 }
 
-/// [3: SYS-099]
+/// [3: SYS-090] [3: SYS-099]
 #[test]
-fn the_right_knobs_work_the_controller_above_them() {
+fn the_knobs_work_the_controller_above_them() {
     for (side, unit) in [
         (Side::Left, "controller_pedestal_left"),
         (Side::Right, "controller_pedestal_right"),
@@ -264,6 +266,7 @@ fn the_right_knobs_work_the_controller_above_them() {
             ("right_outer", -1.0),
             ("right_inner", 2.0),
             ("right_inner_push", 1.0),
+            ("joystick", -3.0),
         ] {
             cockpit.put(&format!("{unit}.{control}"), stands);
         }
@@ -271,6 +274,7 @@ fn the_right_knobs_work_the_controller_above_them() {
             Act::TurnEntry(side, Knob::Large, -1),
             Act::TurnEntry(side, Knob::Small, 2),
             Act::Touch(side, Button::Enter),
+            Act::TurnJoystick(side, -3),
         ];
         let acts = controls.acts(|place| cockpit.0.get(place).copied());
         assert_eq!(acts, expected);

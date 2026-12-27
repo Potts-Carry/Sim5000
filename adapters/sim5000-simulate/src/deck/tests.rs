@@ -3,6 +3,7 @@
 use avionics_base::readings::{AirData, Heading, Message, Range, Reading, UnitKind};
 use avionics_base::time::Time;
 use sim5000_avionics::flight::{AltitudeLook, Setting};
+use sim5000_avionics::map;
 use sim5000_avionics::minimums::{Look, Source};
 use sim5000_avionics::speed_bugs::Speed;
 
@@ -459,4 +460,18 @@ fn the_knob_for_the_altitude_stops_at_the_minimum_that_is_in_use() {
     // Without a source it is none, though its altitude is kept.
     assert_eq!(after(20, Source::Off, 3), 300);
     assert_eq!(after(40, Source::Baro, -1), 270);
+}
+
+#[test]
+fn a_joystick_does_nothing_below_a_controller_without_power() {
+    let mut deck = Deck::default();
+    deck.go_on(&at(20), &[]).unwrap();
+    let turn = [Act::TurnJoystick(Side::Left, 1)];
+    let range = |deck: &Deck| deck.multi_function().unwrap().unit.map.range;
+    let mut without = at(40);
+    without.desk.have_power = [false, true];
+    deck.go_on(&without, &turn).unwrap();
+    assert_eq!(range(&deck), map::Range::START);
+    deck.go_on(&at(60), &turn).unwrap();
+    assert_eq!(range(&deck), map::Range::START.turned(1));
 }

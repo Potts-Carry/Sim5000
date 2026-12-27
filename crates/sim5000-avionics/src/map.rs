@@ -5,6 +5,10 @@
 
 use crate::reading::Reading;
 
+mod range;
+
+pub use range::Range;
+
 /// What the top of the map is aligned to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Orientation {
@@ -48,9 +52,8 @@ pub struct Told {
 pub struct Map {
     /// What the crew wants at the top. No page chooses it yet.
     pub orientation: Orientation,
-    /// From the aircraft to the range ring, in nautical miles. Nothing changes it yet, and which one the
-    /// original begins with is not said: basis assumed.
-    pub range_nm: u16,
+    /// From the aircraft to the range ring.
+    pub range: Range,
     position: Position,
     told: Told,
 }
@@ -70,7 +73,7 @@ impl Map {
     /// The map of a display that has just got its power.
     pub const START: Self = Self {
         orientation: Orientation::Heading,
-        range_nm: 15,
+        range: Range::START,
         position: Position::Unknown,
         told: Told::NOTHING,
     };
