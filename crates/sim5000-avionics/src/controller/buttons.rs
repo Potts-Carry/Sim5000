@@ -23,6 +23,10 @@ pub enum Button {
     Up,
     /// In the button bar: a page towards the oldest one.
     Down,
+    /// In the button bar: has the pane of this controller take the whole room.
+    Full,
+    /// In the button bar: gives each controller its pane again.
+    Half,
     /// Leads further.
     Function(Function),
     /// On 'Timer': its time, which leads to the keypad.

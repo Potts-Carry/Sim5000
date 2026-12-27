@@ -6,7 +6,7 @@
 //! The original has a picture above each label. They are not here.
 
 use sim_glass::{Canvas, Point, Rect, Rgba8, Text, pt};
-use sim5000_avionics::controller::{Controller, Function, Screen};
+use sim5000_avionics::controller::{Button, Controller, Function, Screen};
 use sim5000_avionics::minimums::{Minimums, Source};
 
 use super::keypad::DARK;
@@ -84,7 +84,7 @@ pub(super) fn draw(canvas: &mut Canvas<'_>, screen: Screen, controller: &Control
         let colour = if function == Function::Map && controller.map.is_some() {
             shown(canvas, place)
         } else {
-            plate(canvas, place, controller.opens(function).is_some())
+            plate(canvas, place, controller.has(Button::Function(function)))
         };
         if function == Function::Minimums {
             minimums(canvas, place, colour, controller.minimums);

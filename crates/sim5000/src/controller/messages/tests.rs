@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Fang Luo
 use sim_glass::{FaceId, Faces};
-use sim5000_avionics::controller::{Before, Controller, Page, Screen};
+use sim5000_avionics::controller::{Before, Button, Controller, Page, Screen};
 use sim5000_avionics::messages::Health;
 use sim5000_avionics::reading::State;
 use sim5000_avionics::screens::Display;
@@ -175,9 +175,10 @@ fn every_label_is_on_its_button() {
     let bar = bar(&list(ten(), 3));
     let labels = ["Back", "Home", "MSG", "Up", "Down"];
     assert_eq!(bar.len(), labels.len());
-    for ((_, place), (expected, (label, [x, y]))) in
-        buttons::places(LIST).zip(labels.iter().zip(bar))
-    {
+    // This controller has no panes, so neither of the buttons for them is there.
+    let places =
+        buttons::places(LIST).filter(|(button, _)| !matches!(button, Button::Full | Button::Half));
+    for ((_, place), (expected, (label, [x, y]))) in places.zip(labels.iter().zip(bar)) {
         assert_eq!(label, *expected);
         assert!((place.x..place.right()).contains(&x) && (place.y..place.bottom()).contains(&y));
         assert!(place.y >= 536.0 && place.bottom() <= 605.0);

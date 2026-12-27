@@ -99,6 +99,8 @@ impl ControllerScreen {
             Page::Messages { .. } => None,
         };
         let bars = buttons::places(page).chain(communication::places());
+        // 'Full' and 'Half' have one place.
+        let bars = bars.filter(|(button, _)| controller.is_there(*button));
         let found = below(bars, at).or_else(contents);
         found.filter(|button| controller.is_there(*button))
     }
@@ -139,6 +141,13 @@ impl ControllerScreen {
                 Page::Transponder { .. } => modes::draw(canvas, controller),
                 Page::Code { entry, .. } => keypad::draw(canvas, controller, entry),
                 Page::Time { entry } => time_pad::draw(canvas, controller, entry),
+            }
+            let is_of_pane = matches!(
+                controller.page,
+                Page::Of(Screen::MapSettings) | Page::Orientation
+            );
+            if is_of_pane && controller.is_shut_out() {
+                map_settings::shut_out(canvas);
             }
             buttons::draw(canvas, controller);
             communication::draw(canvas, controller);

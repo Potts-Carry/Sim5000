@@ -254,10 +254,8 @@ impl Deck {
         let sides = [Side::Left, Side::Right].into_iter();
         let sides = sides.zip(sensed.desk.have_power);
         for ((place, timer), (side, has_power)) in places.zip(sides) {
-            let map = self
-                .centre
-                .unit
-                .and_then(|unit| unit.panes.map(side).copied());
+            let panes = self.centre.unit.map(|unit| unit.panes);
+            let map = panes.and_then(|panes| panes.map(side).copied());
             place.go_on(has_power, |before| {
                 let mut controller = Controller {
                     page: before.unwrap_or(Controller::new(WORKS_ON)).page,
@@ -268,6 +266,7 @@ impl Deck {
                     speed_bugs: self.references.speed_bugs,
                     on_ground: sensed.on_ground,
                     map: map.map(|map| map.orientation),
+                    layout: panes.map(|panes| panes.layout(side)),
                     ..controller(sensed)
                 };
                 asked.extend(controller.step(sensed.now));
@@ -294,7 +293,7 @@ impl Deck {
             timer,
             minimums: &mut self.references.minimums,
             speed_bugs: &mut self.references.speed_bugs,
-            map: display.and_then(|display| display.panes.map_mut(side)),
+            panes: display.map(|display| (side, &mut display.panes)),
         };
         controller.touch(button, sensed.now, works)
     }

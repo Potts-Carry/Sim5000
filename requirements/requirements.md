@@ -44,7 +44,7 @@ Not yet here from chapter 3:
 - the pane of a display in reversion, and the knobs that choose the reversion
 - the tests of the systems, the page for the propulsion, and the values on `N1%` that only the second form of the strip has
 
-Of chapter 5 they are the pane 'Navigation Map' without its ground: which way is up, the range ring, the aircraft and what stands there without a position, its ranges with the joystick, the choice of what is up, and one map for each controller in Half Mode (MAP-001 to MAP-017). Nobody can choose Full Mode yet. The flight displays have no Split Mode yet, so a joystick that is moved aside has no other pane to lead to.
+Of chapter 5 they are the pane 'Navigation Map' without its ground: which way is up, the range ring, the aircraft and what stands there without a position, its ranges with the joystick, the choice of what is up, and one map for each controller in Half Mode (MAP-001 to MAP-017). With 'Full' a controller has the whole room for its map. The flight displays have no Split Mode yet, so a joystick that is moved aside has no other pane to lead to.
 
 Not yet here from chapter 5:
 
@@ -335,6 +335,7 @@ Where the original is not at one with itself, or leaves something open:
 | SYS-162 | 02537-03a#s1-2-mfd-full-and-half-modes | Full Mode ends when the other controller, with 'Half' in its button bar, touches it or any button that belongs to a pane. Its selector can then be seen again. | std | sourced | medium |
 | SYS-163 | 02537-03a#s1-2-mfd-full-and-half-modes | Moving the joystick of the other controller towards the multi-function display brings 'Half' into its button bar. | std | sourced | medium |
 | SYS-164 | 02537-03a#s1-2-mfd-full-and-half-modes | Neither Full Mode nor Half Mode exists while the multi-function display is in reversion. | std | sourced | high |
+| SYS-344 | 02537-03a#fig-1-17, 02537-03a#fig-1-18 | 'Full' and 'Half' have one place in the button bar, the one after 'MSG', on every screen of a controller. The screen stays when one of them is touched. | std | assumed | medium |
 
 ### Entering data
 
