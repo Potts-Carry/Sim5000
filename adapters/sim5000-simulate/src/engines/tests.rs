@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Fang Luo
 use sim_avionics_bay::AirData;
+use sim_core::analog::auxiliary::EngineSources;
 use sim_core::{AirframeArticulation, EngineReadout};
 use sim5000_avionics::dial::{Band, FAN};
 use sim5000_avionics::reading::State;
@@ -18,6 +19,10 @@ fn flown(pounds: [Option<f64>; 5]) -> AirframeArticulation {
         n2_pct: core,
         itt_deg_c: turbine,
         fuel_flow_gph: gallons,
+        sources: EngineSources {
+            flow: true,
+            ..EngineSources::default()
+        },
         ..EngineReadout::default()
     };
     let mut airframe = AirframeArticulation::default();

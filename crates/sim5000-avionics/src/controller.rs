@@ -142,6 +142,12 @@ impl Communication {
         radios: [Radio {
             active: Reading::no_data(),
             standby: Reading::no_data(),
+            selected_to_transmit: Reading::no_data(),
+            transmitting: Reading::no_data(),
+            receiving: Reading::no_data(),
+            squelch_off: Reading::no_data(),
+            ident_audio: Reading::no_data(),
+            volume: Reading::no_data(),
         }; 2],
         spacing: Spacing::Wide,
         microphone: None,
@@ -154,6 +160,8 @@ impl Communication {
             working: Reading::no_data(),
             replying: Reading::no_data(),
             identifying: Reading::no_data(),
+            is_on: Reading::no_data(),
+            testing: Reading::no_data(),
         },
     };
 }

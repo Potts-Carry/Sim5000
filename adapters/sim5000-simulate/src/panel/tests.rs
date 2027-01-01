@@ -24,6 +24,8 @@ fn places(names: &[&str]) -> Vec<ScreenPlace> {
     let place = |name: &&str| ScreenPlace {
         name: (*name).to_owned(),
         size_px: [2, 1],
+        in_view: true,
+        in_view_ahead: true,
     };
     names.iter().map(place).collect()
 }

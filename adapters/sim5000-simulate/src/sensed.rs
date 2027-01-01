@@ -412,6 +412,7 @@ pub(crate) fn step_in(
         },
         traffic: &[],
         weather: &calm,
+        sky: sim_geo::UtcTime::from_unix_seconds(0.0),
         servos: sim_avionics_bay::ServoReport::default(),
         signals,
         signals_at: None,

@@ -19,6 +19,7 @@ fn figure() -> Communication {
         radios: [[133_300.0, 121_900.0], [128_200.0, 118_200.0]].map(|[active, standby]| Radio {
             active: on(active),
             standby: on(standby),
+            ..Radio::default()
         }),
         microphone: Some(Com::One),
         heard: Some([true, false]),
@@ -29,6 +30,7 @@ fn figure() -> Communication {
             working: Reading::told(Working::Altitude),
             replying: Reading::told(true),
             identifying: Reading::told(false),
+            ..Transponder::default()
         },
         ..Communication::UNKNOWN
     }
